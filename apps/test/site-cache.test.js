@@ -1083,3 +1083,40 @@ test('blank-site-export.js patches apps/index.html, apps/apps.css, and builds va
   assert.equal(cacheJsSrc.includes("'Export Blank Site'"), false, 'site-cache.js must not render Export Blank Site button');
   assert.ok(exporterHtml.includes('../../js/blank-site-export.js'), 'site-exporter must load blank-site-export.js');
 });
+
+test('site-cache settings/version menu never appears on the root landing page', () => {
+  const rootHtml = fs.readFileSync(path.join(REPO_ROOT, 'index.html'), 'utf8');
+  const jsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(REPO_ROOT, 'css/site-cache.css'), 'utf8');
+
+  assert.equal(/site-cache\.js/i.test(rootHtml), false, 'root index.html must not reference site-cache.js');
+  assert.equal(/site-cache\.css/i.test(rootHtml), false, 'root index.html must not reference site-cache.css');
+
+  assert.ok(jsSrc.includes('function isRootPagePath(pathname)'), 'site-cache.js must define isRootPagePath');
+  assert.ok(jsSrc.includes('isRootPagePath(window.location && window.location.pathname)'), 'site-cache.js must exit early on root page');
+
+  assert.ok(cssSrc.includes('body:has(.landing-nav) #sc-root'), 'site-cache.css must hide #sc-root on landing page');
+  assert.ok(cssSrc.includes('body:has(.landing-nav) .sc-pill'), 'site-cache.css must hide .sc-pill on landing page');
+  assert.ok(cssSrc.includes('display: none !important;'), 'site-cache.css must force-hide landing page overlay');
+
+  assert.equal(swHelpers.isRootPath('/'), true);
+  assert.equal(swHelpers.isRootPath('/index.html'), true);
+  assert.equal(swHelpers.isRootPath('/apps/'), false);
+  assert.equal(swHelpers.isRootPath('/server/'), false);
+
+  const legacyRootHtml =
+    '<!DOCTYPE html><html><head><title>carn.si</title>' +
+    '  <link rel="stylesheet" href="css/site-cache.css" />\n' +
+    '  <link rel="stylesheet" href="/__site-cache/site-cache.css" />\n' +
+    '  <link rel="stylesheet" href="css/landing.css" />\n' +
+    '</head><body>' +
+    '  <script src="js/landing.js" defer></script>\n' +
+    '  <script src="js/site-cache.js" defer></script>\n' +
+    '  <script src="/__site-cache/site-cache.js" defer></script>\n' +
+    '</body></html>';
+  const stripped = swHelpers.stripVersionManagerFromHtml(legacyRootHtml);
+  assert.equal(/site-cache\.css/i.test(stripped), false, 'must strip site-cache.css links');
+  assert.equal(/site-cache\.js/i.test(stripped), false, 'must strip site-cache.js scripts');
+  assert.ok(stripped.includes('css/landing.css'), 'must preserve css/landing.css');
+  assert.ok(stripped.includes('js/landing.js'), 'must preserve js/landing.js');
+});

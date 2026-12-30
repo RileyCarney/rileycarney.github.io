@@ -8279,3 +8279,10 @@ html[data-pointer-style] textarea:disabled {
 .app-win-frame.is-mobile-view .mp-style-sub {
   display: none;
 }
+
+@media (max-width: 600px) {
+  .mp-toolbar { flex-wrap: nowrap; }
+  .mp-search { flex: 1 1 0; min-width: 0; }
+  .mp-filter-select { flex: 0 0 auto; }
+  .mp-count { margin-left: 0; white-space: nowrap; }
+}

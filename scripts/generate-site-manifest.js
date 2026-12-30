@@ -10,6 +10,7 @@ const OUTPUT_PATH = path.join(REPO_ROOT, 'site-manifest.json');
 const APPS_INDEX_PATH = path.join(REPO_ROOT, 'apps', 'apps-index.json');
 const APPS_DIR = path.join(REPO_ROOT, 'apps');
 const APPS_INDEX_EXCLUDED = new Set(['system', 'test', 'tests', 'previews', '.archive']);
+const ROOT_PLUGIN_EXCLUDED = new Set(['.git', 'apps', 'node_modules', 'scripts', 'plans', 'css', 'js', 'assets']);
 const REPO_SLUG = 'RileyCarney/rileycarney.github.io';
 const {
   shouldCacheRepoPath,
@@ -267,6 +268,71 @@ function generateAppsIndex() {
       folderBytes: totalBytes,
       entryBytes: chosen.size,
       hasManifest,
+      title,
+      description,
+      tags,
+    });
+  }
+
+  // Scan top-level root directories (outside /apps/) for plugin apps with app.json { "plugin": true }
+  for (const entry of fs.readdirSync(REPO_ROOT, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const dirName = entry.name;
+    if (dirName.startsWith('.') || ROOT_PLUGIN_EXCLUDED.has(dirName.toLowerCase())) continue;
+    const pluginDir = path.join(REPO_ROOT, dirName);
+    const manifestPath = path.join(pluginDir, 'app.json');
+    if (!fs.existsSync(manifestPath)) continue;
+
+    let appManifest;
+    try {
+      appManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    } catch {
+      continue;
+    }
+    if (!appManifest || typeof appManifest !== 'object' || appManifest.plugin !== true) continue;
+
+    const files = walkAppFiles(pluginDir);
+    const chosenEntry = (typeof appManifest.entry === 'string' && appManifest.entry.trim())
+      ? appManifest.entry.trim()
+      : 'index.html';
+    const entryFile = files.find((f) => f.relPath === chosenEntry);
+    const entryPath = path.join(pluginDir, chosenEntry);
+    if (!entryFile || !fs.existsSync(entryPath)) continue;
+
+    const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
+    const html = fs.readFileSync(entryPath, 'utf8');
+    const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    let title = (typeof appManifest.name === 'string' && appManifest.name.trim())
+      ? appManifest.name.trim()
+      : (titleMatch ? decodeHtmlEntities(titleMatch[1]) : dirName);
+    let description = (typeof appManifest.description === 'string' && appManifest.description.trim())
+      ? appManifest.description.trim()
+      : '';
+    if (!description) {
+      const descMatch = html.match(/<meta\b[^>]*name=["']description["'][^>]*content=["']([^"']*)["'][^>]*>/i)
+        || html.match(/<meta\b[^>]*content=["']([^"']*)["'][^>]*name=["']description["'][^>]*>/i);
+      if (descMatch && descMatch[1]) description = decodeHtmlEntities(descMatch[1]);
+    }
+    const tags = Array.isArray(appManifest.tags) && appManifest.tags.length > 0
+      ? appManifest.tags.map(String)
+      : (appManifest.tag ? [String(appManifest.tag)] : ['Plugin']);
+    const slug = (typeof appManifest.slug === 'string' && appManifest.slug.trim())
+      ? appManifest.slug.trim()
+      : dirName;
+    const url = (typeof appManifest.url === 'string' && appManifest.url.trim())
+      ? appManifest.url.trim()
+      : `../${dirName}/${chosenEntry}`;
+
+    apps.push({
+      slug,
+      entry: chosenEntry,
+      url,
+      plugin: true,
+      rootPath: dirName,
+      fileCount: files.length,
+      folderBytes: totalBytes,
+      entryBytes: entryFile.size,
+      hasManifest: true,
       title,
       description,
       tags,

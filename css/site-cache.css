@@ -601,133 +601,12 @@
   color: var(--d-accent, var(--fg, #0000ee));
 }
 
-/* Landing page override (carn.si root — dark monochrome, Inter, pill buttons) */
-body:has(.landing-nav) .sc-root {
-  top: 16px;
-  right: 16px;
-  font-family: var(--font-sans, 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif);
-  color: var(--fg, #ffffff);
-}
-
-body:has(.landing-nav) .sc-toast {
-  width: min(360px, calc(100vw - 32px));
-  padding: 14px 16px;
-  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.38));
-  border-radius: 12px;
-  background: rgba(5, 6, 8, 0.86);
-  color: var(--fg, #ffffff);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52), 0 0 24px rgba(255, 255, 255, 0.06);
-  gap: 10px;
-}
-
-body:has(.landing-nav) .sc-toast-title {
-  font-size: 0.84rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--fg, #ffffff);
-}
-
-body:has(.landing-nav) .sc-toast-body {
-  font-size: 0.78rem;
-  line-height: 1.45;
-  color: var(--fg-muted, rgba(255, 255, 255, 0.62));
-}
-
-body:has(.landing-nav) .sc-toast-actions {
-  gap: 8px;
-}
-
+/* Landing page guard: never display site-cache overlay or version menu on root landing page */
+body:has(.landing-nav) #sc-root,
 body:has(.landing-nav) .sc-pill,
-body:has(.landing-nav) .sc-btn {
-  padding: 0.42rem 0.95rem;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.38));
-  background: rgba(5, 6, 8, 0.62);
-  color: var(--fg, #ffffff);
-  font-family: var(--font-sans, 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif);
-  font-size: 0.78rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-body:has(.landing-nav) .sc-pill:hover,
-body:has(.landing-nav) .sc-pill:focus-visible,
-body:has(.landing-nav) .sc-btn:hover:not(:disabled),
-body:has(.landing-nav) .sc-btn:focus-visible:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.72);
-  color: var(--fg, #ffffff);
-  transform: translateY(-1px);
-}
-
-body:has(.landing-nav) .sc-btn-primary {
-  border-color: rgba(255, 255, 255, 0.88);
-  background: rgba(255, 255, 255, 0.96);
-  color: #050608;
-  font-weight: 600;
-}
-
-body:has(.landing-nav) .sc-btn-primary:hover:not(:disabled),
-body:has(.landing-nav) .sc-btn-primary:focus-visible:not(:disabled) {
-  background: #ffffff;
-  border-color: #ffffff;
-  color: #050608;
-  box-shadow: 0 0 18px rgba(255, 255, 255, 0.24);
-}
-
-body:has(.landing-nav) .sc-pill:focus-visible,
-body:has(.landing-nav) .sc-btn:focus-visible:not(:disabled) {
-  outline: 2px solid #ffffff;
-  outline-offset: 2px;
-}
-
-body:has(.landing-nav) .sc-pill-dot {
-  border-radius: 50%;
-  background: var(--fg, #ffffff);
-}
-
-body:has(.landing-nav) .sc-select {
-  border-color: var(--border-strong, rgba(255, 255, 255, 0.38));
-  background: rgba(5, 6, 8, 0.86);
-  color: var(--fg, #ffffff);
-}
-
-body:has(.landing-nav) .sc-modal {
-  border-color: var(--border-strong, rgba(255, 255, 255, 0.38));
-  background: rgba(5, 6, 8, 0.94);
-  color: var(--fg, #ffffff);
-}
-
-body:has(.landing-nav) .sc-modal-header {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--fg, #ffffff);
-  border-bottom-color: var(--border-strong, rgba(255, 255, 255, 0.24));
-}
-
-body:has(.landing-nav) .sc-modal-body {
-  background: rgba(5, 6, 8, 0.94);
-  color: var(--fg, #ffffff);
-}
-
-body:has(.landing-nav) .sc-row {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: var(--border-strong, rgba(255, 255, 255, 0.24));
-}
-
-body:has(.landing-nav) .sc-row.is-current {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.65);
-}
-
-body:has(.landing-nav) .sc-row-title {
-  color: var(--fg, #ffffff);
-}
-
-body:has(.landing-nav) .sc-row-meta,
-body:has(.landing-nav) .sc-storage-line,
-body:has(.landing-nav) .sc-section-label {
-  color: var(--fg-muted, rgba(255, 255, 255, 0.65));
+body:has(.landing-nav) .sc-toast,
+body:has(.landing-nav) .sc-backdrop {
+  display: none !important;
 }
 
 @media (max-width: 560px) {
@@ -746,9 +625,7 @@ body:has(.landing-nav) .sc-section-label {
 
 @media (prefers-reduced-motion: reduce) {
   .sc-pill,
-  .sc-btn,
-  body:has(.landing-nav) .sc-pill,
-  body:has(.landing-nav) .sc-btn {
+  .sc-btn {
     transition: none;
   }
 }

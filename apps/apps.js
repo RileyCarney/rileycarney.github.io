@@ -46,6 +46,7 @@
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel',
     'rc-typing': 'Typist (WPM)',
+    'server': 'Server Manager',
     'sheet': 'Sheet',
     'site-exporter': 'Site Exporter',
     'solitaire': 'Solitaire',
@@ -77,6 +78,7 @@
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
     'rc-typing': 'An application where users can practice their typing and encrypt documents.',
+    'server': 'Manage server profiles, live endpoint health checks, service ports, webhook actions, and deployment configs.',
     'sheet': 'Interactive table graph and spreadsheet with drag-to-highlight selection, bulk fill, and live Custom NPC editing.',
     'site-exporter': 'Export custom, blank, full, or GitHub repository .zip archives of carn.si with per-file and per-app selection.',
     'solitaire': 'Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, and mobile-friendly controls.',
@@ -108,6 +110,7 @@
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Organization'],
     'rc-typing': ['IT'],
+    'server': ['IT', 'Utility', 'Plugin'],
     'sheet': ['Data Science', 'Organization', 'Utility'],
     'site-exporter': ['Utility', 'IT'],
     'solitaire': ['Game'],
@@ -142,6 +145,7 @@
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'server', entry: 'index.html', url: '../server/index.html', plugin: true, source: 'FALLBACK' },
     { slug: 'sheet', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'site-exporter', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'solitaire', entry: 'index.html', source: 'FALLBACK' },
@@ -719,6 +723,20 @@
     return true;
   }
 
+  function isSafeRelativeAppUrl(u) {
+    if (typeof u !== 'string' || !u || u.length > 256) return false;
+    if (/[\\?#\x00-\x1f\s]/.test(u) || /:\/\/|^javascript:/i.test(u)) return false;
+    if (!/^(?:\.\/|\.\.\/)/.test(u)) return false;
+    if (u.startsWith('../')) {
+      const rest = u.slice(3);
+      if (rest.includes('..') || !/^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9._/-]+\.html?$/i.test(rest)) return false;
+      return true;
+    }
+    const rest = u.slice(2);
+    if (rest.includes('..') || !/^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9._/-]+\.html?$/i.test(rest)) return false;
+    return true;
+  }
+
   function extractAppsFromTree(treeItems, branchName) {
     const prefix = REPO_CONFIG.appsDir + '/';
     const grouped = new Map();
@@ -997,6 +1015,8 @@
         list.push({
           slug: item.slug,
           entry: item.entry,
+          url: isSafeRelativeAppUrl(item.url) ? item.url : null,
+          plugin: Boolean(item.plugin),
           fileCount: typeof item.fileCount === 'number' && Number.isFinite(item.fileCount) ? item.fileCount : null,
           folderBytes: typeof item.folderBytes === 'number' && Number.isFinite(item.folderBytes) ? item.folderBytes : null,
           entryBytes: typeof item.entryBytes === 'number' && Number.isFinite(item.entryBytes) ? item.entryBytes : null,
@@ -1028,7 +1048,8 @@
     return {
       slug: item.slug,
       entry: item.entry,
-      url: './' + item.slug + '/' + item.entry,
+      url: isSafeRelativeAppUrl(item.url) ? item.url : ('./' + item.slug + '/' + item.entry),
+      plugin: Boolean(item.plugin),
       title: title,
       description: description,
       fileCount: typeof item.fileCount === 'number' ? item.fileCount : null,
@@ -1047,11 +1068,12 @@
   }
 
   async function introspectApp(seed, bypassCache) {
-    const relUrl = './' + seed.slug + '/' + seed.entry;
+    const relUrl = isSafeRelativeAppUrl(seed.url) ? seed.url : ('./' + seed.slug + '/' + seed.entry);
     const record = {
       slug: seed.slug,
       entry: seed.entry,
       url: relUrl,
+      plugin: Boolean(seed.plugin),
       title: APP_TITLES[seed.slug] || seed.linkLabel || slugToTitle(seed.slug),
       description: APP_DESCRIPTIONS[seed.slug] || '',
       fileCount: typeof seed.fileCount === 'number' ? seed.fileCount : null,
