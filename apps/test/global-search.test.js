@@ -5,12 +5,12 @@ const assert = require('node:assert/strict');
 const GS = require('../system/global-search.js');
 
 function makeLocalStorage(entries) {
-  const keys = Object.keys(entries || {});
   const map = new Map(Object.entries(entries || {}));
   return {
     get length() { return map.size; },
-    key(i) { return keys[i] !== undefined ? keys[i] : null; },
-    getItem(k) { return map.has(k) ? map.get(k) : null; }
+    key(i) { return Array.from(map.keys())[i] !== undefined ? Array.from(map.keys())[i] : null; },
+    getItem(k) { return map.has(k) ? map.get(k) : null; },
+    setItem(k, v) { map.set(String(k), String(v)); }
   };
 }
 
@@ -359,4 +359,33 @@ test('global-search mobile view anchors FIND bar at bottom, hides content until 
   assert.match(mobileCss, /\.rc-gsearch-clear-label\s*\{[^}]*display:\s*none;/);
   assert.match(mobileCss, /\.rc-gsearch-clear-icon\s*\{[^}]*display:\s*inline;/);
   assert.match(gcss, /\.rc-gsearch-input::-webkit-search-cancel-button/);
+  assert.match(mobileCss, /\.rc-gsearch-recent\s*\{[^}]*order:\s*2;/);
+  assert.match(mobileCss, /\.rc-gsearch-dialog\.is-searching\s*\.rc-gsearch-recent\s*\{[^}]*display:\s*none;/);
+});
+
+test('getRecentItems merges recorded files/apps and app stats sorted most recent first', () => {
+  const ls = makeLocalStorage({
+    carnsi_apps_stats_v1: JSON.stringify({
+      calendar: { slug: 'calendar', title: 'Calendar', lastOpened: 1000 },
+      apps: { slug: 'apps', title: 'carn.si/apps', lastOpened: 5000 }
+    })
+  });
+  GS.recordRecentItem({
+    category: 'site-file',
+    relPath: 'apps/index.html',
+    name: 'index.html',
+    title: 'index.html',
+    path: 'apps/index.html'
+  }, ls);
+
+  const indexItems = [
+    { category: 'app', slug: 'calendar', title: 'Calendar Pro', path: 'apps/calendar/' }
+  ];
+  const recents = GS.getRecentItems(indexItems, ls, 10);
+  assert.equal(recents.length, 2);
+  assert.equal(recents[0].category, 'site-file');
+  assert.equal(recents[0].relPath, 'apps/index.html');
+  assert.equal(recents[1].category, 'app');
+  assert.equal(recents[1].slug, 'calendar');
+  assert.equal(recents[1].title, 'Calendar Pro');
 });

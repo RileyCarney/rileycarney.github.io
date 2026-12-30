@@ -55,6 +55,9 @@
   ]);
 
   const MAX_RENDERED_ITEMS = 160;
+  const MAX_RECENT_ITEMS = 12;
+  const RECENT_STORAGE_KEY = 'rc_global_search_recent_v1';
+  const APP_STATS_STORAGE_KEY = 'carnsi_apps_stats_v1';
   const MAX_SNIPPET_CHARS = 4096;
   const MAX_STORE_SAMPLE_RECORDS = 50;
 
@@ -998,6 +1001,131 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 500);
   }
 
+  function recentKeyForItem(item) {
+    if (!item || !item.category) return '';
+    if (item.category === 'app' && item.slug) return 'app:' + item.slug;
+    if (item.category === 'site-file') return 'site-file:' + (item.relPath || normalizeRelPath(item.path));
+    if (item.category === 'virtual-file' && item.path) return 'virtual-file:' + item.path;
+    if (item.category === 'drive' && item.driveId) return 'drive:' + item.driveId + ':' + (item.drivePath || '');
+    return '';
+  }
+
+  function recordRecentItem(item, lsOverride) {
+    const key = recentKeyForItem(item);
+    if (!key) return;
+    const ls = lsOverride !== undefined ? lsOverride : (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!ls || typeof ls.getItem !== 'function' || typeof ls.setItem !== 'function') return;
+    const entry = {
+      key: key,
+      category: item.category,
+      slug: item.slug || undefined,
+      relPath: item.relPath || (item.category === 'site-file' ? normalizeRelPath(item.path) : undefined),
+      path: item.path || undefined,
+      parentDir: item.parentDir || undefined,
+      name: item.name || undefined,
+      title: item.title || item.name || item.slug || item.path || '',
+      mimeType: item.mimeType || undefined,
+      branch: item.branch || undefined,
+      ownerSlug: item.ownerSlug || undefined,
+      driveId: item.driveId || undefined,
+      driveName: item.driveName || undefined,
+      drivePath: item.drivePath || undefined,
+      kind: item.kind || undefined,
+      unlocked: item.unlocked !== undefined ? Boolean(item.unlocked) : undefined,
+      openedAt: Date.now()
+    };
+    let list = [];
+    try {
+      const raw = ls.getItem(RECENT_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) list = parsed;
+      }
+    } catch (_err) {
+      list = [];
+    }
+    const next = [entry].concat(list.filter(function (row) { return row && row.key !== key; })).slice(0, MAX_RECENT_ITEMS);
+    try {
+      ls.setItem(RECENT_STORAGE_KEY, JSON.stringify(next));
+    } catch (_err) {
+      // Ignore quota/storage errors
+    }
+  }
+
+  function getRecentItems(indexItems, lsOverride, maxItems) {
+    const limit = typeof maxItems === 'number' && maxItems > 0 ? maxItems : MAX_RECENT_ITEMS;
+    const ls = lsOverride !== undefined ? lsOverride : (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!ls || typeof ls.getItem !== 'function') return [];
+
+    const byKey = new Map();
+    const indexByKey = new Map();
+    const indexedApps = new Set();
+    let hasIndexedApps = false;
+    if (Array.isArray(indexItems)) {
+      for (let i = 0; i < indexItems.length; i++) {
+        const it = indexItems[i];
+        const k = recentKeyForItem(it);
+        if (k) indexByKey.set(k, it);
+        if (it && it.category === 'app' && it.slug) {
+          hasIndexedApps = true;
+          indexedApps.add(it.slug);
+        }
+      }
+    }
+
+    function addEntry(raw, ts) {
+      const key = recentKeyForItem(raw);
+      if (!key) return;
+      const openedAt = Math.max(0, Number(ts) || 0);
+      if (!openedAt) return;
+      const prev = byKey.get(key);
+      if (prev && prev.openedAt >= openedAt) return;
+      const indexed = indexByKey.get(key);
+      const merged = indexed ? Object.assign({}, indexed, { openedAt: openedAt }) : Object.assign({}, raw, { openedAt: openedAt });
+      byKey.set(key, merged);
+    }
+
+    try {
+      const rawRecent = ls.getItem(RECENT_STORAGE_KEY);
+      if (rawRecent) {
+        const parsed = JSON.parse(rawRecent);
+        if (Array.isArray(parsed)) {
+          parsed.forEach(function (row) {
+            if (row && typeof row === 'object') addEntry(row, row.openedAt);
+          });
+        }
+      }
+    } catch (_err) { /* ignore */ }
+
+    const builtinNonApps = new Set(['apps', 'mobile', 'manager', 'files', 'statistics', 'settings', 'themes']);
+    try {
+      const rawStats = ls.getItem(APP_STATS_STORAGE_KEY);
+      if (rawStats) {
+        const parsed = JSON.parse(rawStats);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          Object.keys(parsed).forEach(function (slug) {
+            const row = parsed[slug];
+            if (!row || typeof row !== 'object') return;
+            const ts = Number(row.lastOpened) || 0;
+            if (ts <= 0) return;
+            if (hasIndexedApps ? !indexedApps.has(slug) : builtinNonApps.has(slug)) return;
+            addEntry({
+              category: 'app',
+              slug: slug,
+              title: row.title || slug,
+              name: slug,
+              path: 'apps/' + slug + '/'
+            }, ts);
+          });
+        }
+      }
+    } catch (_err) { /* ignore */ }
+
+    return Array.from(byKey.values())
+      .sort(function (a, b) { return b.openedAt - a.openedAt; })
+      .slice(0, limit);
+  }
+
   async function openItem(item, mode, deps) {
     if (!item) return { ok: false, action: 'none' };
     const d = deps || {};
@@ -1006,6 +1134,11 @@
     const drivesApi = d.encryptedDrives !== undefined ? d.encryptedDrives : (root && root.RCEncryptedDrives);
     const onViewData = d.onViewData || showViewer;
     const onClose = d.onClose || close;
+    const ls = d.localStorage;
+
+    if (mode !== 'files' && (item.category === 'app' || item.category === 'site-file' || item.category === 'virtual-file' || item.category === 'drive')) {
+      recordRecentItem(item, ls);
+    }
 
     if (item.category === 'app') {
       if (shell && typeof shell.focusApp === 'function') {
@@ -1421,6 +1554,14 @@
     body.appendChild(resultsWrap);
     body.appendChild(viewer);
 
+    // Mobile Recent panel (shown when search input is empty on mobile)
+    const recentPanel = el('div', 'rc-gsearch-recent');
+    const recentTitle = el('div', 'rc-gsearch-recent-title', 'Recent');
+    const recentList = el('ul', 'rc-gsearch-recent-list');
+    recentList.setAttribute('role', 'list');
+    recentPanel.appendChild(recentTitle);
+    recentPanel.appendChild(recentList);
+
     // Footer
     const footer = el('div', 'rc-gsearch-footer');
     const hints = el('div', 'rc-gsearch-hints');
@@ -1441,6 +1582,7 @@
     dialog.appendChild(inputBar);
     dialog.appendChild(tabsBar);
     dialog.appendChild(statusBar);
+    dialog.appendChild(recentPanel);
     dialog.appendChild(body);
     dialog.appendChild(footer);
     overlay.appendChild(dialog);
@@ -1494,7 +1636,10 @@
       viewerCopyBtn,
       viewerDlBtn,
       viewerOpenAppBtn,
-      viewerBody
+      viewerBody,
+      recentPanel,
+      recentTitle,
+      recentList
     };
     return _ui;
   }
@@ -1590,6 +1735,37 @@
     const isSearching = query.trim().length > 0;
     ui.overlay.classList.toggle('is-searching', isSearching);
     ui.dialog.classList.toggle('is-searching', isSearching);
+
+    if (ui.recentPanel && ui.recentList) {
+      const recents = getRecentItems(_indexItems);
+      ui.recentList.textContent = '';
+      if (recents.length === 0) {
+        ui.recentTitle.hidden = true;
+        ui.recentList.hidden = true;
+      } else {
+        ui.recentTitle.hidden = false;
+        ui.recentList.hidden = false;
+        recents.forEach(function (item) {
+          const li = el('li', 'rc-gsearch-item rc-gsearch-recent-item');
+          const main = el('div', 'rc-gsearch-item-main');
+          const head = el('div', 'rc-gsearch-item-head');
+          const badge = el('span', 'rc-gsearch-badge', CATEGORY_LABELS[item.category] || item.category);
+          badge.dataset.cat = item.category;
+          head.appendChild(badge);
+          head.appendChild(el('span', 'rc-gsearch-item-title', item.title || item.name || item.slug || item.path));
+          main.appendChild(head);
+          if (item.path) {
+            main.appendChild(el('div', 'rc-gsearch-item-meta', item.path));
+          }
+          li.appendChild(main);
+          li.addEventListener('click', function () {
+            openItem(item, 'open');
+          });
+          ui.recentList.appendChild(li);
+        });
+      }
+    }
+
     const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const counts = computeCounts(_indexItems);
 
@@ -2110,6 +2286,8 @@
     buildIndex,
     computeCounts,
     filterAndRank,
+    recordRecentItem,
+    getRecentItems,
     openItem,
     open,
     close,

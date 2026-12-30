@@ -79,3 +79,61 @@ test('every non-archived .html file defines a no-referrer meta tag', () => {
   }
   assert.deepEqual(missing, [], `Missing referrer="no-referrer" <meta> tag in: ${missing.join(', ')}`);
 });
+
+test('every non-archived .html file enforces hardened CSP directives and avoids inline JS', () => {
+  const SANDBOXED_PREVIEW = new Set(['apps/programming/preview.html']);
+  const htmlFiles = collectHtmlFiles(REPO_ROOT);
+  const cspMetaRe = /<meta\b[^>]*http-equiv\s*=\s*["']Content-Security-Policy["'][^>]*>/i;
+  const scriptRe = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+  const tagRe = /<[a-z][^>]*>/gi;
+  const violations = [];
+
+  for (const filePath of htmlFiles) {
+    const rel = path.relative(REPO_ROOT, filePath).replace(/\\/g, '/');
+    const html = fs.readFileSync(filePath, 'utf8');
+    const cspMatch = html.match(cspMetaRe);
+    if (!cspMatch) continue;
+    const contentMatch = cspMatch[0].match(/\bcontent\s*=\s*"([^"]*)"/i) || cspMatch[0].match(/\bcontent\s*=\s*'([^']*)'/i);
+    const csp = contentMatch ? contentMatch[1] : '';
+
+    const directives = new Map();
+    for (const part of csp.split(';')) {
+      const t = part.trim();
+      if (!t) continue;
+      const [name, ...vals] = t.split(/\s+/);
+      directives.set(name.toLowerCase(), vals.join(' '));
+    }
+
+    if (!directives.has('object-src')) violations.push(`${rel}: missing object-src`);
+    if (!directives.has('base-uri')) violations.push(`${rel}: missing base-uri`);
+    if (!directives.has('form-action')) violations.push(`${rel}: missing form-action`);
+
+    if (!SANDBOXED_PREVIEW.has(rel)) {
+      const scriptSrc = directives.get('script-src') || '';
+      if (/'unsafe-inline'|'unsafe-eval'|\bdata:|(^|\s)\*(\s|$)/.test(scriptSrc)) {
+        violations.push(`${rel}: weak script-src (${scriptSrc})`);
+      }
+
+      scriptRe.lastIndex = 0;
+      let sm;
+      while ((sm = scriptRe.exec(html)) !== null) {
+        const attrs = sm[1];
+        const body = sm[2].trim();
+        const isDataBlock = /type\s*=\s*["'](?:application\/(?:ld\+)?json|text\/plain)["']/i.test(attrs);
+        if (!/\bsrc\s*=/i.test(attrs) && body.length > 0 && !isDataBlock) {
+          violations.push(`${rel}: executable inline <script>`);
+        }
+      }
+
+      tagRe.lastIndex = 0;
+      let tm;
+      while ((tm = tagRe.exec(html)) !== null) {
+        if (/\son[a-z]+\s*=/i.test(tm[0])) {
+          violations.push(`${rel}: inline event handler (${tm[0].slice(0, 60)})`);
+        }
+      }
+    }
+  }
+
+  assert.deepEqual(violations, [], `CSP / inline-JS violations:\n${violations.join('\n')}`);
+});
