@@ -327,7 +327,8 @@
                       "gemini",
                       "anthropic",
                       "openai",
-                      "openrouter"
+                      "openrouter",
+                      "github-copilot"
                     ]
                   },
                   "model": {

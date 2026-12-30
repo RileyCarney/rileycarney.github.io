@@ -17,6 +17,7 @@
   const chatSession = window.CarnSiAiChatSession;
   const toolHost = window.CarnSiAiToolHost;
   const openRouter = window.CarnSiAiProviderOpenRouter;
+  const copilot = window.CarnSiAiProviderGitHubCopilot;
 
   const dom = {
     policyBadge: document.getElementById('aic-policy-badge'),
@@ -25,6 +26,7 @@
     refreshModelsBtn: document.getElementById('aic-refresh-models-btn'),
     keysBtn: document.getElementById('aic-keys-btn'),
     orSettingsBtn: document.getElementById('aic-or-settings-btn'),
+    ghSettingsBtn: document.getElementById('aic-gh-settings-btn'),
     prefsBtn: document.getElementById('aic-prefs-btn'),
     killBtn: document.getElementById('aic-kill-btn'),
     newConvBtn: document.getElementById('aic-new-conv-btn'),
@@ -63,6 +65,15 @@
     orSaveBtn: document.getElementById('aic-or-save-btn'),
     orResetBtn: document.getElementById('aic-or-reset-btn'),
     orStatus: document.getElementById('aic-or-status'),
+    ghModal: document.getElementById('aic-gh-modal'),
+    ghClose: document.getElementById('aic-gh-close'),
+    ghMode: document.getElementById('aic-gh-mode'),
+    ghCustomUrl: document.getElementById('aic-gh-custom-url'),
+    ghOrg: document.getElementById('aic-gh-org'),
+    ghApiVersion: document.getElementById('aic-gh-api-version'),
+    ghSaveBtn: document.getElementById('aic-gh-save-btn'),
+    ghResetBtn: document.getElementById('aic-gh-reset-btn'),
+    ghStatus: document.getElementById('aic-gh-status'),
     prefsModal: document.getElementById('aic-prefs-modal'),
     prefsClose: document.getElementById('aic-prefs-close'),
     prefApproval: document.getElementById('aic-pref-approval'),
@@ -558,6 +569,52 @@
       const def = openRouter.resetSettings();
       populateOpenRouterModal(def);
       if (dom.orStatus) dom.orStatus.textContent = 'OpenRouter settings reset to defaults.';
+    });
+  }
+
+  function populateCopilotModal(s) {
+    const cfg = s || (copilot && copilot.getSettings ? copilot.getSettings() : {});
+    if (dom.ghMode) dom.ghMode.value = cfg.endpointMode || 'github-models';
+    if (dom.ghCustomUrl) dom.ghCustomUrl.value = cfg.customBaseUrl || '';
+    if (dom.ghOrg) dom.ghOrg.value = cfg.organization || '';
+    if (dom.ghApiVersion) dom.ghApiVersion.value = cfg.apiVersion || '2022-11-28';
+  }
+
+  if (dom.ghSettingsBtn) {
+    dom.ghSettingsBtn.addEventListener('click', function () {
+      populateCopilotModal();
+      if (dom.ghStatus) dom.ghStatus.textContent = '';
+      if (dom.ghModal) dom.ghModal.hidden = false;
+    });
+  }
+  if (dom.ghClose) {
+    dom.ghClose.addEventListener('click', function () {
+      if (dom.ghModal) dom.ghModal.hidden = true;
+    });
+  }
+  if (dom.ghSaveBtn) {
+    dom.ghSaveBtn.addEventListener('click', function () {
+      if (!copilot || typeof copilot.setSettings !== 'function') return;
+      try {
+        const saved = copilot.setSettings({
+          endpointMode: dom.ghMode.value,
+          customBaseUrl: dom.ghCustomUrl.value,
+          organization: dom.ghOrg.value,
+          apiVersion: dom.ghApiVersion.value
+        });
+        populateCopilotModal(saved);
+        if (dom.ghStatus) dom.ghStatus.textContent = 'GitHub Copilot settings saved.';
+      } catch (err) {
+        if (dom.ghStatus) dom.ghStatus.textContent = 'Error: ' + err.message;
+      }
+    });
+  }
+  if (dom.ghResetBtn) {
+    dom.ghResetBtn.addEventListener('click', function () {
+      if (!copilot || typeof copilot.resetSettings !== 'function') return;
+      const def = copilot.resetSettings();
+      populateCopilotModal(def);
+      if (dom.ghStatus) dom.ghStatus.textContent = 'GitHub Copilot settings reset to defaults.';
     });
   }
 

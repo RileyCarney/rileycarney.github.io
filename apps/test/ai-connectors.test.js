@@ -10,6 +10,7 @@ const Gemini = require('../system/ai/connectors/providers/gemini.js');
 const Anthropic = require('../system/ai/connectors/providers/anthropic.js');
 const OpenAI = require('../system/ai/connectors/providers/openai.js');
 const OpenRouter = require('../system/ai/connectors/providers/openrouter.js');
+const GitHubCopilot = require('../system/ai/connectors/providers/github-copilot.js');
 const Registry = require('../system/ai/connectors/connector-registry.js');
 const Policy = require('../system/ai/connectors/policy.js');
 const KeyVault = require('../system/ai/connectors/key-vault.js');
@@ -93,15 +94,17 @@ function makeMockVF() {
   };
 }
 
-test('connector registry auto-registers gemini, anthropic, openai, and openrouter', () => {
+test('connector registry auto-registers gemini, anthropic, openai, openrouter, and github-copilot', () => {
   assert.equal(Registry.has('gemini'), true);
   assert.equal(Registry.has('anthropic'), true);
   assert.equal(Registry.has('openai'), true);
   assert.equal(Registry.has('openrouter'), true);
+  assert.equal(Registry.has('github-copilot'), true);
   assert.equal(Registry.get('gemini').label, 'Antigravity (Gemini)');
   assert.equal(Registry.get('anthropic').label, 'Claude Code (Anthropic)');
   assert.equal(Registry.get('openai').label, 'Codex (OpenAI)');
   assert.equal(Registry.get('openrouter').label, 'OpenRouter');
+  assert.equal(Registry.get('github-copilot').label, 'GitHub Copilot');
 });
 
 test('gemini adapter streams text, tool_call, usage, and handles listModels/validateKey', async () => {
@@ -469,4 +472,98 @@ test('openrouter adapter supports settings persistence, attribution headers, rou
   assert.equal(reset.zdr, false);
   assert.deepEqual(reset.fallbackModels, []);
   OpenRouter.resetConfig();
+});
+
+test('github-copilot adapter supports settings persistence, org routing, catalog & openai listModels, streaming, tool_calls, usage, custom endpoint validation, and token redaction', async () => {
+  const backing = makeMemoryStorage();
+  const realShapedStore = {
+    isUnlocked: () => true,
+    localStorage: {
+      getItem: (k) => backing.getItem(k),
+      setItem: (k, v) => backing.setItem(k, v)
+    }
+  };
+  GitHubCopilot.configure({ secureStore: realShapedStore });
+
+  const defs = GitHubCopilot.getSettings();
+  assert.equal(defs.endpointMode, 'github-models');
+  assert.equal(defs.apiVersion, '2022-11-28');
+
+  assert.throws(() => GitHubCopilot.setSettings({ endpointMode: 'custom', customBaseUrl: 'http://evil.example.com' }), /https:\/\//);
+
+  const saved = GitHubCopilot.setSettings({
+    endpointMode: 'github-models',
+    organization: 'my-org',
+    apiVersion: '2022-11-28'
+  });
+  assert.equal(saved.organization, 'my-org');
+  assert.equal(GitHubCopilot.resolveEndpoints().chatUrl, 'https://models.github.ai/orgs/my-org/inference/chat/completions');
+
+  const sseChunks = [
+    'data: {"choices":[{"delta":{"content":"Copilot "}}]}\n\n',
+    'data: {"choices":[{"delta":{"content":"ready"}}]}\n\n',
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"gh_call_1","function":{"name":"fs_virtual_","arguments":"{\\"path\\":"}}]}}]}\n\n',
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"name":"read","arguments":"\\"/data/b.txt\\"}"}}]},"finish_reason":"tool_calls"}]}\n\n',
+    'data: {"usage":{"prompt_tokens":9,"completion_tokens":6,"total_tokens":15}}\n\n',
+    'data: [DONE]\n\n'
+  ];
+
+  let lastUrl = '';
+  let lastHeaders = null;
+  const mockFetch = async (url, init) => {
+    lastUrl = url;
+    lastHeaders = init.headers;
+    if (url.endsWith('/catalog/models')) {
+      return makeSseResponse([JSON.stringify([{ id: 'openai/gpt-4.1', name: 'GPT-4.1', summary: 'Fast model' }])]);
+    }
+    if (url.endsWith('/models')) {
+      return makeSseResponse([JSON.stringify({ data: [{ id: 'gpt-4o', name: 'GPT-4o' }] })]);
+    }
+    return makeSseResponse(sseChunks);
+  };
+
+  const ghToken = 'ghp_TESTSECRETGITHUBTOKEN1234567890';
+  const valid = await GitHubCopilot.validateKey(ghToken, { fetchFn: mockFetch });
+  assert.equal(valid.ok, true);
+  assert.equal(lastUrl, 'https://models.github.ai/catalog/models');
+  assert.equal(lastHeaders.Authorization, 'Bearer ' + ghToken);
+  assert.equal(lastHeaders['X-GitHub-Api-Version'], '2022-11-28');
+
+  const catalogModels = await GitHubCopilot.listModels(ghToken, { fetchFn: mockFetch });
+  assert.equal(catalogModels.length, 1);
+  assert.equal(catalogModels[0].id, 'openai/gpt-4.1');
+
+  const events = [];
+  for await (const ev of GitHubCopilot.chatStream({
+    key: ghToken,
+    model: 'openai/gpt-4.1',
+    messages: [{ role: 'user', content: 'hi' }],
+    fetchFn: mockFetch
+  })) {
+    events.push(ev);
+  }
+  assert.equal(lastUrl, 'https://models.github.ai/orgs/my-org/inference/chat/completions');
+  assert.equal(events.filter((e) => e.type === 'text').map((e) => e.text).join(''), 'Copilot ready');
+  const tc = events.find((e) => e.type === 'tool_call');
+  assert.equal(tc.id, 'gh_call_1');
+  assert.equal(tc.name, 'fs_virtual_read');
+  assert.deepEqual(tc.arguments, { path: '/data/b.txt' });
+  assert.equal(events.find((e) => e.type === 'usage').totalTokens, 15);
+  assert.equal(events[events.length - 1].type, 'done');
+
+  // Switch to copilot-api mode and confirm { data: [...] } listModels works
+  GitHubCopilot.setSettings({ endpointMode: 'copilot-api' });
+  const copilotModels = await GitHubCopilot.listModels(ghToken, { fetchFn: mockFetch });
+  assert.equal(lastUrl, 'https://api.githubcopilot.com/models');
+  assert.equal(copilotModels[0].id, 'gpt-4o');
+
+  // Token redaction catches both ghp_* and github_pat_*
+  assert.equal(Base.redactSecrets('tok ' + ghToken), 'tok [REDACTED_GITHUB_TOKEN]');
+  assert.equal(Base.redactSecrets('tok github_pat_11ABCDEFG_1234567890abcdef'), 'tok [REDACTED_GITHUB_TOKEN]');
+  assert.equal(ConvLog.sanitizeKeySecrets('tok ' + ghToken), 'tok [REDACTED_GITHUB_TOKEN]');
+
+  const reset = GitHubCopilot.resetSettings();
+  assert.equal(reset.endpointMode, 'github-models');
+  assert.equal(reset.organization, '');
+  GitHubCopilot.resetConfig();
 });

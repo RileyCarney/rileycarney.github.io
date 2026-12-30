@@ -5,6 +5,7 @@ Browser-only client connector for third-party agent model APIs:
 - **Claude Code**: Anthropic Messages API (`api.anthropic.com`) with user-owned API key
 - **Codex**: OpenAI Responses API (`api.openai.com`) with user-owned API key
 - **OpenRouter**: OpenRouter OpenAI-compatible Chat Completions API (`openrouter.ai/api/v1`) with user-owned API key, attribution headers (`HTTP-Referer`, `X-Title`), provider routing (`order`, `only`, `ignore`, `sort`, `data_collection`, `zdr`, `allow_fallbacks`), and fallback models
+- **GitHub Copilot**: GitHub Models OpenAI-compatible inference API (`models.github.ai`) with user-owned GitHub token (`models:read`), optional organization attribution, `api.githubcopilot.com` endpoint mode, or custom HTTPS CORS proxy endpoint
 
 ## Key Features
 - Encrypted per-provider API key storage (`RCSecureStore`)

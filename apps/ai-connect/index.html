@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://openrouter.ai; object-src 'none'; base-uri 'self'; form-action 'none';"
+    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://openrouter.ai https://models.github.ai https://api.githubcopilot.com; object-src 'none'; base-uri 'self'; form-action 'none';"
   />
   <meta name="referrer" content="no-referrer" />
   <title>AI Connect — carn.si</title>
-  <meta name="description" content="Browser-only third-party AI agent connector for Antigravity (Gemini), Claude Code (Anthropic), and Codex (OpenAI) with IAM policies and browser-controlled tools." />
-  <meta name="app-tags" content="ai, agents, connectors, gemini, anthropic, openai, iam" />
+  <meta name="description" content="Browser-only third-party AI agent connector for Antigravity (Gemini), Claude Code (Anthropic), Codex (OpenAI), OpenRouter, and GitHub Copilot with IAM policies and browser-controlled tools." />
+  <meta name="app-tags" content="ai, agents, connectors, gemini, anthropic, openai, openrouter, github-copilot, iam" />
   <meta name="carnsi-app-slug" content="ai-connect" />
   <link rel="alternate" type="text/plain" href="llms.txt" title="LLM Context" />
   <link rel="describedby" type="application/openapi+json" href="openapi.json" title="OpenAPI 3.1 Specification" />
@@ -33,6 +33,7 @@
         <button type="button" id="aic-refresh-models-btn" title="Fetch models from provider">Refresh Models</button>
         <button type="button" id="aic-keys-btn">API Keys</button>
         <button type="button" id="aic-or-settings-btn">OpenRouter Settings</button>
+        <button type="button" id="aic-gh-settings-btn">Copilot Settings</button>
         <button type="button" id="aic-prefs-btn">Preferences</button>
         <button type="button" id="aic-kill-btn" class="aic-danger-btn" title="Abort all running requests and tool calls">Kill Switch</button>
       </div>
@@ -61,7 +62,7 @@
         </div>
 
         <form id="aic-composer" class="aic-composer">
-          <textarea id="aic-input" rows="3" placeholder="Message Antigravity, Claude Code, or Codex..." aria-label="Chat message"></textarea>
+          <textarea id="aic-input" rows="3" placeholder="Message Antigravity, Claude Code, Codex, OpenRouter, or GitHub Copilot..." aria-label="Chat message"></textarea>
           <div class="aic-composer-actions">
             <button type="button" id="aic-stop-btn" hidden>Stop</button>
             <button type="button" id="aic-retry-btn" hidden>Retry</button>
@@ -162,6 +163,44 @@
     </div>
   </div>
 
+  <!-- GitHub Copilot Settings Dialog -->
+  <div id="aic-gh-modal" class="aic-modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="GitHub Copilot Settings">
+    <div class="aic-modal">
+      <div class="aic-modal-header">
+        <h2>GitHub Copilot Settings</h2>
+        <button type="button" id="aic-gh-close" aria-label="Close">X</button>
+      </div>
+      <div class="aic-modal-body">
+        <p class="aic-hint">Use a GitHub Personal Access Token (PAT) with <code>models:read</code> for GitHub Models, or switch to a Copilot API / custom HTTPS proxy endpoint if direct browser requests hit CORS restrictions. Stored encrypted in your account vault.</p>
+        <div class="aic-field">
+          <label for="aic-gh-mode">Endpoint Mode</label>
+          <select id="aic-gh-mode">
+            <option value="github-models">GitHub Models (models.github.ai)</option>
+            <option value="copilot-api">GitHub Copilot API (api.githubcopilot.com)</option>
+            <option value="custom">Custom HTTPS Endpoint / CORS Proxy</option>
+          </select>
+        </div>
+        <div class="aic-field">
+          <label for="aic-gh-custom-url">Custom Base URL (only for Custom mode)</label>
+          <input type="text" id="aic-gh-custom-url" placeholder="https://your-proxy.example.com/v1" />
+        </div>
+        <div class="aic-field">
+          <label for="aic-gh-org">GitHub Organization (optional attribution slug)</label>
+          <input type="text" id="aic-gh-org" placeholder="e.g. my-org" />
+        </div>
+        <div class="aic-field">
+          <label for="aic-gh-api-version">GitHub API Version</label>
+          <input type="text" id="aic-gh-api-version" placeholder="2022-11-28" />
+        </div>
+        <div class="aic-modal-actions">
+          <button type="button" id="aic-gh-save-btn">Save Settings</button>
+          <button type="button" id="aic-gh-reset-btn">Reset Defaults</button>
+        </div>
+        <div id="aic-gh-status" class="aic-hint" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- User Narrowing Preferences Dialog -->
   <div id="aic-prefs-modal" class="aic-modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="User AI Preferences">
     <div class="aic-modal">
@@ -215,6 +254,7 @@
   <script src="../system/ai/connectors/providers/anthropic.js" defer></script>
   <script src="../system/ai/connectors/providers/openai.js" defer></script>
   <script src="../system/ai/connectors/providers/openrouter.js" defer></script>
+  <script src="../system/ai/connectors/providers/github-copilot.js" defer></script>
   <script src="../system/ai/connectors/connector-registry.js" defer></script>
   <script src="../system/ai/connectors/policy.js" defer></script>
   <script src="../system/ai/connectors/key-vault.js" defer></script>
