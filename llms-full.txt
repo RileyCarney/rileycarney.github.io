@@ -88,6 +88,7 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 - [`passkey-lab/`](https://carn.si/apps/passkey-lab/) — Ephemeral client-side debugger for WebAuthn Level 3 / Passkeys, JWT/JWK verification, and safe SAML/OIDC XML & DEFLATE decoding.
 - [`password-manager/`](https://carn.si/apps/password-manager/) — Encrypted client-side password manager with notes, groups, search, and CSPRNG password generation.
 - [`pinball/`](https://carn.si/apps/pinball/) — Old-school pinball with flippers, bumpers, missions, and three selectable tables.
+- [`programming/`](https://carn.si/apps/programming/) — Client-side web development IDE with syntax highlighting, autocorrect, formatting, live preview, JS runner, and virtual `/data/` filesystem saving.
 - [`har-analyzer/`](https://carn.si/apps/har-analyzer/) — Client-side HTTP Archive (`.har`) inspector, issue detector, and configurable sanitizer.
 - [`rc-travel/`](https://carn.si/apps/rc-travel/) — Offline-capable travel planning and map organizer for the US, Canada, and Mexico.
 - [`rc-typing/`](https://carn.si/apps/rc-typing/) — Typing practice app with WPM tracking, encrypted local vaults, and verifiable `.json` certificates.
@@ -742,6 +743,26 @@ A standalone, zero-dependency HTML5 Canvas pinball game built with semantic HTML
 - **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('pinball', action, params, { apiKey })`.
 - **WebMCP Tool Prefix**: `carnsi_pinball_<action>`.
 - **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
+
+---
+
+# apps/programming/ — Programming IDE
+
+> 100% client-side web development IDE with syntax highlighting, autocorrect, formatting, minification, live HTML/CSS/SVG preview, sandboxed JS runner, and virtual `/data/` Files system saving, hosted at `https://carn.si/apps/programming/`.
+
+## Capabilities
+
+- **Multi-language Web Development**: Open, edit, and process `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.tsx`, `.html`, `.htm`, `.css`, `.scss`, `.less`, `.json`, `.jsonc`, `.svg`, `.xml`, `.md`, `.yaml`, `.yml`, `.sql`, `.sh`, `.env`, `.gitignore`, and `.txt` files.
+- **Syntax Highlighting**: Multi-line tokenizer rendering strictly with DOM `<span>` nodes (zero `innerHTML`), including embedded `<style>` (CSS) and `<script>` (JS) highlighting inside HTML.
+- **Autocorrect & Diagnostics**: Live word-boundary autocorrect and batch autocorrect for JS/TS typos, HTML tag/attribute typos and unclosed tags, CSS property typos (with Levenshtein fallback) and missing semicolons, and JSON trailing commas/quotes.
+- **Format, Minify & Process**: 2-space code formatter, comment-stripping minifier, sandboxed `srcdoc` HTML/CSS/SVG live preview with sibling file bundling, sandboxed JS execution console, and safe Markdown/JSON preview.
+- **Virtual `/data/` Files System**: Create, open, save, rename, delete, and organize project files inside `RCVirtualFiles` (`/data/`), encrypted at rest when signed in.
+
+## AI API & Capabilities
+
+- **OpenAPI 3.1 Spec**: `/apps/programming/openapi.json` (master: `/openapi.json`).
+- **Actions**: `getState`, `analyzeCode`, `autocorrectCode`, `formatCode`, `listFiles`, `saveFile`.
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('programming', action, params, { apiKey })`.
 
 ---
 

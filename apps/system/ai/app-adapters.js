@@ -57,6 +57,7 @@
       'passkey-lab',
       'password-manager',
       'pinball',
+      'programming',
       'rc-travel',
       'rc-typing',
       'site-exporter',
@@ -1465,6 +1466,135 @@
                   return cryptoMod.verifyCertificate(params.certificate);
                 }
                 return { verified: false, reason: 'RCCrypto.verifyCertificate unavailable in this context.' };
+              }
+            }
+          }
+        };
+
+      case 'programming':
+        return {
+          slug: s,
+          title: 'Programming',
+          version: '1.0.0',
+          protected: false,
+          ephemeral: false,
+          actions: {
+            getState: {
+              description: 'Return current Programming IDE state, open tabs, and active file metadata.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const ctrl = env && env.__programmingController;
+                if (ctrl && typeof ctrl.getState === 'function') {
+                  return ctrl.getState();
+                }
+                return { projectsRoot: '/data/projects', activePath: null, openTabs: [] };
+              }
+            },
+            analyzeCode: {
+              description: 'Analyze web development source code for syntax and typo diagnostics.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  code: { type: 'string' },
+                  language: { type: 'string' }
+                },
+                required: ['code']
+              },
+              handler: function (args) {
+                const eng = (env && env.ProgrammingEngine) || (typeof require === 'function' ? (() => {
+                  try { return require('../../programming/programming-engine.js'); } catch (_e) { return null; }
+                })() : null);
+                if (!eng || typeof eng.analyzeCode !== 'function') {
+                  throw makeErr('UNAVAILABLE', 'ProgrammingEngine is not available.');
+                }
+                return eng.analyzeCode(args.code, args.language || 'js');
+              }
+            },
+            autocorrectCode: {
+              description: 'Autocorrect typos, missing semicolons, quotes, and unclosed tags in source code.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  code: { type: 'string' },
+                  language: { type: 'string' }
+                },
+                required: ['code']
+              },
+              handler: function (args) {
+                const eng = (env && env.ProgrammingEngine) || (typeof require === 'function' ? (() => {
+                  try { return require('../../programming/programming-engine.js'); } catch (_e) { return null; }
+                })() : null);
+                if (!eng || typeof eng.autocorrectCode !== 'function') {
+                  throw makeErr('UNAVAILABLE', 'ProgrammingEngine is not available.');
+                }
+                return eng.autocorrectCode(args.code, args.language || 'js');
+              }
+            },
+            formatCode: {
+              description: 'Pretty-print format HTML, CSS, JavaScript, or JSON source code.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  code: { type: 'string' },
+                  language: { type: 'string' }
+                },
+                required: ['code']
+              },
+              handler: function (args) {
+                const eng = (env && env.ProgrammingEngine) || (typeof require === 'function' ? (() => {
+                  try { return require('../../programming/programming-engine.js'); } catch (_e) { return null; }
+                })() : null);
+                if (!eng || typeof eng.formatCode !== 'function') {
+                  throw makeErr('UNAVAILABLE', 'ProgrammingEngine is not available.');
+                }
+                return { formatted: eng.formatCode(args.code, args.language || 'js') };
+              }
+            },
+            listFiles: {
+              description: 'List files and folders saved in the virtual /data/ filesystem.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: { type: 'object', properties: {} },
+              handler: async function () {
+                const vfs = (env && env.RCVirtualFiles) || (env && env.parent && env.parent.RCVirtualFiles);
+                if (!vfs || typeof vfs.listAll !== 'function') {
+                  return [];
+                }
+                return await vfs.listAll();
+              }
+            },
+            saveFile: {
+              description: 'Save a web development file under the virtual /data/ filesystem.',
+              readOnly: false,
+              requiresAuth: false,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  path: { type: 'string' },
+                  content: { type: 'string' }
+                },
+                required: ['path', 'content']
+              },
+              handler: async function (args) {
+                const ctrl = env && env.__programmingController;
+                if (ctrl && typeof ctrl.saveFile === 'function') {
+                  const savedPath = await ctrl.saveFile(args.path, args.content);
+                  return { saved: Boolean(savedPath), path: savedPath };
+                }
+                const vfs = (env && env.RCVirtualFiles) || (env && env.parent && env.parent.RCVirtualFiles);
+                if (!vfs || typeof vfs.putFile !== 'function') {
+                  throw makeErr('UNAVAILABLE', 'Virtual /data/ filesystem is not available.');
+                }
+                const meta = await vfs.putFile(args.path, args.content);
+                return { saved: true, path: meta && meta.path ? meta.path : args.path };
               }
             }
           }

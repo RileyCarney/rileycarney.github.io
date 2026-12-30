@@ -42,6 +42,7 @@
     'passkey-lab': 'Passkey Lab',
     'password-manager': 'Password Manager',
     'pinball': 'Pinball',
+    'programming': 'Programming',
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel',
     'rc-typing': 'Typist (WPM)',
@@ -72,6 +73,7 @@
     'passkey-lab': 'Ephemeral local debugger for WebAuthn passkeys, JWT/JWK, and SAML assertions.',
     'password-manager': 'Encrypted client-side password manager with notes and groups.',
     'pinball': 'Old-school pinball with flippers, bumpers, missions, and three selectable tables.',
+    'programming': 'Client-side web development IDE with syntax highlighting, autocorrect, formatting, live preview, JS runner, and virtual /data/ filesystem saving.',
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
     'rc-typing': 'An application where users can practice their typing and encrypt documents.',
@@ -102,6 +104,7 @@
     'passkey-lab': ['Security', 'IT'],
     'password-manager': ['Security', 'Organization'],
     'pinball': ['Game'],
+    'programming': ['IT', 'Utility'],
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Organization'],
     'rc-typing': ['IT'],
@@ -135,6 +138,7 @@
     { slug: 'passkey-lab', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'password-manager', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'pinball', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'programming', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' },
@@ -2769,18 +2773,32 @@
     'messaging',
     'calendar'
   ]);
+  const DEFAULT_GUEST_UNHIDDEN_SLUGS = new Set([
+    'pinball',
+    'solitaire'
+  ]);
 
   function isDefaultUnhiddenApp(slug) {
     return typeof slug === 'string' && DEFAULT_UNHIDDEN_APP_SLUGS.has(slug.trim().toLowerCase());
+  }
+
+  function isDefaultGuestUnhiddenApp(slug) {
+    return typeof slug === 'string' && DEFAULT_GUEST_UNHIDDEN_SLUGS.has(slug.trim().toLowerCase());
+  }
+
+  function isGuestSession() {
+    return !(window.RCSession && typeof window.RCSession.isAuthenticated === 'function' && window.RCSession.isAuthenticated());
   }
 
   function applyDefaultHiddenApps(apps) {
     const sourceList = Array.isArray(apps) && apps.length > 0
       ? apps
       : (IS_BLANK_SYSTEM_ONLY ? [] : OFFLINE_FALLBACK_APPS);
+    const isGuest = isGuestSession();
     sourceList.forEach(function (app) {
       if (!app || !app.slug) return;
       if (isInstalledApp(app)) return;
+      if (isGuest && isDefaultGuestUnhiddenApp(app.slug)) return;
       if (!isProtectedSystemApp(app.slug) && !isDefaultUnhiddenApp(app.slug)) {
         hiddenAppsSet.add(app.slug);
       }
@@ -3882,6 +3900,32 @@
         svg.appendChild(createSvgEl('rect', { x: 7, y: 11, width: 1, height: 1, fill: '#15803d' }));
         svg.appendChild(createSvgEl('rect', { x: 8, y: 10, width: 1, height: 1, fill: '#15803d' }));
         svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 2, height: 1, fill: '#15803d' }));
+        break;
+      case 'programming':
+        // Pixel-art <IDE> window icon with colored titlebar dots, sidebar, and </> code emblem
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 14, height: 14, fill: '#0f172a' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 2, fill: '#1e293b' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 1, height: 1, fill: '#f87171' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 2, width: 1, height: 1, fill: '#facc15' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 2, width: 1, height: 1, fill: '#4ade80' }));
+        // Explorer sidebar
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 3, height: 9, fill: '#172554' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 1, height: 1, fill: '#60a5fa' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 8, width: 1, height: 1, fill: '#94a3b8' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 10, width: 1, height: 1, fill: '#94a3b8' }));
+        // Editor < / > emblem
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 1, height: 1, fill: '#38bdf8' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 8, width: 1, height: 1, fill: '#38bdf8' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 1, height: 1, fill: '#38bdf8' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 6, width: 1, height: 1, fill: '#facc15' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 7, width: 1, height: 2, fill: '#facc15' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 1, height: 1, fill: '#facc15' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 7, width: 1, height: 1, fill: '#34d399' }));
+        svg.appendChild(createSvgEl('rect', { x: 12, y: 8, width: 1, height: 1, fill: '#34d399' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 9, width: 1, height: 1, fill: '#34d399' }));
+        // Syntax-highlighted status lines
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 12, width: 4, height: 1, fill: '#ff7b72' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 12, width: 2, height: 1, fill: '#a5d6ff' }));
         break;
       case 'npc-studio':
         // Pixel character sprite editor icon
@@ -6038,6 +6082,32 @@
         openAppWindow('nugget', { urlOverride: targetUrl });
       } else {
         openDesktopWindow({ slug: 'nugget', title: 'Nugget', url: baseUrl, entry: 'index.html' }, 'nugget', { urlOverride: targetUrl });
+      }
+    });
+  }
+
+  function openProgrammingApp(filePath) {
+    promptAuthThen('programming', 'Programming', function () {
+      const validPath = typeof filePath === 'string' && filePath.trim().startsWith('/data/') ? filePath.trim() : '';
+      const existing = openAppWindows.get('programming');
+      if (existing) {
+        if (existing.isMinimized) existing.setMinimized(false);
+        focusWindow('programming');
+        if (validPath && existing.iframe && existing.iframe.contentWindow) {
+          const targetOrigin = (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+          try {
+            existing.iframe.contentWindow.postMessage({ type: 'carnsi:programming-open-file', path: validPath }, targetOrigin);
+          } catch (_e) { /* ignore */ }
+        }
+        return;
+      }
+      const app = state.apps.find(function (a) { return a.slug === 'programming'; });
+      const baseUrl = ((app && app.url) || './programming/index.html').split('?')[0];
+      const targetUrl = validPath ? (baseUrl + '?file=' + encodeURIComponent(validPath)) : baseUrl;
+      if (app) {
+        openAppWindow('programming', { urlOverride: targetUrl });
+      } else {
+        openDesktopWindow({ slug: 'programming', title: 'Programming', url: baseUrl, entry: 'index.html' }, 'programming', { urlOverride: targetUrl });
       }
     });
   }
@@ -9560,10 +9630,25 @@
           renderGrid();
         });
 
+        const openIdeBtn = document.createElement('button');
+        openIdeBtn.type = 'button';
+        openIdeBtn.className = 'retro-btn retro-btn-sm';
+        openIdeBtn.textContent = 'Open in IDE';
+        openIdeBtn.addEventListener('click', function () {
+          const sel = stateFiles.selected;
+          if (!sel || !isVirtualPath(sel)) {
+            stateFiles.statusMsg = 'Select a file in /data/ to open in Programming IDE.';
+            updateStatusBar(gridEl.querySelectorAll('.files-item').length);
+            return;
+          }
+          openProgrammingApp(sel);
+        });
+
         bar.appendChild(fileInput);
         bar.appendChild(uploadBtn);
         bar.appendChild(newFileBtn);
         bar.appendChild(newFolderBtn);
+        bar.appendChild(openIdeBtn);
         bar.appendChild(dlBtn);
         bar.appendChild(delBtn);
 
@@ -19891,6 +19976,13 @@
         detail.handled = true;
       }
     });
+    window.addEventListener('carnsi:open-programming', function (ev) {
+      const detail = ev && ev.detail && typeof ev.detail === 'object' ? ev.detail : null;
+      openProgrammingApp(detail ? detail.path : '');
+      if (detail) {
+        detail.handled = true;
+      }
+    });
     window.addEventListener('rc-apps-changed', function () {
       scanApplications(false).then(function () {
         if (activeAppManagerCtrl) activeAppManagerCtrl.refresh();
@@ -20809,7 +20901,8 @@
         }
         closeMobileAppManagerOverlay();
         closeMobileMarketplaceOverlay();
-        applyDefaultHiddenApps(state.apps);
+        loadHiddenApps();
+        loadHiddenDesktopIcons();
         renderTable();
         renderDesktopAppIcons();
         renderLeftAppsLauncher();

@@ -152,6 +152,13 @@
       "llmsTxt": "/apps/pinball/llms.txt"
     },
     {
+      "slug": "programming",
+      "protected": false,
+      "ephemeral": false,
+      "openApi": "/apps/programming/openapi.json",
+      "llmsTxt": "/apps/programming/llms.txt"
+    },
+    {
       "slug": "rc-travel",
       "protected": true,
       "ephemeral": false,

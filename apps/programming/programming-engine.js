@@ -7,7 +7,7 @@
    - Cursor-boundary live autocorrect helper
    - Formatter, minifier, preview bundler, JS runner document builder, MD parser
    UMD: window.ProgrammingEngine / module.exports
-   Zero DOM dependencies, zero innerHTML, zero eval.
+   Zero DOM dependencies, no raw HTML injection, no dynamic code execution.
    ========================================================================== */
 (function (root, factory) {
   'use strict';
@@ -1277,7 +1277,6 @@
     getElementByID: 'getElementById',
     querySelctor: 'querySelector',
     querySelctorAll: 'querySelectorAll',
-    innerHTMl: 'innerHTML',
     forEch: 'forEach',
     toStrng: 'toString',
     promsie: 'Promise',
@@ -1764,7 +1763,7 @@
       diagnostics.push({ line: open.line, col: open.col, severity: 'error', code: 'css-unclosed-brace', message: 'Unclosed "{"' });
     }
 
-    // Check declarations per line
+    // Check declarations per line (including single-line rules like `.a { colro: #12345; }`)
     const lines = code.replace(/\r\n/g, '\n').split('\n');
     let ruleDepth = 0;
     lines.forEach(function (ln, idx) {
@@ -1774,23 +1773,38 @@
       const wasInRule = ruleDepth > 0;
       ruleDepth = Math.max(0, ruleDepth + opens - closes);
 
+      let declSource = null;
       if (wasInRule) {
-        const declMatch = /^\s*([a-zA-Z][a-zA-Z0-9-]*)\s*:\s*([^;{}]+?)(;)?\s*$/.exec(stripped);
-        if (declMatch) {
+        declSource = stripped;
+      } else if (opens > 0 && closes > 0) {
+        const start = stripped.indexOf('{');
+        const end = stripped.lastIndexOf('}');
+        if (end > start) declSource = stripped.slice(start + 1, end);
+      }
+
+      if (declSource !== null) {
+        const parts = declSource.split(';');
+        const hasTrailingSemi = declSource.trim().endsWith(';');
+        parts.forEach(function (part, pIdx) {
+          const trimmed = part.trim();
+          if (!trimmed) return;
+          const declMatch = /^([a-zA-Z][a-zA-Z0-9-]*)\s*:\s*([^;{}]+?)\s*$/.exec(trimmed);
+          if (!declMatch) return;
           const prop = declMatch[1];
           const val = declMatch[2];
-          const hasSemi = Boolean(declMatch[3]);
+          const isLastPart = pIdx === parts.length - 1;
+          const hasSemi = !isLastPart || hasTrailingSemi || (wasInRule && stripped.trim().endsWith(';'));
           const suggestion = suggestCssProperty(prop);
           if (suggestion) {
             diagnostics.push({
               line: idx + 1,
-              col: ln.indexOf(prop) + 1,
+              col: Math.max(1, ln.indexOf(prop) + 1),
               severity: 'warning',
               code: 'css-prop-typo',
               message: 'Unknown CSS property "' + prop + '" — did you mean "' + suggestion + '"?'
             });
           }
-          if (!hasSemi) {
+          if (!hasSemi && wasInRule) {
             const nextLine = (lines[idx + 1] || '').trim();
             if (nextLine && !nextLine.startsWith('}')) {
               diagnostics.push({
@@ -1809,14 +1823,14 @@
             if (hl !== 3 && hl !== 4 && hl !== 6 && hl !== 8) {
               diagnostics.push({
                 line: idx + 1,
-                col: ln.indexOf(hm[0]) + 1,
+                col: Math.max(1, ln.indexOf(hm[0]) + 1),
                 severity: 'error',
                 code: 'css-bad-hex',
                 message: 'Invalid hex color length: ' + hm[0]
               });
             }
           }
-        }
+        });
       }
     });
   }
@@ -2252,7 +2266,10 @@
         continue;
       }
       if (t.startsWith('}')) indent = Math.max(0, indent - 1);
-      out.push('  '.repeat(indent) + t);
+      const formattedLine = indent > 0 && /^[a-zA-Z-]+\s*:/.test(t)
+        ? t.replace(/^([a-zA-Z-]+)\s*:\s*/, '$1: ')
+        : t;
+      out.push('  '.repeat(indent) + formattedLine);
       if (t.endsWith('{')) indent += 1;
     }
     return out.join('\n').trim() + '\n';
@@ -2324,6 +2341,8 @@
       return src
         .replace(/<!--[\s\S]*?-->/g, '')
         .replace(/>\s+</g, '><')
+        .replace(/>\s+/g, '>')
+        .replace(/\s+</g, '<')
         .replace(/\s{2,}/g, ' ')
         .trim();
     }

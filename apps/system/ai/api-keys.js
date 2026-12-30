@@ -42,6 +42,7 @@
     'passkey-lab',
     'password-manager',
     'pinball',
+    'programming',
     'rc-travel',
     'rc-typing',
     'site-exporter',
