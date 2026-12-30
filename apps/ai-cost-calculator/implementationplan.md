@@ -4,9 +4,9 @@ Status: proposal · Slug: `ai-cost-calculator` · Specialist skills: `carnsi-app
 
 ## 1. Goal
 
-A 100% client-side calculator that estimates what an AI workload costs across providers (OpenAI, Anthropic, Google Gemini, Mistral, xAI, DeepSeek, Meta/Llama hosts, etc.). The user picks **what they are doing** (chat, coding agent, RAG, summarising documents, image generation, transcription, embeddings, batch jobs), supplies or pastes **text for a token estimate**, and sees a side-by-side cost comparison per request, per day and per month.
+A 100% client-side calculator that estimates what an AI workload costs across **all major providers** (v1 scope, decided): first-party APIs (OpenAI, Anthropic, Google Gemini, xAI, Mistral, DeepSeek, Cohere), open-model hosts (Together, Groq, Fireworks, OpenRouter) and clouds (AWS Bedrock, Azure AI Foundry, Google Vertex AI), **plus consumer/dev subscription plans** (ChatGPT, Claude, Google AI, X/Grok, Perplexity, Microsoft 365 Copilot, Cursor). Costs display in **USD or a converted currency** (see 7a). Provider list and price research are in Appendix A. The user picks **what they are doing** (chat, coding agent, RAG, summarising documents, image generation, transcription, embeddings, batch jobs), supplies or pastes **text for a token estimate**, and sees a side-by-side cost comparison per request, per day and per month.
 
-Non-goals: live API calls, API keys, fetching live prices at runtime (static CSP), exact tokenisation (estimates only, clearly labelled), billing or account integration.
+Non-goals: calling any AI API, API keys, fetching live *model* prices at runtime (prices are a static, dated data file), exact tokenisation (estimates only, clearly labelled), billing or account integration. The only runtime network call is the optional, user-triggered FX-rate refresh (7a).
 
 ## 2. Repo Invariants (must hold)
 
@@ -24,6 +24,8 @@ apps/ai-cost-calculator/
   app.js              # UI wiring, state, URL-hash share, localStorage
   estimate.js         # token estimators (pure, UMD, unit-testable)
   pricing.js          # cost math (pure, UMD)
+  convert.js          # currency conversion (pure, UMD)
+  fx-data.js          # bundled USD-base FX snapshot (offline default)
   pricing-data.js     # window.AI_PRICING = {...}  (data only, see 5)
   scenarios.js        # preset workload profiles (see 6)
   export.js           # CSV / JSON / Markdown export
@@ -70,11 +72,13 @@ Prices change often, so they are **data, not code**:
     "perImage": null, "perAudioMin": null, "perEmbeddingM": null,
     "source": "https://provider/pricing"  // link, citation only
   }],
-  "subscriptions": [{ "id": "...", "name": "...", "monthly": 0, "notes": "..." }]
+  "subscriptions": [{ "id": "...", "provider": "...", "name": "...", "monthlyUsd": 0, "annualUsd": null,
+                       "includesModels": ["..."], "usageNotes": "limits are soft/opaque", "source": "https://..." }]
 }
 ```
 
-- **Implementation step 1 is to populate real numbers from each provider's official pricing page.** Do not invent figures. Fill `asOf` and `source` for every row.
+- **Implementation step 1 is to populate real numbers from each provider's official pricing page** (Appendix A lists the page to use per provider). Appendix B holds a *draft snapshot* gathered from secondary aggregator sites on 2026-12-30; treat it as **unverified** and replace it with official figures. Fill `asOf` and `source` for every row.
+- **Subscriptions vs API:** plan usage limits are opaque, so the UI compares them with a break-even ("at your estimated volume, API cost is $X/mo vs. plan $Y/mo") and labels it indicative, not a guarantee of fit.
 - The user can **override any price** in a "Custom model" row (stored locally) for new models, negotiated rates or self-hosted GPU cost (`$/GPU-hr / tokens-per-sec` helper).
 - A `scripts/` check (or test) fails if `asOf` is older than 90 days, to nudge updates.
 
@@ -109,6 +113,16 @@ cost *= batchOn ? batchDiscount : 1
 - Use integer micro-dollars internally and format only at the edge, to avoid float drift.
 - Return `{low, expected, high}` by feeding the token band through the same math.
 - Flag models where `inputTokens > contextWindow` ("won't fit"); never silently drop them.
+
+## 7a. Currency Conversion (USD base, convertible)
+
+- All stored prices are **USD**. A currency selector (default USD; at least EUR, GBP, JPY, CAD, AUD, CHF, CNY, INR, BRL, MXN, KRW, SEK) converts every displayed total: `shown = usd * rate[USD->X]`. Tokens and per-million prices can also be shown converted.
+- **Rates source:** [Frankfurter](https://frankfurter.dev) (ECB data, free, no key, CORS-enabled), e.g. `https://api.frankfurter.dev/v1/latest?base=USD`. Daily, working days only.
+- **Offline-first:** ship `fx-data.js` (`{asOf, base:"USD", rates:{...}}`) as a bundled snapshot so the app works offline and on `file://`. A **"Refresh rates"** button (opt-in, never automatic) fetches live rates, validates them (finite, `> 0`, expected symbols present), caches them in local storage with a timestamp, and falls back to the snapshot on any failure.
+- **CSP:** this is the single exception to `connect-src 'self'`; set `connect-src 'self' https://api.frankfurter.dev` on this app only, document it, and confirm `apps/test/security-policy.test.js` still passes.
+- Subscription plans billed in other currencies (e.g. regional pricing) are shown as USD list price with a note; no tax or VAT modelling in v1.
+- Show the rate date next to every converted figure ("1 USD = 0.85 EUR, 2026-12-29"). Format with `Intl.NumberFormat` (currency style) so symbols and decimals are locale-correct; JPY/KRW use 0 decimals.
+- Add `convert.js` (pure, UMD) plus tests: round-trip, zero/negative guard, missing-rate fallback, bad API payload rejected.
 
 ## 8. UI
 
@@ -150,6 +164,85 @@ Follow the layout in `apps/har-analyzer/test/`.
 
 ## 12. Risks and Open Questions
 
-- **Stale prices:** mitigated by the `asOf` banner, user overrides and the staleness test. Decide whether to automate refreshes via a maintainer script (needs network, so run offline-by-hand, not in the app).
+- **Stale/incorrect prices:** the draft snapshot came from third-party aggregators, several with conflicting or unusual model names and prices (e.g. promotional rates ending 2026-12-31, peak/off-peak DeepSeek pricing, tiered Haiku pricing). Mitigations: official-source verification in M1, the `asOf` banner, user overrides, and the staleness test. Consider a maintainer-run (not in-app) script to refresh `pricing-data.js`.
+- **Breadth cost:** "all providers" is a large data-maintenance surface. Keep the schema uniform, and mark rows `verified: true|false` so unverified rows show a badge.
+- **FX exception to CSP:** one extra `connect-src` host; opt-in only. If the security audit objects, drop live refresh and ship snapshot-only.
 - **Estimate accuracy:** heuristics can be off by 10-25%. The UI shows ranges instead of single numbers.
-- **Scope:** confirm launch provider list, whether subscriptions (ChatGPT Plus, Claude Pro, etc.) are in v1, and whether currency conversion is wanted (default USD only).
+- **Resolved scope:** all providers, subscriptions included, USD with currency conversion.
+
+## Appendix A: Provider Coverage and Official Pricing Sources
+
+| Group | Provider | Pricing page to verify against |
+|---|---|---|
+| First-party | OpenAI | openai.com/api/pricing |
+| | Anthropic | claude.com/pricing (API tab) |
+| | Google Gemini API | ai.google.dev/gemini-api/docs/pricing |
+| | xAI | docs.x.ai (models and pricing) |
+| | Mistral | mistral.ai/pricing |
+| | DeepSeek | api-docs.deepseek.com (pricing) |
+| | Cohere | cohere.com/pricing |
+| Open-model hosts | Together AI | together.ai/pricing |
+| | Groq | groq.com/pricing |
+| | Fireworks AI | fireworks.ai/pricing |
+| | OpenRouter | openrouter.ai/models (per-model; no markup on token price, fee on credits) |
+| Clouds | AWS Bedrock | aws.amazon.com/bedrock/pricing |
+| | Azure AI Foundry / Azure OpenAI | azure.microsoft.com pricing pages |
+| | Google Vertex AI | cloud.google.com/vertex-ai/pricing |
+| Subscriptions | ChatGPT, Claude, Google AI, X/Grok, Perplexity, Microsoft 365 Copilot, Cursor | each vendor's plans page |
+
+Price dimensions to model per provider: input, output, cache read, cache write (5 min / 1 h on Anthropic), batch discount (about 50% at OpenAI, Anthropic, Google, Together), long-context tiers (OpenAI above 272K input tokens, xAI above 200K, Anthropic Haiku above 100K in the snapshot), peak/off-peak (DeepSeek), regional/data-residency multiplier (Anthropic 1.1x, OpenAI about 10%), priority tier surcharge (Google), thinking tokens billed as output (Google, reasoning models generally).
+
+## Appendix B: Draft Price Snapshot (UNVERIFIED, 2026-12-30)
+
+Collected from secondary aggregator sites via web search, not official pages. Model names are as reported and must be reconciled with each provider's catalogue. USD per 1M tokens.
+
+| Provider / model | Input | Cached in | Output | Notes |
+|---|---|---|---|---|
+| OpenAI flagship ("GPT-6.x Astra") | 8.00 | 0.40 | 40.00 | batch 4 / 20; long-context above 272K |
+| OpenAI mid ("GPT-6.x Sol") | 2.00 | 0.10 | 10.00 | batch 1 / 5 |
+| OpenAI balanced ("GPT-6.1 Terra") | 1.00 | 0.05 | 5.00 | batch 0.5 / 2.5 |
+| OpenAI light ("GPT-6 Luna") | 0.10 | 0.01 | 0.50 | batch 0.05 / 0.25 |
+| Anthropic Opus (5.5/5.6) | 4.00 | 0.20 | 20.00 | batch 50%; cache write 1.25x (5m) / 2x (1h) |
+| Anthropic Sonnet (5.5/5.6) | 2.00 | 0.10 | 10.00 | same modifiers |
+| Anthropic Haiku 5.5, up to 100K | 0.10 | 0.01 | 0.50 | |
+| Anthropic Haiku 5.5, above 100K | 0.50 | 0.05 | 2.50 | |
+| Google Gemini 4 Carbon | 4.00 | 0.20 | 20.00 | batch 50%; priority about +80% |
+| Google Gemini 4 Neon | 3.00 | 0.15 | 15.00 | |
+| Google Gemini 4 Hydrogen / Helium | 1.50 | 0.075 | 7.50 | |
+| Google Gemini 3.6/3.8 Flash | 1.50 | n/a | 7.50 | promo 0.75 / 3.75 until 2026-12-31 |
+| Google Gemini 2.5 Flash-Lite | 0.10 | n/a | 0.40 | free tier exists |
+| xAI Grok 4.7 | 2.00 | 0.50 | 6.00 | above 200K: 4.00 / 1.00 / 12.00 |
+| xAI Grok 4.3 / 4.20 | 1.25 | 0.20 | 2.50 | |
+| xAI Grok Build 0.1 | 1.00 | n/a | 2.00 | coding |
+| Mistral Large 3/4 | 0.70-1.36 | 0.07 | 2.10-4.18 | range reported, verify |
+| Mistral Medium 3.5 | 1.50 | n/a | 7.50 | |
+| Mistral Small 4 | 0.15 | n/a | 0.60 | |
+| Mistral Codestral | 0.30 | 0.03 | 0.90 | |
+| DeepSeek V4 Pro | 1.32-1.74 | about 10% of input | 3.48-3.96 | range reported, verify |
+| DeepSeek V4.1 Flash | 0.30 peak / 0.15 off-peak | 0.006 / 0.003 | 1.20 / 0.60 | peak/off-peak model |
+| Cohere Command A / R+ | 2.50 | n/a | 10.00 | |
+| Cohere Command R | 0.15 | n/a | 0.60 | |
+| Cohere Command R7B | 0.0375 | n/a | 0.15 | embed/rerank billed separately |
+| Together Llama 3.3 70B | about 0.88 | n/a | about 0.88 | batch up to 50% off |
+| Together Llama 3.1 8B Turbo | 0.18 | n/a | 0.18 | |
+| Fireworks Llama 3.1 8B / 70B / 405B | 0.20 / 0.90 / 3.00 | n/a | same as input | symmetric pricing |
+| Groq Llama (varies) | 0.05-0.59 | discount | 0.08-0.79 | page may redirect to sales; verify |
+| AWS Bedrock Llama 3.1 8B / 70B / 405B | 0.08 / 0.55 / 2.50 | n/a | 0.32 / 2.20 / 10.00 | Llama 4 Maverick about 0.24 / 0.97 |
+| Azure Llama 3.3 70B (global) | about 0.71 | n/a | about 0.71 | regional about 0.78 |
+| OpenRouter | host price | n/a | host price | no token markup |
+
+| Subscription | USD / month | Notes |
+|---|---|---|
+| ChatGPT Plus | 20 | |
+| ChatGPT Pro tiers | 100 / 200 / 500 | reported, verify |
+| Claude Pro | 20 (or 200 / yr) | |
+| Claude Max | 100 / 200 | |
+| Google AI Pro | 19.99 (or 199.99 / yr) | bundles storage |
+| Google AI Ultra | 99.99 / 199.99 | reported, verify |
+| X / Grok: Plus, Premium, Super, Ultra | 8 / 30 / 100 / 200 | reported, verify |
+| Perplexity Pro / Max | 20 (200 / yr) / 200 | |
+| Microsoft 365 Premium (consumer Copilot) | 19.99 | |
+| Microsoft 365 Copilot (business) | 30 per user | annual commitment |
+| Cursor: Hobby / Plus / Premium / Super / Ultra | 0 / 8 / 30 / 100 / 200 | reported, verify |
+
+FX: Frankfurter API `https://api.frankfurter.dev/v1/latest?base=USD` (ECB daily rates, no key, CORS).
