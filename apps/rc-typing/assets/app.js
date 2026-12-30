@@ -1165,7 +1165,11 @@ function syncFileVaultUI() {
       const treeMessage = status.configured
         ? 'Files locked. Enter your password to view files.'
         : 'Vault missing. Type in a password to create a new vault.';
-      tree.innerHTML = `<p class="muted-note note-sm">${treeMessage}</p>`;
+      tree.innerHTML = '';
+      const msgEl = document.createElement('p');
+      msgEl.className = 'muted-note note-sm';
+      msgEl.textContent = treeMessage;
+      tree.appendChild(msgEl);
     }
     if (listEl) listEl.innerHTML = '';
   }

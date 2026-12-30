@@ -1771,7 +1771,19 @@
     }
 
     const doOpenPopup = function () {
-      const popup = window.open(app.url, 'carnsi_app_' + app.slug);
+      let isCrossOrigin = false;
+      try {
+        isCrossOrigin = new URL(app.url, window.location.href).origin !== window.location.origin;
+      } catch (_err) {
+        isCrossOrigin = true;
+      }
+      const popup = isCrossOrigin
+        ? window.open(app.url, 'carnsi_app_' + app.slug, 'noopener,noreferrer')
+        : window.open(app.url, 'carnsi_app_' + app.slug);
+      if (isCrossOrigin) {
+        addLog('Opened external app ' + app.title + ' with noopener,noreferrer');
+        return null;
+      }
       if (!popup) {
         addLog('Popup blocked when opening ' + app.title + ' in a new window');
         return null;
