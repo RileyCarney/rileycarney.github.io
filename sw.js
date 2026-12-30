@@ -482,6 +482,7 @@
       shouldCacheRepoPath: shouldCacheRepoPath,
       normalizeRequestPath: normalizeRequestPath,
       injectVersionManagerIntoHtml: injectVersionManagerIntoHtml,
+      isAppsPath: isAppsPath,
       compareVersions: compareVersions,
       isMajorVersionBranch: isMajorVersionBranch,
       isMinorVersionBranch: isMinorVersionBranch,
@@ -1651,7 +1652,7 @@
   }
 
   function isAppsPath(pathname) {
-    return typeof pathname === 'string' && (pathname === '/apps' || pathname.indexOf('/apps/') === 0);
+    return typeof pathname === 'string' && (pathname === '/apps' || pathname === '/apps/' || pathname === '/apps/index.html');
   }
 
   function maybeInjectHtml(response, pathname) {
