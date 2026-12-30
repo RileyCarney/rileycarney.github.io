@@ -92,11 +92,19 @@
     }
   }
 
+  function getStoreLs(store) {
+    if (store && store.localStorage && typeof store.localStorage.getItem === 'function') {
+      return store.localStorage;
+    }
+    return store;
+  }
+
   function readAll() {
     const store = getSecureStore();
     if (!store || typeof store.isUnlocked !== 'function' || !store.isUnlocked()) return {};
     try {
-      const raw = store.getItem(CONVERSATIONS_KEY);
+      const ls = getStoreLs(store);
+      const raw = ls.getItem(CONVERSATIONS_KEY);
       if (!raw) return {};
       const parsed = JSON.parse(raw);
       return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
@@ -110,7 +118,8 @@
     if (!store || typeof store.isUnlocked !== 'function' || !store.isUnlocked()) {
       throw new Error('Session is locked. Cannot save conversations.');
     }
-    store.setItem(CONVERSATIONS_KEY, JSON.stringify(map));
+    const ls = getStoreLs(store);
+    ls.setItem(CONVERSATIONS_KEY, JSON.stringify(map));
   }
 
   function makeId() {

@@ -73,8 +73,16 @@
     }
   }
 
+  function getStoreLs(store) {
+    if (store && store.localStorage && typeof store.localStorage.getItem === 'function') {
+      return store.localStorage;
+    }
+    return store;
+  }
+
   function readKeyMap(store) {
-    const raw = store.getItem(STORAGE_KEY);
+    const ls = getStoreLs(store);
+    const raw = ls.getItem(STORAGE_KEY);
     if (!raw) return {};
     try {
       const parsed = JSON.parse(raw);
@@ -85,7 +93,8 @@
   }
 
   function writeKeyMap(store, map) {
-    store.setItem(STORAGE_KEY, JSON.stringify(map));
+    const ls = getStoreLs(store);
+    ls.setItem(STORAGE_KEY, JSON.stringify(map));
   }
 
   function maskKey(key) {
