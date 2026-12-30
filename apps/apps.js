@@ -13508,10 +13508,13 @@
         popupIpBtn.title = 'Click to reveal IP address';
         applyClientIpToButton(popupIpBtn);
         popupIpBtn.addEventListener('click', function () {
-          state.clientIpRevealed = !state.clientIpRevealed;
-          renderClientIp();
-          if (state.clientIpRevealed && !state.clientIp && !state.clientIpLoading) {
+          const nextRevealed = !state.clientIpRevealed;
+          if (nextRevealed && !state.clientIp && !state.clientIpLoading) {
+            state.clientIpRevealed = true;
             fetchClientIp();
+          } else {
+            state.clientIpRevealed = nextRevealed;
+            renderClientIp();
           }
           applyClientIpToButton(popupIpBtn);
         });
@@ -19398,11 +19401,14 @@
 
     if (dom.toggleIpBtn) {
       dom.toggleIpBtn.addEventListener('click', function () {
-        state.clientIpRevealed = !state.clientIpRevealed;
-        if (state.clientIpRevealed && !state.clientIp) {
+        const nextRevealed = !state.clientIpRevealed;
+        if (nextRevealed && !state.clientIp) {
+          state.clientIpRevealed = true;
           fetchClientIp();
+        } else {
+          state.clientIpRevealed = nextRevealed;
+          renderClientIp();
         }
-        renderClientIp();
       });
     }
 
@@ -20006,6 +20012,16 @@
   }
 
   async function fetchClientIp() {
+    const notice =
+      'Privacy notice: Looking up your public IP address will connect to external providers (api.ipify.org / api64.ipify.org).\n\n' +
+      'Your computer/network information (such as your IP address and standard browser request headers) will be sent to these providers.\n\n' +
+      'Continue?';
+    if (typeof window.confirm === 'function' && !window.confirm(notice)) {
+      state.clientIpRevealed = false;
+      state.clientIpError = false;
+      renderClientIp();
+      return;
+    }
     state.clientIpError = false;
     const endpoints = [
       'https://api.ipify.org?format=json',
