@@ -34,7 +34,11 @@
     convList: document.getElementById('aic-conv-list'),
     messages: document.getElementById('aic-messages'),
     statusText: document.getElementById('aic-status-text'),
-    usageText: document.getElementById('aic-usage-text'),
+    usageBtn: document.getElementById('aic-usage-btn'),
+    usageModal: document.getElementById('aic-usage-modal'),
+    usageClose: document.getElementById('aic-usage-close'),
+    usageTableWrap: document.getElementById('aic-usage-table-wrap'),
+    usageSummary: document.getElementById('aic-usage-summary'),
     composer: document.getElementById('aic-composer'),
     input: document.getElementById('aic-input'),
     sendBtn: document.getElementById('aic-send-btn'),
@@ -92,15 +96,255 @@
   let lastUserPrompt = '';
   let streaming = false;
   let pendingApprovalResolve = null;
+  let lastUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0, byModel: {} };
+  const liveModelPricing = new Map();
+
+  // USD per 1M tokens (most-specific prefixes first)
+  const MODEL_PRICING_RULES = [
+    // Gemini
+    { prefix: 'gemini-2.5-pro', inputPerMillion: 1.25, outputPerMillion: 10.00 },
+    { prefix: 'gemini-2.5-flash-lite', inputPerMillion: 0.10, outputPerMillion: 0.40 },
+    { prefix: 'gemini-2.5-flash', inputPerMillion: 0.30, outputPerMillion: 2.50 },
+    { prefix: 'gemini-2.0-flash-lite', inputPerMillion: 0.075, outputPerMillion: 0.30 },
+    { prefix: 'gemini-2.0-flash', inputPerMillion: 0.10, outputPerMillion: 0.40 },
+    { prefix: 'gemini-1.5-pro', inputPerMillion: 1.25, outputPerMillion: 5.00 },
+    { prefix: 'gemini-1.5-flash-8b', inputPerMillion: 0.0375, outputPerMillion: 0.15 },
+    { prefix: 'gemini-1.5-flash', inputPerMillion: 0.075, outputPerMillion: 0.30 },
+    // Anthropic
+    { prefix: 'claude-opus-4-6', inputPerMillion: 5.00, outputPerMillion: 25.00 },
+    { prefix: 'claude-opus-4-5', inputPerMillion: 5.00, outputPerMillion: 25.00 },
+    { prefix: 'claude-opus-4', inputPerMillion: 15.00, outputPerMillion: 75.00 },
+    { prefix: 'claude-sonnet-4', inputPerMillion: 3.00, outputPerMillion: 15.00 },
+    { prefix: 'claude-haiku-4', inputPerMillion: 1.00, outputPerMillion: 5.00 },
+    { prefix: 'claude-3-7-sonnet', inputPerMillion: 3.00, outputPerMillion: 15.00 },
+    { prefix: 'claude-3.7-sonnet', inputPerMillion: 3.00, outputPerMillion: 15.00 },
+    { prefix: 'claude-3-5-sonnet', inputPerMillion: 3.00, outputPerMillion: 15.00 },
+    { prefix: 'claude-3.5-sonnet', inputPerMillion: 3.00, outputPerMillion: 15.00 },
+    { prefix: 'claude-3-5-haiku', inputPerMillion: 0.80, outputPerMillion: 4.00 },
+    { prefix: 'claude-3.5-haiku', inputPerMillion: 0.80, outputPerMillion: 4.00 },
+    { prefix: 'claude-3-opus', inputPerMillion: 15.00, outputPerMillion: 75.00 },
+    { prefix: 'claude-3-sonnet', inputPerMillion: 3.00, outputPerMillion: 15.00 },
+    { prefix: 'claude-3-haiku', inputPerMillion: 0.25, outputPerMillion: 1.25 },
+    // OpenAI
+    { prefix: 'gpt-5-nano', inputPerMillion: 0.05, outputPerMillion: 0.40 },
+    { prefix: 'gpt-5-mini', inputPerMillion: 0.25, outputPerMillion: 2.00 },
+    { prefix: 'gpt-5', inputPerMillion: 1.25, outputPerMillion: 10.00 },
+    { prefix: 'gpt-4.1-nano', inputPerMillion: 0.10, outputPerMillion: 0.40 },
+    { prefix: 'gpt-4.1-mini', inputPerMillion: 0.40, outputPerMillion: 1.60 },
+    { prefix: 'gpt-4.1', inputPerMillion: 2.00, outputPerMillion: 8.00 },
+    { prefix: 'gpt-4o-mini', inputPerMillion: 0.15, outputPerMillion: 0.60 },
+    { prefix: 'gpt-4o', inputPerMillion: 2.50, outputPerMillion: 10.00 },
+    { prefix: 'o4-mini', inputPerMillion: 1.10, outputPerMillion: 4.40 },
+    { prefix: 'o3-mini', inputPerMillion: 1.10, outputPerMillion: 4.40 },
+    { prefix: 'o1-mini', inputPerMillion: 1.10, outputPerMillion: 4.40 },
+    { prefix: 'o3', inputPerMillion: 2.00, outputPerMillion: 8.00 },
+    { prefix: 'o1', inputPerMillion: 15.00, outputPerMillion: 60.00 },
+    { prefix: 'gpt-4-turbo', inputPerMillion: 10.00, outputPerMillion: 30.00 },
+    { prefix: 'gpt-3.5-turbo', inputPerMillion: 0.50, outputPerMillion: 1.50 }
+  ];
+
+  function lookupModelPricing(providerId, modelId) {
+    const prov = String(providerId || '').toLowerCase();
+    const rawModel = String(modelId || '').trim();
+    if (!rawModel) return null;
+    const live = liveModelPricing.get(prov + '::' + rawModel);
+    if (live) return live;
+    const lower = rawModel.toLowerCase();
+    if (/:free$/.test(lower)) {
+      return { inputPerMillion: 0, outputPerMillion: 0 };
+    }
+    const normalized = lower.replace(/^models\//, '').replace(/^[^/]+\//, '');
+    for (let i = 0; i < MODEL_PRICING_RULES.length; i++) {
+      const rule = MODEL_PRICING_RULES[i];
+      if (normalized.startsWith(rule.prefix)) {
+        return {
+          inputPerMillion: rule.inputPerMillion,
+          outputPerMillion: rule.outputPerMillion
+        };
+      }
+    }
+    return null;
+  }
+
+  function estimateCostUsd(entry) {
+    if (!entry) return null;
+    const rate = lookupModelPricing(entry.provider, entry.model);
+    if (!rate) return null;
+    const inTok = Number(entry.inputTokens) || 0;
+    const outTok = Number(entry.outputTokens) || 0;
+    return ((inTok * rate.inputPerMillion) + (outTok * rate.outputPerMillion)) / 1e6;
+  }
+
+  function formatUsd(val) {
+    if (val === null || val === undefined || !isFinite(val)) return '—';
+    if (val === 0) return '$0.00';
+    if (val < 0.0001) return '$' + val.toFixed(6);
+    if (val < 1) return '$' + val.toFixed(4);
+    return '$' + val.toFixed(2);
+  }
+
+  function getProviderLabel(providerId) {
+    const pid = String(providerId || '');
+    const adapter = registry && pid ? registry.get(pid) : null;
+    return (adapter && adapter.label) || pid || 'Unknown';
+  }
 
   function setStatus(text) {
     if (dom.statusText) dom.statusText.textContent = String(text || '');
   }
 
   function updateUsage(usage) {
-    if (!dom.usageText) return;
-    const u = usage || { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
-    dom.usageText.textContent = 'Tokens: ' + (u.inputTokens || 0) + ' in / ' + (u.outputTokens || 0) + ' out (' + (u.totalTokens || 0) + ' total)';
+    lastUsage = usage || { inputTokens: 0, outputTokens: 0, totalTokens: 0, byModel: {} };
+    if (dom.usageBtn) {
+      const inTok = Number(lastUsage.inputTokens) || 0;
+      const outTok = Number(lastUsage.outputTokens) || 0;
+      const totTok = Number(lastUsage.totalTokens) || (inTok + outTok);
+      dom.usageBtn.title = 'Token Usage: ' + inTok + ' in / ' + outTok + ' out (' + totTok + ' total) — Click for details';
+    }
+    if (dom.usageModal && !dom.usageModal.hidden) {
+      renderUsageModal();
+    }
+  }
+
+  function renderUsageModal() {
+    if (!dom.usageTableWrap || !dom.usageSummary) return;
+    clearEl(dom.usageTableWrap);
+    clearEl(dom.usageSummary);
+
+    const conv = activeConvId && chatSession ? chatSession.getConversation(activeConvId) : null;
+    const usage = (conv && conv.usage) || lastUsage || { inputTokens: 0, outputTokens: 0, totalTokens: 0, byModel: {} };
+    const byModel = usage && usage.byModel && typeof usage.byModel === 'object' ? usage.byModel : {};
+    const rows = Object.keys(byModel).map(function (k) { return byModel[k]; }).filter(Boolean);
+
+    if (rows.length === 0) {
+      const inFallback = Number(usage.inputTokens) || 0;
+      const outFallback = Number(usage.outputTokens) || 0;
+      const totFallback = Number(usage.totalTokens) || (inFallback + outFallback);
+      if (inFallback > 0 || outFallback > 0 || totFallback > 0) {
+        rows.push({
+          provider: (conv && conv.provider) || dom.providerSelect.value || 'unknown',
+          model: (conv && conv.model) || dom.modelSelect.value || 'unknown',
+          inputTokens: inFallback,
+          outputTokens: outFallback,
+          totalTokens: totFallback
+        });
+      }
+    }
+
+    let inTokens = 0;
+    let outTokens = 0;
+    let totalTokens = 0;
+    let totalCost = 0;
+    let pricedCount = 0;
+    let unpricedCount = 0;
+
+    if (rows.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'aic-hint';
+      empty.textContent = 'No token usage recorded for the current chat yet.';
+      dom.usageTableWrap.appendChild(empty);
+    } else {
+      const table = document.createElement('table');
+      table.className = 'aic-usage-table';
+
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      [
+        { label: 'Model', num: false },
+        { label: 'Provider', num: false },
+        { label: 'In', num: true },
+        { label: 'Out', num: true },
+        { label: 'Total', num: true },
+        { label: 'Est. Cost', num: true }
+      ].forEach(function (col) {
+        const th = document.createElement('th');
+        th.textContent = col.label;
+        if (col.num) th.className = 'aic-num';
+        headRow.appendChild(th);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      rows.forEach(function (row) {
+        const rIn = Number(row.inputTokens) || 0;
+        const rOut = Number(row.outputTokens) || 0;
+        const rTot = Number(row.totalTokens) || (rIn + rOut);
+        const cost = estimateCostUsd({
+          provider: row.provider,
+          model: row.model,
+          inputTokens: rIn,
+          outputTokens: rOut
+        });
+
+        inTokens += rIn;
+        outTokens += rOut;
+        totalTokens += rTot;
+        if (cost !== null) {
+          totalCost += cost;
+          pricedCount++;
+        } else {
+          unpricedCount++;
+        }
+
+        const tr = document.createElement('tr');
+        const tdModel = document.createElement('td');
+        tdModel.textContent = row.model || 'unknown';
+        const tdProv = document.createElement('td');
+        tdProv.textContent = getProviderLabel(row.provider);
+        const tdIn = document.createElement('td');
+        tdIn.className = 'aic-num';
+        tdIn.textContent = rIn.toLocaleString();
+        const tdOut = document.createElement('td');
+        tdOut.className = 'aic-num';
+        tdOut.textContent = rOut.toLocaleString();
+        const tdTot = document.createElement('td');
+        tdTot.className = 'aic-num';
+        tdTot.textContent = rTot.toLocaleString();
+        const tdCost = document.createElement('td');
+        tdCost.className = 'aic-num';
+        tdCost.textContent = cost !== null ? formatUsd(cost) : '—';
+
+        tr.appendChild(tdModel);
+        tr.appendChild(tdProv);
+        tr.appendChild(tdIn);
+        tr.appendChild(tdOut);
+        tr.appendChild(tdTot);
+        tr.appendChild(tdCost);
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      dom.usageTableWrap.appendChild(table);
+    }
+
+    const tokRow = document.createElement('div');
+    tokRow.className = 'aic-usage-total-tokens';
+    const tokLabel = document.createElement('span');
+    tokLabel.textContent = 'Total Tokens';
+    const tokVal = document.createElement('span');
+    tokVal.textContent = totalTokens.toLocaleString() + ' (' + inTokens.toLocaleString() + ' in / ' + outTokens.toLocaleString() + ' out)';
+    tokRow.appendChild(tokLabel);
+    tokRow.appendChild(tokVal);
+
+    const costRow = document.createElement('div');
+    costRow.className = 'aic-usage-total-cost';
+    const costLabel = document.createElement('span');
+    costLabel.textContent = 'Estimated Chat Cost';
+    const costVal = document.createElement('span');
+    if (rows.length === 0) {
+      costVal.textContent = '$0.00';
+    } else if (pricedCount === 0) {
+      costVal.textContent = 'Unavailable (unpriced model)';
+    } else if (unpricedCount > 0) {
+      costVal.textContent = formatUsd(totalCost) + ' (partial — ' + unpricedCount + ' unpriced)';
+    } else {
+      costVal.textContent = formatUsd(totalCost);
+    }
+    costRow.appendChild(costLabel);
+    costRow.appendChild(costVal);
+
+    dom.usageSummary.appendChild(tokRow);
+    dom.usageSummary.appendChild(costRow);
   }
 
   function clearEl(el) {
@@ -232,6 +476,15 @@
       const models = await adapter.listModels(key);
       clearEl(dom.modelSelect);
       models.forEach(function (m) {
+        if (m && m.pricing && typeof m.pricing === 'object') {
+          const pIn = Number(m.pricing.inputPerMillion);
+          const pOut = Number(m.pricing.outputPerMillion);
+          if (isFinite(pIn) && isFinite(pOut) && pIn >= 0 && pOut >= 0) {
+            const rate = { inputPerMillion: pIn, outputPerMillion: pOut };
+            liveModelPricing.set(providerId + '::' + m.id, rate);
+            liveModelPricing.set(m.id, rate);
+          }
+        }
         const opt = document.createElement('option');
         opt.value = m.id;
         opt.textContent = m.label || m.id;
@@ -642,6 +895,28 @@
   dom.approveOnceBtn.addEventListener('click', function () { resolveApproval('allow_once'); });
   dom.approveSessionBtn.addEventListener('click', function () { resolveApproval('allow_session'); });
   dom.approveDenyBtn.addEventListener('click', function () { resolveApproval('deny'); });
+
+  if (dom.usageBtn) {
+    dom.usageBtn.addEventListener('click', function () {
+      renderUsageModal();
+      if (dom.usageModal) dom.usageModal.hidden = false;
+    });
+  }
+  if (dom.usageClose) {
+    dom.usageClose.addEventListener('click', function () {
+      if (dom.usageModal) dom.usageModal.hidden = true;
+    });
+  }
+  if (dom.usageModal) {
+    dom.usageModal.addEventListener('click', function (ev) {
+      if (ev.target === dom.usageModal) dom.usageModal.hidden = true;
+    });
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && dom.usageModal && !dom.usageModal.hidden) {
+      dom.usageModal.hidden = true;
+    }
+  });
 
   if (policy && typeof policy.onPolicyChange === 'function') {
     policy.onPolicyChange(function () {

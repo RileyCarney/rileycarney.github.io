@@ -679,3 +679,86 @@ test('central logs strip PII and identifiers while personal profile logs preserv
 
   ConvLog.resetConfig();
 });
+
+test('chat-session tracks per-model usage across provider switches and openrouter normalizes pricing', async () => {
+  const rawStorage = makeMemoryStorage();
+  RCIAM.createOrg('Usage Org', 'alice', { rawStorage });
+  const storeMem = makeMemoryStorage();
+  const secureStore = {
+    isUnlocked: () => true,
+    getItem: (k) => storeMem.getItem(k),
+    setItem: (k, v) => storeMem.setItem(k, v)
+  };
+  const session = {
+    isAuthenticated: () => true,
+    getCurrentUser: () => ({ username: 'alice' })
+  };
+  Policy.configure({ iam: RCIAM, session, secureStore, rawStorage });
+  KeyVault.configure({ secureStore, policy: Policy, registry: Registry });
+  KeyVault.setKey('gemini', 'mock-gem-key');
+  KeyVault.setKey('anthropic', 'mock-ant-key');
+
+  const gemFetch = async () => makeSseResponse([
+    'data: {"candidates":[{"content":{"parts":[{"text":"Hi from Gemini"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":100,"candidatesTokenCount":50,"totalTokenCount":150}}\n\n'
+  ]);
+  const antFetch = async () => makeSseResponse([
+    'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":40,"output_tokens":0}}}\n\n',
+    'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hi from Claude"}}\n\n',
+    'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":60}}\n\n',
+    'event: message_stop\ndata: {"type":"message_stop"}\n\n'
+  ]);
+
+  ChatSession.configure({ secureStore, registry: Registry, keyVault: KeyVault, policy: Policy, toolHost: null, conversationLog: null });
+  const conv = ChatSession.createConversation({ provider: 'gemini', model: 'gemini-2.5-flash' });
+
+  const r1 = await ChatSession.sendMessage(conv.id, 'First turn', { provider: 'gemini', model: 'gemini-2.5-flash', fetchFn: gemFetch });
+  const r2 = await ChatSession.sendMessage(conv.id, 'Second turn', { provider: 'anthropic', model: 'claude-sonnet-4', fetchFn: antFetch });
+
+  assert.equal(r1.usage.totalTokens, 150);
+  assert.equal(r2.usage.inputTokens, 140);
+  assert.equal(r2.usage.outputTokens, 110);
+  assert.equal(r2.usage.totalTokens, 250);
+  assert.deepEqual(r2.usage.byModel['gemini::gemini-2.5-flash'], {
+    provider: 'gemini',
+    model: 'gemini-2.5-flash',
+    inputTokens: 100,
+    outputTokens: 50,
+    totalTokens: 150
+  });
+  assert.deepEqual(r2.usage.byModel['anthropic::claude-sonnet-4'], {
+    provider: 'anthropic',
+    model: 'claude-sonnet-4',
+    inputTokens: 40,
+    outputTokens: 60,
+    totalTokens: 100
+  });
+
+  // OpenRouter listModels normalizes pricing to USD per 1M tokens
+  const orFetch = async () => makeSseResponse([
+    JSON.stringify({
+      data: [
+        {
+          id: 'openai/gpt-4o-mini',
+          name: 'GPT-4o Mini',
+          description: 'Fast model',
+          pricing: { prompt: '0.00000015', completion: '0.0000006' }
+        },
+        {
+          id: 'vendor/unpriced',
+          name: 'Unpriced Model',
+          description: ''
+        }
+      ]
+    })
+  ]);
+  const models = await OpenRouter.listModels('sk-or-v1-testkey1234567890', { fetchFn: orFetch });
+  const priced = models.find((m) => m.id === 'openai/gpt-4o-mini');
+  const unpriced = models.find((m) => m.id === 'vendor/unpriced');
+  assert.ok(Math.abs(priced.pricing.inputPerMillion - 0.15) < 1e-9);
+  assert.ok(Math.abs(priced.pricing.outputPerMillion - 0.6) < 1e-9);
+  assert.equal(unpriced.pricing, null);
+
+  ChatSession.resetConfig();
+  KeyVault.resetConfig();
+  Policy.resetConfig();
+});
