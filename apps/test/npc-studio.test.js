@@ -104,6 +104,78 @@ test('compileGraph is deterministic, derives minimal permissions, lints clean, a
   host.dispose();
 });
 
+test('addFrame and deleteFrame keep animationMeta offsets synchronized', () => {
+  let npc = Studio.createDefaultNpcTemplate('OffsetBot');
+  npc = Studio.setFrameOffset(npc, 'idle', 0, 1, -1);
+  npc = Studio.setFrameOffset(npc, 'idle', 1, 2, -2);
+  npc = Studio.addFrame(npc, 'idle');
+  assert.equal(npc.sprite.animations.idle.length, 3);
+  assert.equal(npc.sprite.animationMeta.idle.offsets.length, 3);
+  assert.deepEqual(npc.sprite.animationMeta.idle.offsets[2], { dx: 0, dy: 0 });
+
+  npc = Studio.setFrameOffset(npc, 'idle', 2, 4, -4);
+  npc = Studio.deleteFrame(npc, 'idle', 1);
+  assert.equal(npc.sprite.animations.idle.length, 2);
+  assert.equal(npc.sprite.animationMeta.idle.offsets.length, 2);
+  assert.deepEqual(npc.sprite.animationMeta.idle.offsets[0], { dx: 1, dy: -1 });
+  assert.deepEqual(npc.sprite.animationMeta.idle.offsets[1], { dx: 4, dy: -4 });
+});
+
+test('updatePaletteColor and removePaletteColorFromNpc update palette and pixels', () => {
+  let npc = Studio.createDefaultNpcTemplate('ColorBot');
+  npc.sprite.palette = Studio.updatePaletteColor(npc.sprite.palette, 'b', '#00ff88');
+  assert.equal(npc.sprite.palette.b, '#00ff88');
+  assert.throws(() => Studio.updatePaletteColor(npc.sprite.palette, '.', '#ffffff'));
+
+  npc = Studio.removePaletteColorFromNpc(npc, 'b');
+  assert.equal('b' in npc.sprite.palette, false);
+  for (const frame of npc.sprite.animations.idle) {
+    for (const row of frame) {
+      assert.equal(row.includes('b'), false);
+    }
+  }
+});
+
+test('all RULE_PRESETS and complex no-code actions compile, lint clean, and validate permissions', () => {
+  for (const preset of Studio.RULE_PRESETS) {
+    const visual = {
+      graphVersion: 1,
+      mode: 'rules',
+      rules: preset.rules.map((r, i) => Object.assign({ id: preset.id + '_' + i, enabled: true }, r))
+    };
+    const compiled = Studio.compileGraph(visual);
+    const lint = Interpreter.lint(compiled.source);
+    assert.equal(lint.ok, true, `Preset ${preset.id} failed lint: ${lint.error}`);
+    assert.doesNotThrow(() => CustomNpcs.validatePermissions(compiled.permissions));
+  }
+
+  const complex = Studio.compileGraph({
+    graphVersion: 1,
+    mode: 'rules',
+    rules: [
+      {
+        id: 'full_rule',
+        enabled: true,
+        trigger: 'click',
+        triggerParam: '',
+        condition: { type: 'none', params: {} },
+        actions: [
+          { type: 'set_feature', params: { key: 'float', value: true } },
+          { type: 'wait_timer', params: { ms: 500, name: 'ping' } },
+          { type: 'npc_send', params: { toId: 'buddy', topic: 'hi', text: 'hey' } },
+          { type: 'app_call', params: { slug: 'calendar', action: 'addEvent', write: true, argsJson: '{"title":"Meet"}' } }
+        ]
+      }
+    ]
+  });
+  assert.equal(Interpreter.lint(complex.source).ok, true);
+  assert.ok(complex.source.includes('npc.setFeature("float", true)'));
+  assert.ok(complex.source.includes('timer.after(500, "ping")'));
+  assert.ok(complex.source.includes('npcs.send("buddy", "hi", { text: "hey" })'));
+  assert.ok(complex.source.includes('apps.call("calendar", "addEvent", {"title":"Meet"})'));
+  assert.deepEqual(complex.permissions, ['apps:write:calendar', 'npcs:message']);
+});
+
 test('static security scan: zero innerHTML, eval, or new Function in npc-studio & npc-script', () => {
   const files = [
     'apps/npc-studio/studio-engine.js',
