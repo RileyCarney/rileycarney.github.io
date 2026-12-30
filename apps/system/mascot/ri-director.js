@@ -30,13 +30,69 @@
   var customNpcsMod = root.RCRiCustomNpcs;
   var customNpcRuntime = customNpcsMod ? customNpcsMod.createRuntimeState() : null;
   var customNpcDefs = customNpcsMod ? customNpcsMod.loadCustomNpcs() : [];
+  var npcStudioDraftDef = null;
   var lastPointerX = null;
   var lastPointerY = null;
+  var lastTimeMinute = -1;
+  var nearPairCooldown = Object.create(null);
+  var lastRiStateKey = '';
+
+  function getEffectiveCustomNpcDefs() {
+    var base = Array.isArray(customNpcDefs) ? customNpcDefs.slice() : [];
+    if (!npcStudioDraftDef || !npcStudioDraftDef.id) return base;
+    var replaced = false;
+    for (var i = 0; i < base.length; i++) {
+      if (base[i] && base[i].id === npcStudioDraftDef.id) {
+        base[i] = npcStudioDraftDef;
+        replaced = true;
+        break;
+      }
+    }
+    if (!replaced) base.push(npcStudioDraftDef);
+    return base;
+  }
+
+  var npcScriptHost = (root.RCRiNpcRuntime && typeof root.RCRiNpcRuntime.createNpcScriptHost === 'function')
+    ? root.RCRiNpcRuntime.createNpcScriptHost({
+      bridge: root.RCRiBridge || null,
+      customNpcsMod: customNpcsMod,
+      interpreter: root.RCNpcScriptInterpreter || null,
+      workerMod: root.RCNpcScriptWorker || null,
+      runtimeState: customNpcRuntime,
+      workerUrl: 'system/mascot/npc-script/npc-script-worker.js',
+      getEnv: function () {
+        var scale = render ? render.getScale() : 3;
+        var sh = sprites ? sprites.HEIGHT * scale : 32 * scale;
+        return {
+          scale: scale,
+          vw: root.innerWidth || 1024,
+          vh: root.innerHeight || 768,
+          floorY: getFloorY() + sh,
+          riX: typeof roamX === 'number' ? roamX : 0,
+          riWidth: sprites ? sprites.WIDTH * scale : 72,
+          reduced: Boolean(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        };
+      },
+      onVarsChanged: function (npcId, nextVars) {
+        if (npcStudioDraftDef && npcStudioDraftDef.id === npcId) {
+          npcStudioDraftDef.variables = nextVars;
+          return;
+        }
+        if (customNpcsMod && typeof customNpcsMod.updateCustomNpcVariables === 'function') {
+          try { customNpcsMod.updateCustomNpcVariables(npcId, nextVars); } catch (_e) { /* ignore */ }
+        }
+      }
+    })
+    : null;
+  if (npcScriptHost && typeof npcScriptHost.syncDefs === 'function') {
+    npcScriptHost.syncDefs(getEffectiveCustomNpcDefs());
+  }
 
   function hasEnabledCustomNpcs() {
-    if (!customNpcsMod || !Array.isArray(customNpcDefs)) return false;
-    for (var i = 0; i < customNpcDefs.length; i++) {
-      if (customNpcDefs[i] && customNpcDefs[i].enabled) return true;
+    var defs = getEffectiveCustomNpcDefs();
+    if (!customNpcsMod || !Array.isArray(defs)) return false;
+    for (var i = 0; i < defs.length; i++) {
+      if (defs[i] && defs[i].enabled) return true;
     }
     return false;
   }
@@ -44,9 +100,14 @@
   function stepAndDrawCustomNpcs(riX, riY, scale, sw, dt, reduced) {
     if (!customNpcsMod || !customNpcRuntime || !desktopCtx) return;
     if (!hasEnabledCustomNpcs()) return;
-    if (document.body && document.body.classList && document.body.classList.contains('rc-auth-screen-open')) return;
+    var isLocked = Boolean(document.body && document.body.classList && document.body.classList.contains('rc-auth-screen-open'));
+    if (npcScriptHost && typeof npcScriptHost.setLocked === 'function') {
+      npcScriptHost.setLocked(isLocked);
+    }
+    if (isLocked) return;
+    var defs = getEffectiveCustomNpcDefs();
     var sh = sprites ? sprites.HEIGHT * scale : 32 * scale;
-    customNpcsMod.stepAndDrawAll(desktopCtx, customNpcRuntime, customNpcDefs, {
+    customNpcsMod.stepAndDrawAll(desktopCtx, customNpcRuntime, defs, {
       scale: scale,
       vw: root.innerWidth || 1024,
       vh: root.innerHeight || 768,
@@ -57,6 +118,45 @@
       cursorY: lastPointerY,
       reduced: Boolean(reduced)
     }, dt);
+
+    if (npcScriptHost && typeof npcScriptHost.dispatchEvent === 'function') {
+      npcScriptHost.dispatchEvent('tick', [Math.min(0.1, Math.max(0, Number(dt) || 0))]);
+
+      var riStateKey = Math.round((riX || 0) / 48) + ':' + (typeof speaking !== 'undefined' && speaking ? '1' : '0');
+      if (riStateKey !== lastRiStateKey) {
+        lastRiStateKey = riStateKey;
+        npcScriptHost.dispatchEvent('ri:state', [{ x: Math.round(riX || 0), y: Math.round(riY || 0) }]);
+      }
+
+      var nowDate = new Date();
+      var minuteKey = nowDate.getHours() * 60 + nowDate.getMinutes();
+      if (minuteKey !== lastTimeMinute) {
+        lastTimeMinute = minuteKey;
+        npcScriptHost.dispatchEvent('time', [nowDate.getHours(), nowDate.getMinutes()]);
+      }
+
+      var nowMs = Date.now();
+      var actorIds = Object.keys(customNpcRuntime.actors);
+      for (var i = 0; i < actorIds.length; i++) {
+        var aId = actorIds[i];
+        var aActor = customNpcRuntime.actors[aId];
+        if (!aActor) continue;
+        for (var j = i + 1; j < actorIds.length; j++) {
+          var bId = actorIds[j];
+          var bActor = customNpcRuntime.actors[bId];
+          if (!bActor) continue;
+          var dist = Math.hypot((aActor.x - bActor.x), (aActor.y - bActor.y));
+          if (dist < 110) {
+            var pairKey = aId < bId ? (aId + '|' + bId) : (bId + '|' + aId);
+            if (!nearPairCooldown[pairKey] || nowMs - nearPairCooldown[pairKey] > 4000) {
+              nearPairCooldown[pairKey] = nowMs;
+              npcScriptHost.dispatchEvent('npc:near', [bId, Math.round(dist)], aId);
+              npcScriptHost.dispatchEvent('npc:near', [aId, Math.round(dist)], bId);
+            }
+          }
+        }
+      }
+    }
   }
   var memoryHitbox = null;
   var memoryDrag = null; // { mode: 'drag'|'float', pointerId, offX, offY, vx, vy, lastX, lastY, lastT, moved }
@@ -3619,12 +3719,41 @@
         return;
       }
       var scale = render ? render.getScale() : 3;
-      customNpcsMod.handleClick(customNpcRuntime, customNpcDefs, ev.clientX, ev.clientY, { scale: scale });
+      var clickedId = customNpcsMod.handleClick(customNpcRuntime, getEffectiveCustomNpcDefs(), ev.clientX, ev.clientY, { scale: scale });
+      if (clickedId && npcScriptHost && typeof npcScriptHost.dispatchEvent === 'function') {
+        npcScriptHost.dispatchEvent('click', [ev.clientX, ev.clientY], clickedId);
+      }
     });
 
     root.addEventListener('carnsi:custom-npcs-changed', function () {
       if (!customNpcsMod) return;
       customNpcDefs = customNpcsMod.loadCustomNpcs();
+      if (npcScriptHost && typeof npcScriptHost.syncDefs === 'function') {
+        npcScriptHost.syncDefs(getEffectiveCustomNpcDefs());
+      }
+      if (hasEnabledCustomNpcs() && render) {
+        ensureDesktopLayer();
+        render.startLoop(stepDesktop);
+      }
+    });
+
+    root.addEventListener('carnsi:npc-studio-preview', function (ev) {
+      if (!customNpcsMod) return;
+      var detail = ev && ev.detail;
+      if (detail && detail.clear) {
+        npcStudioDraftDef = null;
+      } else if (detail && detail.def) {
+        try {
+          var validated = customNpcsMod.validateNpcDefinition(detail.def);
+          validated.enabled = true;
+          npcStudioDraftDef = validated;
+        } catch (_e) {
+          return;
+        }
+      }
+      if (npcScriptHost && typeof npcScriptHost.syncDefs === 'function') {
+        npcScriptHost.syncDefs(getEffectiveCustomNpcDefs());
+      }
       if (hasEnabledCustomNpcs() && render) {
         ensureDesktopLayer();
         render.startLoop(stepDesktop);

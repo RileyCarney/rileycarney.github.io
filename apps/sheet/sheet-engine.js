@@ -143,6 +143,8 @@
         isFeature: true
       });
     }
+    cols.push({ key: 'scriptStatus', label: 'Script', type: 'text', readonly: true });
+    cols.push({ key: 'scriptPerms', label: 'Permissions', type: 'text', readonly: true });
     return cols;
   }
 
@@ -153,11 +155,18 @@
       : DEFAULT_FEATURE_KEYS;
     return list.map(function (npc) {
       var feats = (npc && npc.features) || {};
+      var hasSrc = Boolean(npc && npc.script && typeof npc.script.source === 'string' && npc.script.source.trim());
+      var scriptStatus = hasSrc ? (npc.script.enabled ? 'on' : 'off') : 'none';
+      var scriptPerms = (hasSrc && Array.isArray(npc.script.permissions) && npc.script.permissions.length)
+        ? npc.script.permissions.join(', ')
+        : 'none';
       var row = {
         id: String((npc && npc.id) || ''),
         name: String((npc && npc.name) || ''),
         size: npc && npc.sprite ? (npc.sprite.width + '×' + npc.sprite.height) : '',
-        enabled: Boolean(npc && npc.enabled)
+        enabled: Boolean(npc && npc.enabled),
+        scriptStatus: scriptStatus,
+        scriptPerms: scriptPerms
       };
       for (var i = 0; i < keys.length; i++) {
         row[keys[i]] = Boolean(feats[keys[i]]);

@@ -20,21 +20,29 @@
   'use strict';
 
   var SCHEMA_SINGLE = 'carnsi-npc-v1';
+  var SCHEMA_SINGLE_V2 = 'carnsi-npc-v2';
   var SCHEMA_BUNDLE = 'carnsi-npc-bundle-v1';
   var STORAGE_KEY = 'carnsi_custom_npcs_v1';
   var MAX_NPCS = 100;
   var MAX_FRAMES_PER_ANIM = 12;
+  var MAX_CUSTOM_ANIMS = 24;
   var MAX_DIALOG_LINES = 24;
   var MAX_DIALOG_LEN = 140;
+  var MAX_SCRIPT_BYTES = 32768;
+  var MAX_VARS_BYTES = 4096;
 
-  var FORBIDDEN_KEYS = Object.freeze({
-    __proto__: true,
-    constructor: true,
-    prototype: true
+  var FORBIDDEN_KEYS_MAP = Object.create(null);
+  ['__proto__', 'constructor', 'prototype', '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__'].forEach(function (k) {
+    FORBIDDEN_KEYS_MAP[k] = true;
   });
+  var FORBIDDEN_KEYS = Object.freeze(FORBIDDEN_KEYS_MAP);
 
   var HEX_COLOR_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
   var NPC_ID_RE = /^[a-z0-9][a-z0-9_-]{0,47}$/;
+  var CUSTOM_ANIM_NAME_RE = /^[a-z][a-z0-9_-]{0,23}$/;
+  var BUILTIN_ANIM_NAMES = Object.freeze(['idle', 'walk', 'hop', 'sleep', 'happy', 'float', 'bark']);
+  var STATIC_PERMISSIONS = Object.freeze(['apps:read', 'apps:control', 'npcs:read', 'npcs:message']);
+  var APPS_WRITE_PERM_RE = /^apps:write:[a-z0-9][a-z0-9_-]{0,47}$/;
 
   var DEFAULT_FEATURES = Object.freeze({
     roam: true,
@@ -164,12 +172,145 @@
     return out;
   }
 
+  function assertNoForbiddenKeys(val, pathLabel, depth) {
+    if ((depth || 0) > 12) {
+      throw new Error('Value nested too deeply at ' + pathLabel + '.');
+    }
+    if (!val || typeof val !== 'object') return;
+    if (Array.isArray(val)) {
+      for (var i = 0; i < val.length; i++) {
+        assertNoForbiddenKeys(val[i], pathLabel + '[' + i + ']', (depth || 0) + 1);
+      }
+      return;
+    }
+    var keys = Object.keys(val);
+    for (var k = 0; k < keys.length; k++) {
+      var key = keys[k];
+      if (Object.prototype.hasOwnProperty.call(FORBIDDEN_KEYS, key)) {
+        throw new Error('Forbidden key "' + key + '" in ' + pathLabel + '.');
+      }
+      assertNoForbiddenKeys(val[key], pathLabel + '.' + key, (depth || 0) + 1);
+    }
+  }
+
+  function utf8ByteLength(str) {
+    var s = String(str || '');
+    if (typeof TextEncoder === 'function') {
+      return new TextEncoder().encode(s).length;
+    }
+    var bytes = 0;
+    for (var i = 0; i < s.length; i++) {
+      var code = s.charCodeAt(i);
+      if (code < 0x80) bytes += 1;
+      else if (code < 0x800) bytes += 2;
+      else if (code >= 0xD800 && code <= 0xDBFF) { bytes += 4; i += 1; }
+      else bytes += 3;
+    }
+    return bytes;
+  }
+
+  function validatePermissions(rawPerms) {
+    if (rawPerms === undefined || rawPerms === null) return [];
+    if (!Array.isArray(rawPerms)) {
+      throw new Error('NPC script.permissions must be an array of strings.');
+    }
+    var seen = Object.create(null);
+    var out = [];
+    for (var i = 0; i < rawPerms.length; i++) {
+      var perm = String(rawPerms[i] || '').trim();
+      if (!perm) continue;
+      if (STATIC_PERMISSIONS.indexOf(perm) === -1 && !APPS_WRITE_PERM_RE.test(perm)) {
+        throw new Error('Invalid NPC script permission: "' + perm + '".');
+      }
+      if (!seen[perm]) {
+        seen[perm] = true;
+        out.push(perm);
+      }
+    }
+    return out;
+  }
+
+  function normalizeScript(rawScript) {
+    if (rawScript === undefined || rawScript === null) return null;
+    if (!isPlainObject(rawScript)) {
+      throw new Error('NPC script must be an object.');
+    }
+    assertNoForbiddenKeys(rawScript, 'script', 0);
+    var source = typeof rawScript.source === 'string' ? rawScript.source : '';
+    if (utf8ByteLength(source) > MAX_SCRIPT_BYTES) {
+      throw new Error('NPC script.source exceeds maximum size of ' + MAX_SCRIPT_BYTES + ' bytes.');
+    }
+    var lang = String(rawScript.language || 'js-es5').trim();
+    if (lang !== 'js-es5') {
+      throw new Error('Unsupported NPC script language: "' + lang + '" (expected "js-es5").');
+    }
+    var permissions = validatePermissions(rawScript.permissions);
+    var enabled = Boolean(rawScript.enabled) && Boolean(source.trim());
+    var visual = null;
+    if (rawScript.visual !== undefined && rawScript.visual !== null) {
+      if (!isPlainObject(rawScript.visual)) {
+        throw new Error('NPC script.visual must be an object.');
+      }
+      visual = JSON.parse(JSON.stringify(rawScript.visual));
+      assertNoForbiddenKeys(visual, 'script.visual', 0);
+    }
+    return {
+      language: 'js-es5',
+      source: source,
+      permissions: permissions,
+      enabled: enabled,
+      visual: visual
+    };
+  }
+
+  function normalizeVariables(rawVars) {
+    if (rawVars === undefined || rawVars === null) return null;
+    if (!isPlainObject(rawVars)) {
+      throw new Error('NPC variables must be a plain object.');
+    }
+    assertNoForbiddenKeys(rawVars, 'variables', 0);
+    var serialized;
+    try {
+      serialized = JSON.stringify(rawVars);
+    } catch (_e) {
+      throw new Error('NPC variables must be JSON-serializable.');
+    }
+    if (utf8ByteLength(serialized) > MAX_VARS_BYTES) {
+      throw new Error('NPC variables exceed maximum size of ' + MAX_VARS_BYTES + ' bytes.');
+    }
+    return JSON.parse(serialized);
+  }
+
+  function hasScript(def) {
+    return Boolean(def && def.script && typeof def.script.source === 'string' && def.script.source.trim().length > 0);
+  }
+
+  function normalizeAnimOffsets(rawOffsets, frameCount) {
+    var out = [];
+    for (var i = 0; i < frameCount; i++) {
+      var item = Array.isArray(rawOffsets) && isPlainObject(rawOffsets[i]) ? rawOffsets[i] : null;
+      var dx = item && isFinite(Number(item.dx)) ? Math.max(-24, Math.min(24, Math.round(Number(item.dx)))) : 0;
+      var dy = item && isFinite(Number(item.dy)) ? Math.max(-24, Math.min(24, Math.round(Number(item.dy)))) : 0;
+      out.push({ dx: dx, dy: dy });
+    }
+    return out;
+  }
+
+  function normalizeAnimMetaEntry(rawMeta, frameCount, animName) {
+    var src = isPlainObject(rawMeta) ? rawMeta : {};
+    var defaultFps = animName === 'walk' ? 6 : 3;
+    var fps = isFinite(Number(src.fps)) ? Math.max(1, Math.min(24, Math.round(Number(src.fps)))) : defaultFps;
+    var loop = src.loop !== undefined ? Boolean(src.loop) : true;
+    var offsets = normalizeAnimOffsets(src.offsets, frameCount);
+    return { fps: fps, loop: loop, offsets: offsets };
+  }
+
   function validateNpcDefinition(input) {
     if (!isPlainObject(input)) {
       throw new Error('NPC definition must be a JSON object.');
     }
-    if (input.schema && input.schema !== SCHEMA_SINGLE) {
-      throw new Error('Unsupported NPC schema: ' + String(input.schema) + ' (expected ' + SCHEMA_SINGLE + ').');
+    if (input.schema && input.schema !== SCHEMA_SINGLE && input.schema !== SCHEMA_SINGLE_V2) {
+      throw new Error('Unsupported NPC schema: ' + String(input.schema) + ' (expected ' + SCHEMA_SINGLE + ' or ' + SCHEMA_SINGLE_V2 + ').');
     }
 
     var id = sanitizeId(input.id || input.name);
@@ -196,31 +337,85 @@
     var scale = (isFinite(rawScale) && rawScale >= 0.5 && rawScale <= 2.0) ? Math.round(rawScale * 100) / 100 : 1;
 
     var palette = normalizePalette(input.sprite.palette);
-    var rawAnims = input.sprite.animations;
-    if (!isPlainObject(rawAnims)) {
+    var rawAnims = isPlainObject(input.sprite.animations) ? input.sprite.animations : null;
+    if (!rawAnims && !isPlainObject(input.animations)) {
       throw new Error('NPC sprite.animations must be an object.');
     }
-    if (!Array.isArray(rawAnims.idle) || rawAnims.idle.length === 0) {
-      throw new Error('NPC sprite.animations.idle must contain at least 1 frame.');
+    if (!rawAnims) rawAnims = {};
+    var rawTopAnims = isPlainObject(input.animations) ? input.animations : {};
+    var rawMetaMap = isPlainObject(input.sprite.animationMeta) ? input.sprite.animationMeta : {};
+
+    var mergedKeys = [];
+    var seenAnim = Object.create(null);
+    var srcKeyLists = [Object.keys(rawAnims), Object.keys(rawTopAnims)];
+    for (var sl = 0; sl < srcKeyLists.length; sl++) {
+      for (var sk = 0; sk < srcKeyLists[sl].length; sk++) {
+        var kName = srcKeyLists[sl][sk];
+        if (FORBIDDEN_KEYS[kName]) {
+          throw new Error('Forbidden animation name: "' + kName + '".');
+        }
+        if (!seenAnim[kName]) {
+          seenAnim[kName] = true;
+          mergedKeys.push(kName);
+        }
+      }
     }
 
-    var allowedAnimNames = ['idle', 'walk', 'hop', 'sleep', 'happy', 'float', 'bark'];
     var animations = {};
-    for (var a = 0; a < allowedAnimNames.length; a++) {
-      var animName = allowedAnimNames[a];
-      if (!Object.prototype.hasOwnProperty.call(rawAnims, animName)) continue;
-      var rawFrames = rawAnims[animName];
-      if (!Array.isArray(rawFrames) || rawFrames.length === 0) continue;
+    var animationMeta = {};
+    var hasCustomAnim = false;
+    var hasMeta = isPlainObject(input.sprite.animationMeta) && Object.keys(input.sprite.animationMeta).length > 0;
+    var totalCustomAnims = 0;
+
+    for (var a = 0; a < mergedKeys.length; a++) {
+      var animName = mergedKeys[a];
+      var isBuiltin = BUILTIN_ANIM_NAMES.indexOf(animName) !== -1;
+      if (!isBuiltin) {
+        if (!CUSTOM_ANIM_NAME_RE.test(animName)) {
+          throw new Error('Invalid custom animation name: "' + animName + '".');
+        }
+        totalCustomAnims += 1;
+        if (totalCustomAnims > MAX_CUSTOM_ANIMS) {
+          throw new Error('Maximum of ' + MAX_CUSTOM_ANIMS + ' custom animations exceeded.');
+        }
+        hasCustomAnim = true;
+      }
+
+      var rawEntry = Object.prototype.hasOwnProperty.call(rawTopAnims, animName)
+        ? rawTopAnims[animName]
+        : rawAnims[animName];
+      var rawFrames = null;
+      var entryMeta = rawMetaMap[animName] || null;
+      if (Array.isArray(rawEntry)) {
+        rawFrames = rawEntry;
+      } else if (isPlainObject(rawEntry) && Array.isArray(rawEntry.frames)) {
+        rawFrames = rawEntry.frames;
+        entryMeta = rawEntry;
+        hasMeta = true;
+      }
+      if (!rawFrames || rawFrames.length === 0) continue;
       var capped = rawFrames.slice(0, MAX_FRAMES_PER_ANIM);
       var frames = [];
       for (var fi = 0; fi < capped.length; fi++) {
         frames.push(normalizeFrame(capped[fi], width, height, palette, animName, fi));
       }
       animations[animName] = frames;
+      if (entryMeta) {
+        animationMeta[animName] = normalizeAnimMetaEntry(entryMeta, frames.length, animName);
+        hasMeta = true;
+      }
     }
 
-    return {
-      schema: SCHEMA_SINGLE,
+    if (!Array.isArray(animations.idle) || animations.idle.length === 0) {
+      throw new Error('NPC sprite.animations.idle must contain at least 1 frame.');
+    }
+
+    var script = normalizeScript(input.script);
+    var variables = normalizeVariables(input.variables);
+    var isV2 = input.schema === SCHEMA_SINGLE_V2 || hasCustomAnim || hasMeta || script !== null || variables !== null;
+
+    var out = {
+      schema: isV2 ? SCHEMA_SINGLE_V2 : SCHEMA_SINGLE,
       id: id,
       name: name,
       role: role,
@@ -236,6 +431,16 @@
       features: normalizeFeatures(input.features),
       dialog: normalizeDialog(input.dialog)
     };
+    if (isV2 && Object.keys(animationMeta).length > 0) {
+      out.sprite.animationMeta = animationMeta;
+    }
+    if (script !== null) {
+      out.script = script;
+    }
+    if (variables !== null) {
+      out.variables = variables;
+    }
+    return out;
   }
 
   function parseNpcImportJson(jsonText) {
@@ -589,6 +794,7 @@
     var list = loadCustomNpcs(storageOverride);
     var imported = [];
     var skipped = 0;
+    var scriptsDisabledCount = 0;
 
     for (var q = 0; q < qty; q++) {
       for (var i = 0; i < sourceList.length; i++) {
@@ -599,6 +805,10 @@
           continue;
         }
         var uniqueDef = resolveUniqueNpcIdentity(def, list);
+        if (hasScript(uniqueDef)) {
+          uniqueDef.script.enabled = false;
+          scriptsDisabledCount += 1;
+        }
         list.push(uniqueDef);
         imported.push(uniqueDef);
       }
@@ -611,6 +821,7 @@
     return {
       imported: imported,
       skipped: skipped,
+      scriptsDisabledCount: scriptsDisabledCount,
       total: list.length
     };
   }
@@ -621,6 +832,9 @@
       throw new Error('Maximum of ' + MAX_NPCS + ' custom NPCs reached.');
     }
     var uniqueDef = resolveUniqueNpcIdentity(def, list);
+    if (hasScript(uniqueDef)) {
+      uniqueDef.script.enabled = false;
+    }
     list.push(uniqueDef);
     saveCustomNpcs(list, storageOverride);
     return uniqueDef;
@@ -687,6 +901,39 @@
     return updated;
   }
 
+  function setCustomNpcScriptEnabled(id, enabled, storageOverride) {
+    var target = String(id || '').trim().toLowerCase();
+    var list = loadCustomNpcs(storageOverride);
+    var updated = null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === target) {
+        if (!hasScript(list[i])) return list[i];
+        list[i].script.enabled = Boolean(enabled);
+        updated = list[i];
+        break;
+      }
+    }
+    if (updated) saveCustomNpcs(list, storageOverride);
+    return updated;
+  }
+
+  function updateCustomNpcVariables(id, vars, storageOverride) {
+    var normalized = normalizeVariables(vars);
+    var target = String(id || '').trim().toLowerCase();
+    var list = loadCustomNpcs(storageOverride);
+    var updated = null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === target) {
+        list[i].variables = normalized || {};
+        list[i].schema = SCHEMA_SINGLE_V2;
+        updated = list[i];
+        break;
+      }
+    }
+    if (updated) saveCustomNpcs(list, storageOverride);
+    return updated;
+  }
+
   /* ----------------------- Runtime & Rendering -------------------------- */
 
   function createRuntimeState() {
@@ -724,18 +971,140 @@
         sleeping: false,
         bubbleText: '',
         bubbleTimer: 0,
-        dialogIdx: 0
+        dialogIdx: 0,
+        scriptOverride: null,
+        lastCustomAnim: null,
+        featureOverrides: null
       };
       actors[def.id] = existing;
     }
     return existing;
   }
 
+  function getEffectiveFeatures(actor, def) {
+    var base = def.features || DEFAULT_FEATURES;
+    if (!actor || !actor.featureOverrides) return base;
+    return Object.assign({}, base, actor.featureOverrides);
+  }
+
+  function applyScriptCommand(actor, def, cmd, env) {
+    if (!actor || !def || !cmd || typeof cmd !== 'object') return false;
+    var action = cmd.cmd;
+    var args = cmd.args && typeof cmd.args === 'object' ? cmd.args : {};
+    if (!actor.scriptOverride) {
+      actor.scriptOverride = {
+        anim: null,
+        loop: true,
+        thenAnim: null,
+        animTime: 0,
+        moveTargetX: null,
+        moveSpeed: null,
+        scaleOverride: null,
+        faceDir: null
+      };
+    }
+    var ov = actor.scriptOverride;
+    var anims = (def.sprite && def.sprite.animations) || {};
+    var metaMap = (def.sprite && def.sprite.animationMeta) || {};
+    var s = Math.max(1, (env && env.scale ? env.scale : 3) * (ov.scaleOverride || def.sprite.scale || 1));
+    var w = def.sprite.width * s;
+    var vw = Math.max(w + 16, (env && env.vw) || 1024);
+
+    if (action === 'play') {
+      var aName = String(args.name || '').trim();
+      if (!aName || !Array.isArray(anims[aName]) || anims[aName].length === 0) return false;
+      var aMeta = metaMap[aName];
+      ov.anim = aName;
+      ov.animTime = 0;
+      ov.loop = args.loop !== undefined ? Boolean(args.loop) : (aMeta ? Boolean(aMeta.loop) : true);
+      ov.thenAnim = (typeof args.then === 'string' && args.then.trim()) ? args.then.trim() : null;
+      actor.lastCustomAnim = aName;
+      return true;
+    }
+    if (action === 'stop') {
+      ov.anim = null;
+      ov.thenAnim = null;
+      ov.moveTargetX = null;
+      ov.animTime = 0;
+      return true;
+    }
+    if (action === 'moveTo') {
+      var rawX = Number(args.x);
+      if (!isFinite(rawX)) return false;
+      ov.moveTargetX = Math.max(8, Math.min(vw - w - 8, rawX));
+      var spd = Number(args.speed);
+      ov.moveSpeed = (isFinite(spd) && spd > 0) ? Math.min(300, spd) : null;
+      actor.sleeping = false;
+      if (env && env.reduced) {
+        actor.dir = ov.moveTargetX >= actor.x ? 1 : -1;
+        actor.x = ov.moveTargetX;
+        ov.moveTargetX = null;
+        actor.moving = false;
+      }
+      return true;
+    }
+    if (action === 'face') {
+      var target = String(args.target || '').trim().toLowerCase();
+      if (target === 'left') { ov.faceDir = -1; actor.dir = -1; actor.facingLeft = true; }
+      else if (target === 'right') { ov.faceDir = 1; actor.dir = 1; actor.facingLeft = false; }
+      else if (target === 'ri' && env && typeof env.riX === 'number') {
+        var d = (env.riX + (env.riWidth || 72) / 2) >= (actor.x + w / 2) ? 1 : -1;
+        ov.faceDir = d; actor.dir = d; actor.facingLeft = d < 0;
+      } else if (typeof args.x === 'number' && isFinite(args.x)) {
+        var dx = args.x >= (actor.x + w / 2) ? 1 : -1;
+        ov.faceDir = dx; actor.dir = dx; actor.facingLeft = dx < 0;
+      } else {
+        ov.faceDir = null;
+      }
+      return true;
+    }
+    if (action === 'hop') {
+      actor.sleeping = false;
+      actor.hopTimer = 0.42;
+      return true;
+    }
+    if (action === 'sleep') {
+      actor.sleeping = true;
+      actor.moving = false;
+      ov.moveTargetX = null;
+      return true;
+    }
+    if (action === 'wake') {
+      actor.sleeping = false;
+      actor.idleTimer = 0;
+      return true;
+    }
+    if (action === 'setScale') {
+      var sc = Number(args.scale);
+      if (!isFinite(sc)) return false;
+      ov.scaleOverride = Math.max(0.5, Math.min(2.0, Math.round(sc * 100) / 100));
+      return true;
+    }
+    if (action === 'say') {
+      var text = String(args.text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_DIALOG_LEN);
+      if (!text) return false;
+      var ms = Number(args.ms);
+      var dur = isFinite(ms) ? Math.max(500, Math.min(15000, ms)) / 1000 : 3.2;
+      actor.bubbleText = text;
+      actor.bubbleTimer = dur;
+      return true;
+    }
+    if (action === 'setFeature') {
+      var fk = String(args.key || '');
+      if (FEATURE_KEYS.indexOf(fk) === -1) return false;
+      if (!actor.featureOverrides) actor.featureOverrides = {};
+      actor.featureOverrides[fk] = Boolean(args.value);
+      return true;
+    }
+    return false;
+  }
+
   function stepCustomNpc(actor, def, env, dt) {
     if (!actor || !def) return;
     var stepDt = Math.min(0.05, Math.max(0, Number(dt) || 0));
-    var feats = def.features || DEFAULT_FEATURES;
-    var scale = Math.max(1, (env.scale || 3) * (def.sprite.scale || 1));
+    var feats = getEffectiveFeatures(actor, def);
+    var ov = actor.scriptOverride;
+    var scale = Math.max(1, (env.scale || 3) * ((ov && ov.scaleOverride) || def.sprite.scale || 1));
     var w = def.sprite.width * scale;
     var h = def.sprite.height * scale;
     var vw = Math.max(w + 16, env.vw || 1024);
@@ -749,66 +1118,111 @@
       if (actor.bubbleTimer <= 0) actor.bubbleText = '';
     }
 
-    var targetX = null;
-    if (feats.followCursor && typeof env.cursorX === 'number' && isFinite(env.cursorX)) {
-      targetX = env.cursorX - w / 2;
-    } else if (feats.followRi && typeof env.riX === 'number' && isFinite(env.riX)) {
-      var riCenter = env.riX + ((env.riWidth || 72) / 2);
-      if (Math.abs((actor.x + w / 2) - riCenter) > Math.max(96, w * 2.2)) {
-        targetX = riCenter - w / 2;
+    if (ov && ov.anim) {
+      var anims = (def.sprite && def.sprite.animations) || {};
+      var seq = anims[ov.anim];
+      if (!Array.isArray(seq) || seq.length === 0) {
+        ov.anim = null;
+      } else {
+        ov.animTime += stepDt;
+        var aMeta = def.sprite.animationMeta && def.sprite.animationMeta[ov.anim];
+        var fps = (aMeta && aMeta.fps) ? aMeta.fps : (ov.anim === 'walk' ? 6 : 3);
+        var duration = seq.length / fps;
+        if (!ov.loop && ov.animTime >= duration) {
+          var next = ov.thenAnim;
+          ov.animTime = 0;
+          ov.thenAnim = null;
+          if (next && next !== 'idle' && Array.isArray(anims[next]) && anims[next].length > 0) {
+            var nextMeta = def.sprite.animationMeta && def.sprite.animationMeta[next];
+            ov.anim = next;
+            ov.loop = nextMeta ? Boolean(nextMeta.loop) : true;
+          } else {
+            ov.anim = null;
+          }
+        }
       }
     }
 
     var speed = 42 * (scale / 3);
-    if (feats.roam) {
-      if (targetX !== null) {
-        var dx = targetX - actor.x;
-        if (Math.abs(dx) > 10) {
-          actor.dir = dx >= 0 ? 1 : -1;
-          actor.x += Math.sign(dx) * Math.min(Math.abs(dx), speed * stepDt);
-          actor.moving = true;
-          actor.idleTimer = 0;
-          actor.sleeping = false;
-        } else {
-          actor.moving = false;
-          actor.idleTimer += stepDt;
-        }
+    if (ov && typeof ov.moveTargetX === 'number' && isFinite(ov.moveTargetX)) {
+      var targetClamped = Math.max(8, Math.min(vw - w - 8, ov.moveTargetX));
+      var mdx = targetClamped - actor.x;
+      var moveSpd = (typeof ov.moveSpeed === 'number' && ov.moveSpeed > 0) ? ov.moveSpeed : speed;
+      if (Math.abs(mdx) > 3) {
+        actor.dir = mdx >= 0 ? 1 : -1;
+        actor.x += Math.sign(mdx) * Math.min(Math.abs(mdx), moveSpd * stepDt);
+        actor.moving = true;
+        actor.idleTimer = 0;
+        actor.sleeping = false;
       } else {
-        actor.decisionTimer -= stepDt;
-        if (actor.decisionTimer <= 0) {
-          actor.decisionTimer = 2.0 + Math.random() * 2.5;
-          var r = Math.random();
-          if (r < 0.35) {
-            actor.moving = false;
-          } else {
-            actor.moving = true;
-            actor.dir = r < 0.68 ? 1 : -1;
-            actor.sleeping = false;
-          }
-        }
-        if (actor.moving) {
-          actor.x += actor.dir * speed * stepDt;
-          actor.idleTimer = 0;
-          if (actor.x <= 8) {
-            actor.x = 8;
-            actor.dir = 1;
-          } else if (actor.x >= vw - w - 8) {
-            actor.x = vw - w - 8;
-            actor.dir = -1;
-          }
-        } else {
-          actor.idleTimer += stepDt;
-        }
+        actor.x = targetClamped;
+        ov.moveTargetX = null;
+        actor.moving = false;
       }
     } else {
-      actor.moving = false;
-      actor.idleTimer += stepDt;
+      var targetX = null;
+      if (feats.followCursor && typeof env.cursorX === 'number' && isFinite(env.cursorX)) {
+        targetX = env.cursorX - w / 2;
+      } else if (feats.followRi && typeof env.riX === 'number' && isFinite(env.riX)) {
+        var riCenter = env.riX + ((env.riWidth || 72) / 2);
+        if (Math.abs((actor.x + w / 2) - riCenter) > Math.max(96, w * 2.2)) {
+          targetX = riCenter - w / 2;
+        }
+      }
+
+      if (feats.roam) {
+        if (targetX !== null) {
+          var dx = targetX - actor.x;
+          if (Math.abs(dx) > 10) {
+            actor.dir = dx >= 0 ? 1 : -1;
+            actor.x += Math.sign(dx) * Math.min(Math.abs(dx), speed * stepDt);
+            actor.moving = true;
+            actor.idleTimer = 0;
+            actor.sleeping = false;
+          } else {
+            actor.moving = false;
+            actor.idleTimer += stepDt;
+          }
+        } else {
+          actor.decisionTimer -= stepDt;
+          if (actor.decisionTimer <= 0) {
+            actor.decisionTimer = 2.0 + Math.random() * 2.5;
+            var r = Math.random();
+            if (r < 0.35) {
+              actor.moving = false;
+            } else {
+              actor.moving = true;
+              actor.dir = r < 0.68 ? 1 : -1;
+              actor.sleeping = false;
+            }
+          }
+          if (actor.moving) {
+            actor.x += actor.dir * speed * stepDt;
+            actor.idleTimer = 0;
+            if (actor.x <= 8) {
+              actor.x = 8;
+              actor.dir = 1;
+            } else if (actor.x >= vw - w - 8) {
+              actor.x = vw - w - 8;
+              actor.dir = -1;
+            }
+          } else {
+            actor.idleTimer += stepDt;
+          }
+        }
+      } else {
+        actor.moving = false;
+        actor.idleTimer += stepDt;
+      }
     }
 
     actor.x = Math.max(8, Math.min(vw - w - 8, actor.x));
+    if (ov && (ov.faceDir === 1 || ov.faceDir === -1) && !actor.moving) {
+      actor.dir = ov.faceDir;
+    }
     actor.facingLeft = feats.mirrorOnTurn ? (actor.dir < 0) : false;
 
-    if (feats.sleepWhenIdle && !actor.moving && actor.idleTimer >= 6 && actor.happyTimer <= 0) {
+    if (feats.sleepWhenIdle && !actor.moving && actor.idleTimer >= 6 && actor.happyTimer <= 0 && !(ov && ov.anim)) {
       actor.sleeping = true;
     } else if (actor.moving || !feats.sleepWhenIdle) {
       actor.sleeping = false;
@@ -824,6 +1238,10 @@
       } else {
         actor.hopOffset = 0;
       }
+    } else if (actor.hopTimer > 0) {
+      actor.hopTimer = Math.max(0, actor.hopTimer - stepDt);
+      var hp2 = 1 - (actor.hopTimer / 0.42);
+      actor.hopOffset = -Math.sin(hp2 * Math.PI) * 14 * (scale / 3);
     } else {
       actor.hopTimer = 0;
       actor.hopOffset = 0;
@@ -837,32 +1255,58 @@
     }
   }
 
-  function pickFrame(actor, def) {
+  function pickFrameWithOffset(actor, def) {
     var anims = def.sprite.animations;
+    var metaMap = def.sprite.animationMeta || {};
+    var ov = actor.scriptOverride;
+    var animName = 'idle';
     var seq = anims.idle;
-    if (actor.happyTimer > 0 && anims.happy && anims.happy.length) {
+    var t = actor.phase;
+
+    if (ov && ov.anim && Array.isArray(anims[ov.anim]) && anims[ov.anim].length) {
+      animName = ov.anim;
+      seq = anims[ov.anim];
+      t = ov.animTime || 0;
+    } else if (actor.happyTimer > 0 && anims.happy && anims.happy.length) {
+      animName = 'happy';
       seq = anims.happy;
     } else if (actor.sleeping && anims.sleep && anims.sleep.length) {
+      animName = 'sleep';
       seq = anims.sleep;
     } else if (actor.hopTimer > 0 && anims.hop && anims.hop.length) {
+      animName = 'hop';
       seq = anims.hop;
-    } else if (def.features.float && anims.float && anims.float.length) {
+    } else if (getEffectiveFeatures(actor, def).float && anims.float && anims.float.length) {
+      animName = 'float';
       seq = anims.float;
     } else if (actor.moving && anims.walk && anims.walk.length) {
+      animName = 'walk';
       seq = anims.walk;
     }
-    var idx = Math.floor(actor.phase * (actor.moving ? 6 : 2.2)) % seq.length;
-    return seq[idx];
+
+    var meta = metaMap[animName];
+    var fps = (meta && meta.fps) ? meta.fps : (animName === 'walk' || actor.moving ? 6 : 2.2);
+    var idx = Math.floor(t * fps) % seq.length;
+    var offset = (meta && Array.isArray(meta.offsets) && meta.offsets[idx]) ? meta.offsets[idx] : { dx: 0, dy: 0 };
+    return { animName: animName, frame: seq[idx], index: idx, offset: offset };
+  }
+
+  function pickFrame(actor, def) {
+    return pickFrameWithOffset(actor, def).frame;
   }
 
   function drawCustomNpc(ctx, actor, def, env) {
     if (!ctx || !actor || !def) return;
-    var feats = def.features || DEFAULT_FEATURES;
-    var s = Math.max(1, Math.round((env.scale || 3) * (def.sprite.scale || 1)));
+    var feats = getEffectiveFeatures(actor, def);
+    var ov = actor.scriptOverride;
+    var s = Math.max(1, Math.round((env.scale || 3) * ((ov && ov.scaleOverride) || def.sprite.scale || 1)));
     var w = def.sprite.width * s;
     var h = def.sprite.height * s;
     var floorY = typeof env.floorY === 'number' ? env.floorY : (actor.y + h);
-    var frame = pickFrame(actor, def);
+    var picked = pickFrameWithOffset(actor, def);
+    var frame = picked.frame;
+    var offX = (picked.offset && picked.offset.dx ? picked.offset.dx : 0) * s;
+    var offY = (picked.offset && picked.offset.dy ? picked.offset.dy : 0) * s;
     var pal = def.sprite.palette;
 
     if (feats.showShadow) {
@@ -876,10 +1320,10 @@
 
     ctx.save();
     if (actor.facingLeft && feats.mirrorOnTurn) {
-      ctx.translate(Math.round(actor.x + w), Math.round(actor.y));
+      ctx.translate(Math.round(actor.x + w - offX), Math.round(actor.y + offY));
       ctx.scale(-1, 1);
     } else {
-      ctx.translate(Math.round(actor.x), Math.round(actor.y));
+      ctx.translate(Math.round(actor.x + offX), Math.round(actor.y + offY));
     }
     for (var row = 0; row < frame.length; row++) {
       var line = frame[row];
@@ -998,12 +1442,24 @@
 
   return {
     SCHEMA_SINGLE: SCHEMA_SINGLE,
+    SCHEMA_SINGLE_V2: SCHEMA_SINGLE_V2,
     SCHEMA_BUNDLE: SCHEMA_BUNDLE,
     STORAGE_KEY: STORAGE_KEY,
     MAX_NPCS: MAX_NPCS,
+    MAX_FRAMES_PER_ANIM: MAX_FRAMES_PER_ANIM,
+    MAX_CUSTOM_ANIMS: MAX_CUSTOM_ANIMS,
+    MAX_SCRIPT_BYTES: MAX_SCRIPT_BYTES,
+    MAX_VARS_BYTES: MAX_VARS_BYTES,
+    BUILTIN_ANIM_NAMES: BUILTIN_ANIM_NAMES,
     DEFAULT_FEATURES: DEFAULT_FEATURES,
     FEATURE_KEYS: FEATURE_KEYS,
     FEATURE_LABELS: FEATURE_LABELS,
+    HEX_COLOR_RE: HEX_COLOR_RE,
+    CUSTOM_ANIM_NAME_RE: CUSTOM_ANIM_NAME_RE,
+    validatePermissions: validatePermissions,
+    normalizeScript: normalizeScript,
+    normalizeVariables: normalizeVariables,
+    hasScript: hasScript,
     validateNpcDefinition: validateNpcDefinition,
     parseNpcImportJson: parseNpcImportJson,
     serializeNpcJson: serializeNpcJson,
@@ -1021,7 +1477,13 @@
     removeCustomNpc: removeCustomNpc,
     setCustomNpcEnabled: setCustomNpcEnabled,
     setCustomNpcFeature: setCustomNpcFeature,
+    setCustomNpcScriptEnabled: setCustomNpcScriptEnabled,
+    updateCustomNpcVariables: updateCustomNpcVariables,
     createRuntimeState: createRuntimeState,
+    ensureActor: ensureActor,
+    applyScriptCommand: applyScriptCommand,
+    pickFrame: pickFrame,
+    pickFrameWithOffset: pickFrameWithOffset,
     stepCustomNpc: stepCustomNpc,
     drawCustomNpc: drawCustomNpc,
     handleClick: handleClick,

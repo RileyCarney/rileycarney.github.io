@@ -9,6 +9,32 @@
   var handlers = Object.create(null);
   var caps = [];
   var installed = false;
+  var emitTimes = [];
+
+  function emit(name, data) {
+    var evName = String(name || '').trim().slice(0, 48);
+    if (!evName) return false;
+    var now = Date.now();
+    while (emitTimes.length && now - emitTimes[0] >= 1000) emitTimes.shift();
+    if (emitTimes.length >= 10) return false;
+    emitTimes.push(now);
+    var safeData = null;
+    if (data !== undefined) {
+      try {
+        var json = JSON.stringify(data);
+        if (json.length > 2048) return false;
+        safeData = JSON.parse(json);
+      } catch (_e) {
+        return false;
+      }
+    }
+    post({
+      type: 'carnsi:ri-app-event',
+      name: evName,
+      data: safeData
+    });
+    return true;
+  }
 
   function isOpaqueOrigin() {
     return root.location.protocol === 'file:' || !root.location.origin || root.location.origin === 'null';
@@ -85,6 +111,7 @@
 
   root.RiApp = Object.freeze({
     register: register,
-    announce: announce
+    announce: announce,
+    emit: emit
   });
 })(typeof window !== 'undefined' ? window : globalThis);

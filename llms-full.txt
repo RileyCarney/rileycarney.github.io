@@ -83,6 +83,7 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 - [`local-media-studio/`](https://carn.si/apps/local-media-studio/) — Client-side video/audio trimmer, PII redaction studio (WebGPU with Canvas 2D fallback), and WebM/MP4/WAV/GIF converter with ephemeral OPFS scratch storage.
 - [`local-sql-bench/`](https://carn.si/apps/local-sql-bench/) — Zero-upload local SQL analytics and data profiling workbench for CSV, TSV, JSON, JSONL, and `.gz` files with pure-JS SQL engine, charts, and OPFS scratch storage.
 - [`music-player/`](https://carn.si/apps/music-player/) — Client-side audio player and folder organizer backed by the shared virtual `/data/` drive with default always-locked and org-admin locking support.
+- [`npc-studio/`](https://carn.si/apps/npc-studio/) — No-code visual editor for Custom NPC pixel sprites, frame animations, rule/block behaviours, and sandboxed ES5 scripts.
 - [`paint/`](https://carn.si/apps/paint/) — Client-side layered paint and image editor with brush, shapes, fill, text, 4K cap, `.paint.json` projects, and PNG/JPG/WebP export.
 - [`passkey-lab/`](https://carn.si/apps/passkey-lab/) — Ephemeral client-side debugger for WebAuthn Level 3 / Passkeys, JWT/JWK verification, and safe SAML/OIDC XML & DEFLATE decoding.
 - [`password-manager/`](https://carn.si/apps/password-manager/) — Encrypted client-side password manager with notes, groups, search, and CSPRNG password generation.
@@ -539,6 +540,28 @@ Music Player lets users import local audio files (MP3, WAV, OGG, M4A, FLAC, AAC,
 - **OpenAPI 3.1 Spec**: `/apps/music-player/openapi.json` (master: `/openapi.json`).
 - **Actions**: `listLibrary` (read-only), `createFolder` (write).
 - **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('music-player', action, params, { apiKey })`.
+
+---
+
+# NPC Studio (`apps/npc-studio/`)
+
+No-code visual editor for carn.si Custom NPCs (`carnsi-npc-v1` / `carnsi-npc-v2`).
+
+## Capabilities
+- **Sprite Editor**: 8×8 to 48×48 pixel canvas with pencil, eraser, flood fill, line, rectangle, eyedropper, mirror-X, flip, shift, and up to 64 palette colors.
+- **Animation Timeline**: Built-in and custom-named animations (`<= 24` custom), up to 12 frames each, per-animation FPS & loop flag, onion-skinning, and per-frame `{ dx, dy }` offsets.
+- **No-Code Behaviour Builder**: Rules view (`WHEN / IF / THEN`) and Blocks view compiling deterministically to sandboxed ES5 JavaScript with auto-derived minimal permissions.
+- **Test Console**: Embedded stage running `RCRiNpcRuntime` with simulated apps and buddy NPCs, command log, errors, and step-budget meter.
+- **Code Tab**: Read-only generated ES5 view or detachable raw ES5 editor with snippet gallery and live syntax linting (`RCNpcScriptInterpreter.lint`).
+
+## AI API & Capabilities
+WebMCP / `RiApp` actions exposed by `npc-studio` (see `openapi.json`):
+- `list_npcs`: List saved custom NPCs.
+- `get_npc`: Return one custom NPC definition by `id`.
+- `create_npc` (write): Create a new custom NPC from template.
+- `set_animation` (write): Add or replace an animation on an NPC.
+- `set_script` (write): Attach ES5 script source and permissions to an NPC.
+- `run_test`: Run syntax lint and dry-run script loading for an NPC.
 
 ---
 

@@ -683,6 +683,23 @@
       setStatus('Exported ' + subset.length + ' custom NPC(s) as JSON.', { ok: true });
     });
 
+    if (dom.openStudioBtn) {
+      dom.openStudioBtn.addEventListener('click', function () {
+        var range = getActiveRange();
+        var indices = range ? getUnderlyingRange(range) : [];
+        var selectedRow = (indices.length > 0 && state.rows[indices[0]]) ? state.rows[indices[0]] : null;
+        var npcId = (state.mode === 'npcs' && selectedRow && selectedRow.id) ? String(selectedRow.id) : '';
+        var targetOrigin = (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+        if (window.parent && window.parent !== window) {
+          try {
+            window.parent.postMessage({ type: 'carnsi:npc-studio-open-request', npcId: npcId }, targetOrigin);
+            return;
+          } catch (_e) { /* fall through */ }
+        }
+        window.location.href = '../npc-studio/index.html' + (npcId ? ('?npc=' + encodeURIComponent(npcId)) : '');
+      });
+    }
+
     dom.deleteRowsBtn.addEventListener('click', handleDeleteSelectedRows);
 
     document.addEventListener('keydown', function (ev) {
@@ -792,6 +809,7 @@
     dom.addRowBtn = document.getElementById('sheet-add-row-btn');
     dom.exportCsvBtn = document.getElementById('sheet-export-csv-btn');
     dom.exportNpcsBtn = document.getElementById('sheet-export-npcs-btn');
+    dom.openStudioBtn = document.getElementById('sheet-open-studio-btn');
     dom.deleteRowsBtn = document.getElementById('sheet-delete-rows-btn');
     dom.status = document.getElementById('sheet-status');
     dom.graphMeta = document.getElementById('sheet-graph-meta');

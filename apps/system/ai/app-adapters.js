@@ -51,6 +51,7 @@
       'local-media-studio',
       'local-sql-bench',
       'music-player',
+      'npc-studio',
       'nugget',
       'paint',
       'passkey-lab',
@@ -1464,6 +1465,40 @@
                   return cryptoMod.verifyCertificate(params.certificate);
                 }
                 return { verified: false, reason: 'RCCrypto.verifyCertificate unavailable in this context.' };
+              }
+            }
+          }
+        };
+
+      case 'npc-studio':
+        return {
+          slug: s,
+          title: 'NPC Studio',
+          version: '1.0.0',
+          protected: false,
+          ephemeral: false,
+          actions: {
+            listNpcs: {
+              description: 'List saved custom NPCs.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const mod = env && env.RCRiCustomNpcs;
+                return mod && typeof mod.loadCustomNpcs === 'function' ? mod.loadCustomNpcs() : [];
+              }
+            },
+            lintScript: {
+              description: 'Lint an ES5 custom NPC script for syntax errors.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: { type: 'object', properties: { source: { type: 'string' } }, required: ['source'] },
+              handler: function (args) {
+                const interp = env && env.RCNpcScriptInterpreter;
+                if (interp && typeof interp.lint === 'function') {
+                  return interp.lint(args && args.source);
+                }
+                return { ok: true, error: null, line: null, col: null };
               }
             }
           }

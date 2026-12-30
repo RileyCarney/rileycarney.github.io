@@ -16,3 +16,7 @@
 - `memory-insights.js` — Deterministic, rule-based local analysis engine and question router.
 - `ri-memory-chat.js` — Accessible dialogue bubble, consent checklist (separate vault toggle), and insight card UI (`textContent` only).
 - `ri.css` — Layering (below icons/windows), hitboxes, taskbar button, helper bubble, and Memory NPC bubble styles.
+- `ri-custom-npcs.js` — Schema `carnsi-npc-v1`/`carnsi-npc-v2` engine supporting custom-named animations, per-frame offsets, `script` metadata, `variables`, import safety (scripts forced disabled), and runtime script override layer.
+- `ri-npc-runtime.js` — Sandboxed NPC script host, permission gate (`apps:read`, `apps:control`, `apps:write:<slug>`, `npcs:read`, `npcs:message`), rate limiter, cross-NPC message bus, and 3-strike auto-disable.
+- `npc-script/interpreter.js` — Zero-dependency ES5-subset interpreter with step, wall-time, call-depth, and allocation budgets (no `eval`, no `new Function`).
+- `npc-script/npc-script-worker.js` — Web Worker entry point and inline controller fallback hosting isolated per-NPC sandboxes.

@@ -1,0 +1,31 @@
+{
+  "app": "npc-studio",
+  "title": "NPC Studio Tour",
+  "steps": [
+    {
+      "selector": "#ns-panel-sprite",
+      "title": "Draw Pixel Sprites",
+      "body": "Use the pixel canvas, mirror toggle, fill tool, and color palette to design your NPC frames."
+    },
+    {
+      "selector": "#ns-tab-animations",
+      "title": "Animate Frames",
+      "body": "Add custom animations like 'wave' or 'dance', adjust FPS, loop mode, onion-skinning, and per-frame dx/dy offsets."
+    },
+    {
+      "selector": "#ns-tab-behaviour",
+      "title": "Build No-Code Rules",
+      "body": "Wire WHEN / IF / THEN rules or switch to Blocks view. Minimal permissions are automatically derived."
+    },
+    {
+      "selector": "#ns-tab-test",
+      "title": "Test in the Sandbox",
+      "body": "Run your NPC against simulated Calendar events, buddy NPC messages, and clicks while monitoring the step budget."
+    },
+    {
+      "selector": "#ns-tab-code",
+      "title": "Inspect or Write Custom ES5",
+      "body": "View generated JavaScript or detach to write custom sandboxed ES5 scripts with live syntax linting."
+    }
+  ]
+}

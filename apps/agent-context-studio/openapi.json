@@ -14,12 +14,12 @@
   ],
   "tags": [
     {
-      "name": "Auth",
-      "description": "Logged-in user API key creation, listing, revocation, and deletion."
-    },
-    {
       "name": "agent-context-studio",
       "description": "Authoring, linting, prompt-injection scanning, token budgeting, and WebMCP simulator."
+    },
+    {
+      "name": "Auth",
+      "description": "Logged-in user API key creation, listing, revocation, and deletion."
     }
   ],
   "paths": {
@@ -325,6 +325,7 @@
           "local-media-studio",
           "local-sql-bench",
           "music-player",
+          "npc-studio",
           "nugget",
           "paint",
           "passkey-lab",
@@ -332,6 +333,7 @@
           "pinball",
           "rc-travel",
           "rc-typing",
+          "sheet",
           "site-exporter",
           "solitaire",
           "testing",
