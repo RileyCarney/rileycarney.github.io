@@ -57,7 +57,9 @@
     'accessProtectedApps',
     'installApps',
     'exportProfiles',
-    'exportSite'
+    'exportSite',
+    'useAiConnectors',
+    'aiTools'
   ]);
 
   const GROUP_PERMISSION_KEYS = Object.freeze([
@@ -65,7 +67,9 @@
     'accessProtectedApps',
     'installApps',
     'exportProfiles',
-    'exportSite'
+    'exportSite',
+    'useAiConnectors',
+    'aiTools'
   ]);
   const GROUP_PERMISSION_SET = new Set(GROUP_PERMISSION_KEYS);
 
@@ -75,7 +79,9 @@
     accessProtectedApps: 'Protected Apps',
     installApps: 'Install Apps',
     exportProfiles: 'Export / Delete Profile',
-    exportSite: 'Export Site'
+    exportSite: 'Export Site',
+    useAiConnectors: 'AI Connectors',
+    aiTools: 'AI Tool Access'
   });
 
   const ROLE_DEFAULTS = Object.freeze({
@@ -85,7 +91,9 @@
       accessProtectedApps: true,
       installApps: true,
       exportProfiles: true,
-      exportSite: true
+      exportSite: true,
+      useAiConnectors: true,
+      aiTools: true
     }),
     member: Object.freeze({
       manageOrg: false,
@@ -93,7 +101,9 @@
       accessProtectedApps: true,
       installApps: false,
       exportProfiles: true,
-      exportSite: true
+      exportSite: true,
+      useAiConnectors: false,
+      aiTools: false
     }),
     guest: Object.freeze({
       manageOrg: false,
@@ -101,9 +111,178 @@
       accessProtectedApps: false,
       installApps: false,
       exportProfiles: false,
-      exportSite: false
+      exportSite: false,
+      useAiConnectors: false,
+      aiTools: false
     })
   });
+
+  const AI_PROVIDERS = Object.freeze(['gemini', 'anthropic', 'openai']);
+  const AI_PROVIDER_SET = new Set(AI_PROVIDERS);
+  const AI_TOOLS = Object.freeze([
+    'fs.virtual.list',
+    'fs.virtual.read',
+    'fs.virtual.write',
+    'fs.drive.list',
+    'fs.drive.read',
+    'fs.drive.write',
+    'fs.picker.read',
+    'fs.picker.write',
+    'shell.exec',
+    'hub.list_apps',
+    'hub.open_app',
+    'hub.call_app'
+  ]);
+  const AI_TOOL_SET = new Set(AI_TOOLS);
+  const AI_DEFAULT_TOOLS = Object.freeze([
+    'fs.virtual.list',
+    'fs.virtual.read',
+    'fs.virtual.write',
+    'fs.picker.read',
+    'shell.exec',
+    'hub.list_apps',
+    'hub.open_app',
+    'hub.call_app'
+  ]);
+  const AI_APPROVAL_MODES = Object.freeze(['always', 'writes', 'never']);
+  const AI_APPROVAL_SET = new Set(AI_APPROVAL_MODES);
+  const AI_APPROVAL_RANK = Object.freeze({ never: 0, writes: 1, always: 2 });
+
+  function normalizeAiList(arr, allowedSet, lowercase) {
+    if (!Array.isArray(arr)) return [];
+    const seen = new Set();
+    for (let i = 0; i < arr.length; i++) {
+      const raw = typeof arr[i] === 'string' ? arr[i].trim() : '';
+      const val = lowercase ? raw.toLowerCase() : raw;
+      if (!val) continue;
+      if (allowedSet && !allowedSet.has(val)) continue;
+      seen.add(val);
+    }
+    return Array.from(seen);
+  }
+
+  function sanitizeArchivePassphraseVerifier(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const salt = typeof raw.salt === 'string' ? raw.salt.trim() : '';
+    const hash = typeof raw.hash === 'string' ? raw.hash.trim() : '';
+    if (!salt || !hash || salt.length > 128 || hash.length > 256) return null;
+    return {
+      salt: salt,
+      hash: hash,
+      setAt: typeof raw.setAt === 'string' ? raw.setAt : null
+    };
+  }
+
+  function defaultOrgAiPolicy() {
+    return {
+      allowedProviders: AI_PROVIDERS.slice(),
+      allowUserOwnedKeys: true,
+      allowedTools: AI_DEFAULT_TOOLS.slice(),
+      requireApproval: 'writes',
+      allowedApps: [],
+      archiveEncryptDefault: true,
+      archivePlainOptOut: false,
+      archivePassphraseVerifier: null
+    };
+  }
+
+  function sanitizeOrgAiPolicy(raw) {
+    const def = defaultOrgAiPolicy();
+    if (!raw || typeof raw !== 'object') return def;
+    const allowedProviders = raw.allowedProviders !== undefined
+      ? normalizeAiList(raw.allowedProviders, AI_PROVIDER_SET, true)
+      : def.allowedProviders;
+    const allowUserOwnedKeys = raw.allowUserOwnedKeys !== undefined
+      ? Boolean(raw.allowUserOwnedKeys)
+      : def.allowUserOwnedKeys;
+    const allowedTools = raw.allowedTools !== undefined
+      ? normalizeAiList(raw.allowedTools, AI_TOOL_SET, false)
+      : def.allowedTools;
+    const requireApproval = (typeof raw.requireApproval === 'string' && AI_APPROVAL_SET.has(raw.requireApproval))
+      ? raw.requireApproval
+      : def.requireApproval;
+    const allowedApps = raw.allowedApps !== undefined
+      ? normalizeAiList(raw.allowedApps, null, true)
+      : def.allowedApps;
+    const archiveEncryptDefault = raw.archiveEncryptDefault !== undefined
+      ? Boolean(raw.archiveEncryptDefault)
+      : def.archiveEncryptDefault;
+    const archivePlainOptOut = raw.archivePlainOptOut !== undefined
+      ? Boolean(raw.archivePlainOptOut)
+      : def.archivePlainOptOut;
+    const archivePassphraseVerifier = raw.archivePassphraseVerifier !== undefined
+      ? sanitizeArchivePassphraseVerifier(raw.archivePassphraseVerifier)
+      : def.archivePassphraseVerifier;
+    return {
+      allowedProviders: allowedProviders,
+      allowUserOwnedKeys: allowUserOwnedKeys,
+      allowedTools: allowedTools,
+      requireApproval: requireApproval,
+      allowedApps: allowedApps,
+      archiveEncryptDefault: archiveEncryptDefault,
+      archivePlainOptOut: archivePlainOptOut,
+      archivePassphraseVerifier: archivePassphraseVerifier
+    };
+  }
+
+  function cloneOrgAiPolicy(raw) {
+    const p = sanitizeOrgAiPolicy(raw);
+    return {
+      allowedProviders: p.allowedProviders.slice(),
+      allowUserOwnedKeys: p.allowUserOwnedKeys,
+      allowedTools: p.allowedTools.slice(),
+      requireApproval: p.requireApproval,
+      allowedApps: p.allowedApps.slice(),
+      archiveEncryptDefault: p.archiveEncryptDefault,
+      archivePlainOptOut: p.archivePlainOptOut,
+      archivePassphraseVerifier: p.archivePassphraseVerifier
+        ? {
+            salt: p.archivePassphraseVerifier.salt,
+            hash: p.archivePassphraseVerifier.hash,
+            setAt: p.archivePassphraseVerifier.setAt || null
+          }
+        : null
+    };
+  }
+
+  function sanitizeGroupAiPolicy(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const out = {};
+    let hasAny = false;
+    if (Array.isArray(raw.allowedProviders)) {
+      out.allowedProviders = normalizeAiList(raw.allowedProviders, AI_PROVIDER_SET, true);
+      hasAny = true;
+    }
+    if (typeof raw.allowUserOwnedKeys === 'boolean') {
+      out.allowUserOwnedKeys = raw.allowUserOwnedKeys;
+      hasAny = true;
+    }
+    if (Array.isArray(raw.allowedTools)) {
+      out.allowedTools = normalizeAiList(raw.allowedTools, AI_TOOL_SET, false);
+      hasAny = true;
+    }
+    if (typeof raw.requireApproval === 'string' && AI_APPROVAL_SET.has(raw.requireApproval)) {
+      out.requireApproval = raw.requireApproval;
+      hasAny = true;
+    }
+    if (Array.isArray(raw.allowedApps)) {
+      out.allowedApps = normalizeAiList(raw.allowedApps, null, true);
+      hasAny = true;
+    }
+    return hasAny ? out : null;
+  }
+
+  function cloneGroupAiPolicy(raw) {
+    const clean = sanitizeGroupAiPolicy(raw);
+    if (!clean) return null;
+    const out = {};
+    if (clean.allowedProviders !== undefined) out.allowedProviders = clean.allowedProviders.slice();
+    if (clean.allowUserOwnedKeys !== undefined) out.allowUserOwnedKeys = clean.allowUserOwnedKeys;
+    if (clean.allowedTools !== undefined) out.allowedTools = clean.allowedTools.slice();
+    if (clean.requireApproval !== undefined) out.requireApproval = clean.requireApproval;
+    if (clean.allowedApps !== undefined) out.allowedApps = clean.allowedApps.slice();
+    return out;
+  }
 
   function normalizeSiteVersionId(raw) {
     if (typeof raw !== 'string') return null;
@@ -340,6 +519,16 @@
           ? true
           : (ROLE_DEFAULTS[key] ? ROLE_DEFAULTS[key].exportSite : Boolean(entry.permissions && entry.permissions.exportProfiles));
       }
+      if (!entry.permissions || typeof entry.permissions !== 'object' || entry.permissions.useAiConnectors === undefined) {
+        perms.useAiConnectors = key === ADMIN_ROLE_KEY
+          ? true
+          : (ROLE_DEFAULTS[key] ? ROLE_DEFAULTS[key].useAiConnectors : false);
+      }
+      if (!entry.permissions || typeof entry.permissions !== 'object' || entry.permissions.aiTools === undefined) {
+        perms.aiTools = key === ADMIN_ROLE_KEY
+          ? true
+          : (ROLE_DEFAULTS[key] ? ROLE_DEFAULTS[key].aiTools : false);
+      }
       if (key === ADMIN_ROLE_KEY) perms.manageOrg = true;
       const roleEntry = { name: key, label: label, permissions: perms };
       const icon = sanitizeRoleIcon(entry.icon);
@@ -435,6 +624,12 @@
             if (m.permissions && typeof m.permissions === 'object' && m.permissions.exportSite === undefined) {
               perms.exportSite = roles[role].permissions.exportSite;
             }
+            if (m.permissions && typeof m.permissions === 'object' && m.permissions.useAiConnectors === undefined) {
+              perms.useAiConnectors = roles[role].permissions.useAiConnectors;
+            }
+            if (m.permissions && typeof m.permissions === 'object' && m.permissions.aiTools === undefined) {
+              perms.aiTools = roles[role].permissions.aiTools;
+            }
             members[uKey] = {
               username: m.username,
               username_lc: normUser(m.username_lc || m.username),
@@ -470,6 +665,7 @@
         const serviceAccounts = sanitizeServiceAccountsMap(o.serviceAccounts);
         const groups = sanitizeGroupsMap(o.groups, members, serviceAccounts);
         const siteVersionPolicy = sanitizeSiteVersionPolicy(o.siteVersionPolicy);
+        const aiConnectors = sanitizeOrgAiPolicy(o.aiConnectors);
         reg.orgs[id] = {
           id: id,
           name: o.name,
@@ -483,7 +679,8 @@
           appPolicies: appPolicies,
           appApiPolicies: appApiPolicies,
           groups: groups,
-          siteVersionPolicy: siteVersionPolicy
+          siteVersionPolicy: siteVersionPolicy,
+          aiConnectors: aiConnectors
         };
       });
     }
@@ -566,7 +763,8 @@
         appPolicies: plainAppPolicies,
         appApiPolicies: cloneAppApiPoliciesMap(o.appApiPolicies),
         groups: cloneGroupsMap(o.groups),
-        siteVersionPolicy: cloneSiteVersionPolicy(o.siteVersionPolicy)
+        siteVersionPolicy: cloneSiteVersionPolicy(o.siteVersionPolicy),
+        aiConnectors: cloneOrgAiPolicy(o.aiConnectors)
       };
     });
     const plainActive = {};
@@ -803,7 +1001,8 @@
           }
         });
       }
-      groups[gid] = {
+      const aiConnectors = sanitizeGroupAiPolicy(g.aiConnectors);
+      const entry = {
         id: gid,
         name: trimmedName,
         name_lc: String(g.name_lc || trimmedName).trim().toLowerCase(),
@@ -814,6 +1013,8 @@
         permissions: perms,
         appPolicies: appPolicies
       };
+      if (aiConnectors) entry.aiConnectors = aiConnectors;
+      groups[gid] = entry;
     });
     return groups;
   }
@@ -836,7 +1037,8 @@
         }
       });
     }
-    return {
+    const aiConnectors = cloneGroupAiPolicy(g.aiConnectors);
+    const out = {
       id: g.id,
       name: g.name,
       name_lc: g.name_lc,
@@ -847,6 +1049,8 @@
       permissions: perms,
       appPolicies: appPolicies
     };
+    if (aiConnectors) out.aiConnectors = aiConnectors;
+    return out;
   }
 
   function cloneGroupsMap(src) {
@@ -1007,6 +1211,7 @@
       appApiPolicies: cloneAppApiPoliciesMap(o.appApiPolicies),
       groups: cloneGroupsMap(o.groups),
       siteVersionPolicy: cloneSiteVersionPolicy(o.siteVersionPolicy),
+      aiConnectors: cloneOrgAiPolicy(o.aiConnectors),
       memberCount: Object.keys(members).length
     };
   }
@@ -1056,6 +1261,393 @@
   function getOrg(orgId, opts) {
     const reg = readRegistry(opts);
     return reg.orgs[orgId] ? cloneOrg(reg.orgs[orgId]) : null;
+  }
+
+  function getAiPolicy(orgId, opts) {
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    if (!org) return defaultOrgAiPolicy();
+    return cloneOrgAiPolicy(org.aiConnectors);
+  }
+
+  function setAiPolicy(orgId, actorUsername, patch, opts) {
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    const current = sanitizeOrgAiPolicy(org.aiConnectors);
+    const src = (patch && typeof patch === 'object') ? patch : {};
+
+    if (src.allowedProviders !== undefined) {
+      if (!Array.isArray(src.allowedProviders)) throw new Error('allowedProviders must be an array.');
+      current.allowedProviders = normalizeAiList(src.allowedProviders, AI_PROVIDER_SET, true);
+    }
+    if (src.allowUserOwnedKeys !== undefined) {
+      current.allowUserOwnedKeys = Boolean(src.allowUserOwnedKeys);
+    }
+    if (src.allowedTools !== undefined) {
+      if (!Array.isArray(src.allowedTools)) throw new Error('allowedTools must be an array.');
+      current.allowedTools = normalizeAiList(src.allowedTools, AI_TOOL_SET, false);
+    }
+    if (src.requireApproval !== undefined) {
+      if (!AI_APPROVAL_SET.has(src.requireApproval)) {
+        throw new Error('requireApproval must be "always", "writes", or "never".');
+      }
+      current.requireApproval = src.requireApproval;
+    }
+    if (src.allowedApps !== undefined) {
+      if (!Array.isArray(src.allowedApps)) throw new Error('allowedApps must be an array.');
+      current.allowedApps = normalizeAiList(src.allowedApps, null, true);
+    }
+    if (src.archiveEncryptDefault !== undefined) {
+      current.archiveEncryptDefault = Boolean(src.archiveEncryptDefault);
+    }
+    if (src.archivePlainOptOut !== undefined) {
+      current.archivePlainOptOut = Boolean(src.archivePlainOptOut);
+    }
+    if (src.archivePassphraseVerifier !== undefined) {
+      current.archivePassphraseVerifier = src.archivePassphraseVerifier === null
+        ? null
+        : sanitizeArchivePassphraseVerifier(src.archivePassphraseVerifier);
+    }
+
+    org.aiConnectors = current;
+    writeRegistry(reg, opts, { action: 'ai-policy', orgId: orgId });
+    return cloneOrgAiPolicy(org.aiConnectors);
+  }
+
+  function getGroupAiPolicy(orgId, groupId, opts) {
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    if (!org || !org.groups || !org.groups[groupId]) return null;
+    return cloneGroupAiPolicy(org.groups[groupId].aiConnectors);
+  }
+
+  function setGroupAiPolicy(orgId, actorUsername, groupId, patch, opts) {
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    const g = org.groups && org.groups[groupId];
+    if (!g) throw new Error('Group not found.');
+
+    if (patch === null) {
+      delete g.aiConnectors;
+      writeRegistry(reg, opts, { action: 'group-ai-policy', orgId: orgId, groupId: groupId });
+      return null;
+    }
+    if (typeof patch !== 'object') {
+      throw new Error('Group AI policy patch must be an object or null.');
+    }
+
+    const current = cloneGroupAiPolicy(g.aiConnectors) || {};
+    const fields = ['allowedProviders', 'allowUserOwnedKeys', 'allowedTools', 'requireApproval', 'allowedApps'];
+    for (let i = 0; i < fields.length; i++) {
+      const f = fields[i];
+      if (!Object.prototype.hasOwnProperty.call(patch, f)) continue;
+      const val = patch[f];
+      if (val === undefined || val === null) {
+        delete current[f];
+        continue;
+      }
+      if (f === 'allowedProviders') {
+        if (!Array.isArray(val)) throw new Error('allowedProviders must be an array or null.');
+        current.allowedProviders = normalizeAiList(val, AI_PROVIDER_SET, true);
+      } else if (f === 'allowedTools') {
+        if (!Array.isArray(val)) throw new Error('allowedTools must be an array or null.');
+        current.allowedTools = normalizeAiList(val, AI_TOOL_SET, false);
+      } else if (f === 'allowedApps') {
+        if (!Array.isArray(val)) throw new Error('allowedApps must be an array or null.');
+        current.allowedApps = normalizeAiList(val, null, true);
+      } else if (f === 'requireApproval') {
+        if (!AI_APPROVAL_SET.has(val)) throw new Error('requireApproval must be "always", "writes", or "never".');
+        current.requireApproval = val;
+      } else if (f === 'allowUserOwnedKeys') {
+        current.allowUserOwnedKeys = Boolean(val);
+      }
+    }
+
+    const cleaned = sanitizeGroupAiPolicy(current);
+    if (cleaned) g.aiConnectors = cleaned;
+    else delete g.aiConnectors;
+
+    writeRegistry(reg, opts, { action: 'group-ai-policy', orgId: orgId, groupId: groupId });
+    return cloneGroupAiPolicy(g.aiConnectors);
+  }
+
+  function resolveAiPolicy(orgId, user, opts) {
+    const reg = readRegistry(opts);
+    const isSa = Boolean(user && typeof user === 'object' && user.serviceAccountId) ||
+      Boolean(typeof user === 'string' && orgId && reg.orgs[orgId] && reg.orgs[orgId].serviceAccounts && reg.orgs[orgId].serviceAccounts[user] && !reg.orgs[orgId].members[normUser(user)]);
+    const emptyPolicy = {
+      allowedProviders: [],
+      allowUserOwnedKeys: false,
+      allowedTools: [],
+      requireApproval: 'always',
+      allowedApps: []
+    };
+    const org = orgId ? reg.orgs[orgId] : null;
+    if (!org) {
+      return {
+        allowed: false,
+        canUseTools: false,
+        policy: emptyPolicy,
+        source: {
+          allowedProviders: 'default-deny',
+          allowUserOwnedKeys: 'default-deny',
+          allowedTools: 'default-deny',
+          requireApproval: 'default-deny',
+          allowedApps: 'default-deny'
+        },
+        role: null,
+        groups: [],
+        permissions: clonePerms(ROLE_DEFAULTS.guest),
+        isServiceAccount: isSa
+      };
+    }
+
+    let role = null;
+    let memberGroups = [];
+    let effectivePerms = clonePerms(ROLE_DEFAULTS.guest);
+    let subjectId = null;
+
+    if (isSa) {
+      const saId = (user && typeof user === 'object') ? user.serviceAccountId : user;
+      const sa = org.serviceAccounts && org.serviceAccounts[saId];
+      if (!sa) {
+        return {
+          allowed: false,
+          canUseTools: false,
+          policy: emptyPolicy,
+          source: {
+            allowedProviders: 'default-deny',
+            allowUserOwnedKeys: 'default-deny',
+            allowedTools: 'default-deny',
+            requireApproval: 'default-deny',
+            allowedApps: 'default-deny'
+          },
+          role: 'service-account',
+          groups: [],
+          permissions: effectivePerms,
+          isServiceAccount: true
+        };
+      }
+      subjectId = sa.id;
+      role = 'service-account';
+      memberGroups = getGroupsForServiceAccount(org, sa.id);
+      effectivePerms = computeServiceAccountEffectivePermissions(org, sa);
+    } else {
+      const uKey = normUser((user && typeof user === 'object') ? (user.username || user.user) : user);
+      const m = uKey ? org.members[uKey] : null;
+      if (!m) {
+        return {
+          allowed: false,
+          canUseTools: false,
+          policy: emptyPolicy,
+          source: {
+            allowedProviders: 'default-deny',
+            allowUserOwnedKeys: 'default-deny',
+            allowedTools: 'default-deny',
+            requireApproval: 'default-deny',
+            allowedApps: 'default-deny'
+          },
+          role: 'guest',
+          groups: [],
+          permissions: effectivePerms,
+          isServiceAccount: false
+        };
+      }
+      subjectId = m.username_lc;
+      role = m.role;
+      memberGroups = getGroupsForMember(org, uKey);
+      effectivePerms = computeEffectivePermissions(org, m);
+    }
+
+    const orgPolicy = sanitizeOrgAiPolicy(org.aiConnectors);
+    const resolved = {
+      allowedProviders: orgPolicy.allowedProviders.slice(),
+      allowUserOwnedKeys: orgPolicy.allowUserOwnedKeys,
+      allowedTools: orgPolicy.allowedTools.slice(),
+      requireApproval: orgPolicy.requireApproval,
+      allowedApps: orgPolicy.allowedApps.slice()
+    };
+    const source = {
+      allowedProviders: 'org',
+      allowUserOwnedKeys: 'org',
+      allowedTools: 'org',
+      requireApproval: 'org',
+      allowedApps: 'org'
+    };
+
+    const mergeListField = function (field, allowedSet, lowercase) {
+      const overriding = memberGroups.filter(function (g) {
+        return g.aiConnectors && Array.isArray(g.aiConnectors[field]);
+      });
+      if (overriding.length === 0) return;
+      const union = new Set();
+      for (let i = 0; i < overriding.length; i++) {
+        const list = normalizeAiList(overriding[i].aiConnectors[field], allowedSet, lowercase);
+        for (let j = 0; j < list.length; j++) union.add(list[j]);
+      }
+      resolved[field] = Array.from(union);
+      source[field] = overriding.length === 1
+        ? ('group:' + overriding[0].id)
+        : ('groups:' + overriding.map(function (g) { return g.id; }).join(','));
+    };
+
+    mergeListField('allowedProviders', AI_PROVIDER_SET, true);
+    mergeListField('allowedTools', AI_TOOL_SET, false);
+    mergeListField('allowedApps', null, true);
+
+    const approvalGroups = memberGroups.filter(function (g) {
+      return g.aiConnectors && typeof g.aiConnectors.requireApproval === 'string' && AI_APPROVAL_SET.has(g.aiConnectors.requireApproval);
+    });
+    if (approvalGroups.length > 0) {
+      let strictest = approvalGroups[0].aiConnectors.requireApproval;
+      for (let i = 1; i < approvalGroups.length; i++) {
+        const candidate = approvalGroups[i].aiConnectors.requireApproval;
+        if (AI_APPROVAL_RANK[candidate] > AI_APPROVAL_RANK[strictest]) {
+          strictest = candidate;
+        }
+      }
+      resolved.requireApproval = strictest;
+      source.requireApproval = approvalGroups.length === 1
+        ? ('group:' + approvalGroups[0].id)
+        : ('groups:' + approvalGroups.map(function (g) { return g.id; }).join(','));
+    }
+
+    const keyGroups = memberGroups.filter(function (g) {
+      return g.aiConnectors && typeof g.aiConnectors.allowUserOwnedKeys === 'boolean';
+    });
+    if (keyGroups.length > 0) {
+      let allowedKeys = true;
+      for (let i = 0; i < keyGroups.length; i++) {
+        if (keyGroups[i].aiConnectors.allowUserOwnedKeys === false) {
+          allowedKeys = false;
+          break;
+        }
+      }
+      resolved.allowUserOwnedKeys = allowedKeys;
+      source.allowUserOwnedKeys = keyGroups.length === 1
+        ? ('group:' + keyGroups[0].id)
+        : ('groups:' + keyGroups.map(function (g) { return g.id; }).join(','));
+    }
+
+    // Hard ceiling against unimplemented providers/tools
+    resolved.allowedProviders = resolved.allowedProviders.filter(function (p) { return AI_PROVIDER_SET.has(p); });
+    resolved.allowedTools = resolved.allowedTools.filter(function (t) { return AI_TOOL_SET.has(t); });
+
+    const allowed = Boolean(effectivePerms.useAiConnectors);
+    const canUseTools = Boolean(allowed && effectivePerms.aiTools);
+
+    return {
+      allowed: allowed,
+      canUseTools: canUseTools,
+      policy: resolved,
+      source: source,
+      role: role,
+      subjectId: subjectId,
+      groups: memberGroups.map(function (g) { return { id: g.id, name: g.name }; }),
+      permissions: effectivePerms,
+      isServiceAccount: isSa
+    };
+  }
+
+  function canUseAi(orgId, user, providerId, opts) {
+    const prov = String(providerId || '').trim().toLowerCase();
+    const res = resolveAiPolicy(orgId, user, opts);
+    if (!res.allowed) {
+      return {
+        allowed: false,
+        reason: 'AI Connectors permission (useAiConnectors) is denied.',
+        source: 'permission:useAiConnectors',
+        effective: res
+      };
+    }
+    if (!AI_PROVIDER_SET.has(prov)) {
+      return {
+        allowed: false,
+        reason: 'Unknown or unsupported provider: ' + prov,
+        source: 'hard-ceiling',
+        effective: res
+      };
+    }
+    if (res.policy.allowedProviders.indexOf(prov) === -1) {
+      return {
+        allowed: false,
+        reason: 'Provider "' + prov + '" is disabled by organization/group AI policy.',
+        source: res.source.allowedProviders,
+        effective: res
+      };
+    }
+    return {
+      allowed: true,
+      reason: '',
+      source: res.source.allowedProviders,
+      effective: res
+    };
+  }
+
+  function canUseAiTool(orgId, user, toolId, ctx, opts) {
+    const tid = String(toolId || '').trim();
+    const context = (ctx && typeof ctx === 'object') ? ctx : {};
+    const res = resolveAiPolicy(orgId, user, opts);
+    if (!res.allowed) {
+      return {
+        allowed: false,
+        reason: 'AI Connectors permission (useAiConnectors) is denied.',
+        source: 'permission:useAiConnectors',
+        effective: res
+      };
+    }
+    if (!res.canUseTools) {
+      return {
+        allowed: false,
+        reason: 'AI Tool Access permission (aiTools) is denied.',
+        source: 'permission:aiTools',
+        effective: res
+      };
+    }
+    if (!AI_TOOL_SET.has(tid)) {
+      return {
+        allowed: false,
+        reason: 'Tool "' + tid + '" is not implemented or allowed.',
+        source: 'hard-ceiling',
+        effective: res
+      };
+    }
+    if (res.policy.allowedTools.indexOf(tid) === -1) {
+      return {
+        allowed: false,
+        reason: 'Tool "' + tid + '" is disabled by organization/group AI policy.',
+        source: res.source.allowedTools,
+        effective: res
+      };
+    }
+    if ((tid === 'hub.call_app' || tid === 'hub.open_app') && context.appSlug) {
+      const slug = String(context.appSlug).trim().toLowerCase();
+      if (res.policy.allowedApps.length > 0 && res.policy.allowedApps.indexOf(slug) === -1) {
+        return {
+          allowed: false,
+          reason: 'App "' + slug + '" is not in allowedApps policy.',
+          source: res.source.allowedApps,
+          effective: res
+        };
+      }
+      if (RCProtectedApps.isProtectedApp(slug) && !res.permissions.accessProtectedApps) {
+        return {
+          allowed: false,
+          reason: 'Protected app "' + slug + '" requires accessProtectedApps permission.',
+          source: 'permission:accessProtectedApps',
+          effective: res
+        };
+      }
+    }
+    return {
+      allowed: true,
+      reason: '',
+      requireApproval: res.policy.requireApproval,
+      source: res.source.allowedTools,
+      effective: res
+    };
   }
 
   function getSiteVersionPolicy(orgId, opts) {
@@ -2365,7 +2957,8 @@
       appPolicies: Object.create(null),
       appApiPolicies: Object.create(null),
       groups: Object.create(null),
-      siteVersionPolicy: defaultSiteVersionPolicy()
+      siteVersionPolicy: defaultSiteVersionPolicy(),
+      aiConnectors: defaultOrgAiPolicy()
     };
     reg.activeOrgByUser[creatorKey] = orgId;
     if (options.lockDevice === true) {
@@ -2829,7 +3422,8 @@
     const serviceAccounts = sanitizeServiceAccountsMap(rawOrg.serviceAccounts);
     const groups = sanitizeGroupsMap(rawOrg.groups, members, serviceAccounts);
     const siteVersionPolicy = sanitizeSiteVersionPolicy(rawOrg.siteVersionPolicy);
-    return { roles: roles, defaultRole: defaultRole, members: members, serviceAccounts: serviceAccounts, appPolicies: appPolicies, groups: groups, siteVersionPolicy: siteVersionPolicy };
+    const aiConnectors = sanitizeOrgAiPolicy(rawOrg.aiConnectors);
+    return { roles: roles, defaultRole: defaultRole, members: members, serviceAccounts: serviceAccounts, appPolicies: appPolicies, groups: groups, siteVersionPolicy: siteVersionPolicy, aiConnectors: aiConnectors };
   }
 
   async function exportOrgBundle(params) {
@@ -2967,7 +3561,8 @@
         serviceAccounts: filteredServiceAccounts,
         appPolicies: filteredPolicies,
         groups: filteredGroups,
-        siteVersionPolicy: cloneSiteVersionPolicy(org.siteVersionPolicy)
+        siteVersionPolicy: cloneSiteVersionPolicy(org.siteVersionPolicy),
+        aiConnectors: cloneOrgAiPolicy(org.aiConnectors)
       },
       accounts: accounts
     };
@@ -3338,7 +3933,8 @@
       serviceAccounts: cleanOrgData.serviceAccounts,
       appPolicies: cleanOrgData.appPolicies,
       groups: cleanOrgData.groups,
-      siteVersionPolicy: cloneSiteVersionPolicy(cleanOrgData.siteVersionPolicy)
+      siteVersionPolicy: cloneSiteVersionPolicy(cleanOrgData.siteVersionPolicy),
+      aiConnectors: cloneOrgAiPolicy(cleanOrgData.aiConnectors)
     };
 
     return {
@@ -3579,6 +4175,9 @@
     GROUP_PERMISSION_KEYS,
     PERMISSION_LABELS,
     ROLE_DEFAULTS,
+    AI_PROVIDERS,
+    AI_TOOLS,
+    AI_APPROVAL_MODES,
     RESET_CONFIRM_PHRASE,
     validateOrgName,
     listOrgs,
@@ -3600,6 +4199,13 @@
     normalizeSiteVersionId,
     getSiteVersionPolicy,
     setSiteVersionPolicy,
+    getAiPolicy,
+    setAiPolicy,
+    getGroupAiPolicy,
+    setGroupAiPolicy,
+    resolveAiPolicy,
+    canUseAi,
+    canUseAiTool,
     isSiteVersionAllowed,
     filterAllowedSiteVersions,
     validateGroupName,

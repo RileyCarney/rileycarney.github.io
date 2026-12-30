@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com; object-src 'none'; base-uri 'self'; form-action 'none';"
+  />
+  <meta name="referrer" content="no-referrer" />
+  <title>AI Connect — carn.si</title>
+  <meta name="description" content="Browser-only third-party AI agent connector for Antigravity (Gemini), Claude Code (Anthropic), and Codex (OpenAI) with IAM policies and browser-controlled tools." />
+  <meta name="app-tags" content="ai, agents, connectors, gemini, anthropic, openai, iam" />
+  <meta name="carnsi-app-slug" content="ai-connect" />
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM Context" />
+  <link rel="describedby" type="application/openapi+json" href="openapi.json" title="OpenAPI 3.1 Specification" />
+  <link rel="stylesheet" href="ai-connect.css" />
+  <script src="../system/auth/storage-bridge.js"></script>
+</head>
+<body>
+  <div class="aic-app" id="aic-app">
+    <header class="aic-header">
+      <div class="aic-title-group">
+        <h1>AI Connect</h1>
+        <span class="aic-badge" id="aic-policy-badge">Checking policy...</span>
+      </div>
+      <div class="aic-header-actions">
+        <select id="aic-provider-select" aria-label="AI Provider"></select>
+        <select id="aic-model-select" aria-label="AI Model">
+          <option value="">Select model...</option>
+        </select>
+        <button type="button" id="aic-refresh-models-btn" title="Fetch models from provider">Refresh Models</button>
+        <button type="button" id="aic-keys-btn">API Keys</button>
+        <button type="button" id="aic-prefs-btn">Preferences</button>
+        <button type="button" id="aic-kill-btn" class="aic-danger-btn" title="Abort all running requests and tool calls">Kill Switch</button>
+      </div>
+    </header>
+
+    <div class="aic-banner" role="note" id="aic-audit-banner">
+      <strong>Organization Logging Notice:</strong> All conversations and tool decisions are logged centrally for organization administrators. Provider API keys are encrypted at rest and never logged.
+    </div>
+
+    <main class="aic-main">
+      <aside class="aic-sidebar" aria-label="Conversations">
+        <div class="aic-sidebar-actions">
+          <button type="button" id="aic-new-conv-btn">+ New Chat</button>
+          <button type="button" id="aic-export-conv-btn" title="Export active conversation">Export</button>
+          <button type="button" id="aic-delete-all-btn" class="aic-danger-btn" title="Delete all profile conversations">Delete All</button>
+        </div>
+        <ul id="aic-conv-list" class="aic-conv-list"></ul>
+      </aside>
+
+      <section class="aic-chat-pane">
+        <div id="aic-messages" class="aic-messages" aria-live="polite"></div>
+
+        <div class="aic-status-bar">
+          <span id="aic-status-text">Ready.</span>
+          <span id="aic-usage-text">Tokens: 0 in / 0 out (0 total)</span>
+        </div>
+
+        <form id="aic-composer" class="aic-composer">
+          <textarea id="aic-input" rows="3" placeholder="Message Antigravity, Claude Code, or Codex..." aria-label="Chat message"></textarea>
+          <div class="aic-composer-actions">
+            <button type="button" id="aic-stop-btn" hidden>Stop</button>
+            <button type="button" id="aic-retry-btn" hidden>Retry</button>
+            <button type="submit" id="aic-send-btn">Send</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Key Management Dialog -->
+  <div id="aic-keys-modal" class="aic-modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Provider API Keys">
+    <div class="aic-modal">
+      <div class="aic-modal-header">
+        <h2>Provider API Keys</h2>
+        <button type="button" id="aic-keys-close" aria-label="Close">X</button>
+      </div>
+      <div class="aic-modal-body">
+        <p class="aic-hint">Keys are encrypted in your account vault (RCSecureStore) and sent only to the selected provider origin.</p>
+        <div id="aic-keys-list" class="aic-keys-list"></div>
+        <div class="aic-field">
+          <label for="aic-key-provider">Provider</label>
+          <select id="aic-key-provider"></select>
+        </div>
+        <div class="aic-field">
+          <label for="aic-key-input">API Key</label>
+          <input type="password" id="aic-key-input" autocomplete="off" placeholder="Paste provider API key..." />
+        </div>
+        <div class="aic-modal-actions">
+          <button type="button" id="aic-key-save-btn">Save / Rotate Key</button>
+          <button type="button" id="aic-key-test-btn">Test Key</button>
+          <button type="button" id="aic-key-delete-btn" class="aic-danger-btn">Delete Key</button>
+        </div>
+        <div id="aic-keys-status" class="aic-hint" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Narrowing Preferences Dialog -->
+  <div id="aic-prefs-modal" class="aic-modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="User AI Preferences">
+    <div class="aic-modal">
+      <div class="aic-modal-header">
+        <h2>Preferences (Narrow Only)</h2>
+        <button type="button" id="aic-prefs-close" aria-label="Close">X</button>
+      </div>
+      <div class="aic-modal-body">
+        <p class="aic-hint">Personal preferences can only narrow your organization/group effective AI policy.</p>
+        <div class="aic-field">
+          <label for="aic-pref-approval">Require approval</label>
+          <select id="aic-pref-approval">
+            <option value="">Use org/group policy</option>
+            <option value="writes">For writes</option>
+            <option value="always">Always</option>
+          </select>
+        </div>
+        <div id="aic-pref-providers" class="aic-checklist"></div>
+        <div id="aic-pref-tools" class="aic-checklist"></div>
+        <div class="aic-modal-actions">
+          <button type="button" id="aic-prefs-save-btn">Save Preferences</button>
+          <button type="button" id="aic-prefs-reset-btn">Reset Narrowing</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exact-Action Tool Approval Dialog -->
+  <div id="aic-approval-modal" class="aic-modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Tool Approval Required">
+    <div class="aic-modal">
+      <div class="aic-modal-header">
+        <h2>Tool Approval Required</h2>
+      </div>
+      <div class="aic-modal-body">
+        <p id="aic-approval-summary"></p>
+        <pre id="aic-approval-args" class="aic-pre"></pre>
+        <div class="aic-modal-actions">
+          <button type="button" id="aic-approve-once-btn">Allow Once</button>
+          <button type="button" id="aic-approve-session-btn">Allow for Session</button>
+          <button type="button" id="aic-approve-deny-btn" class="aic-danger-btn">Deny</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../system/no-zoom.js" defer></script>
+  <script src="../system/tooltips.js" defer></script>
+  <script src="../system/crypto/rccrypto.js" defer></script>
+  <script src="../system/ai/connectors/provider-base.js" defer></script>
+  <script src="../system/ai/connectors/providers/gemini.js" defer></script>
+  <script src="../system/ai/connectors/providers/anthropic.js" defer></script>
+  <script src="../system/ai/connectors/providers/openai.js" defer></script>
+  <script src="../system/ai/connectors/connector-registry.js" defer></script>
+  <script src="../system/ai/connectors/policy.js" defer></script>
+  <script src="../system/ai/connectors/key-vault.js" defer></script>
+  <script src="../system/ai/connectors/conversation-log.js" defer></script>
+  <script src="../system/ai/connectors/tools/fs-virtual.js" defer></script>
+  <script src="../system/ai/connectors/tools/fs-drive.js" defer></script>
+  <script src="../system/ai/connectors/tools/fs-picker.js" defer></script>
+  <script src="../system/ai/connectors/tools/shell.js" defer></script>
+  <script src="../system/ai/connectors/tools/hub.js" defer></script>
+  <script src="../system/ai/connectors/tool-host.js" defer></script>
+  <script src="../system/ai/connectors/chat-session.js" defer></script>
+  <script src="../system/ai/ai-bridge.js" defer></script>
+  <script src="../system/ai/app-adapters.js" defer></script>
+  <script src="ai-connect.js" defer></script>
+</body>
+</html>

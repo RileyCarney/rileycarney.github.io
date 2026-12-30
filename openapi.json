@@ -26,6 +26,10 @@
       "description": "Authoring, linting, prompt-injection scanning, token budgeting, and WebMCP simulator."
     },
     {
+      "name": "ai-connect",
+      "description": "Third-party browser AI agent connector (Antigravity/Gemini, Claude Code/Anthropic, Codex/OpenAI) with IAM policies and browser-only tools."
+    },
+    {
       "name": "ai-cost-calculator",
       "description": "Client-side AI API and subscription cost calculator with token estimates and currency conversion."
     },
@@ -273,6 +277,75 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/apps/ai-connect/list_providers": {
+      "get": {
+        "tags": [
+          "ai-connect"
+        ],
+        "operationId": "aiConnectListProviders",
+        "summary": "List third-party AI connector providers allowed by the effective IAM policy",
+        "x-transport": "client-bridge",
+        "x-requires-auth": true,
+        "x-read-only": true,
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/ai-connect/send_message": {
+      "post": {
+        "tags": [
+          "ai-connect"
+        ],
+        "operationId": "aiConnectSendMessage",
+        "summary": "Send a message through an allowed third-party AI connector (Gemini, Anthropic, or OpenAI)",
+        "x-transport": "client-bridge",
+        "x-requires-auth": true,
+        "x-read-only": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "message"
+                ],
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "gemini",
+                      "anthropic",
+                      "openai"
+                    ]
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
           }
         }
       }
@@ -3478,6 +3551,7 @@
         "type": "string",
         "enum": [
           "agent-context-studio",
+          "ai-connect",
           "ai-cost-calculator",
           "amazon-returns",
           "c2pa-verifier",

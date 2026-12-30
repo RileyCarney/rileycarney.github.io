@@ -1,0 +1,368 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const RCCrypto = require('../system/crypto/rccrypto.js');
+const RCIAM = require('../system/auth/iam.js');
+const Base = require('../system/ai/connectors/provider-base.js');
+const Gemini = require('../system/ai/connectors/providers/gemini.js');
+const Anthropic = require('../system/ai/connectors/providers/anthropic.js');
+const OpenAI = require('../system/ai/connectors/providers/openai.js');
+const Registry = require('../system/ai/connectors/connector-registry.js');
+const Policy = require('../system/ai/connectors/policy.js');
+const KeyVault = require('../system/ai/connectors/key-vault.js');
+const ToolHost = require('../system/ai/connectors/tool-host.js');
+const ConvLog = require('../system/ai/connectors/conversation-log.js');
+const ChatSession = require('../system/ai/connectors/chat-session.js');
+
+function makeSseResponse(chunks, status = 200, headers = {}) {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream({
+    start(controller) {
+      for (const c of chunks) {
+        controller.enqueue(encoder.encode(c));
+      }
+      controller.close();
+    }
+  });
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: (k) => headers[String(k).toLowerCase()] || null },
+    body,
+    text: async () => chunks.join(''),
+    json: async () => JSON.parse(chunks.join(''))
+  };
+}
+
+function makeMemoryStorage() {
+  const map = new Map();
+  return {
+    get length() { return map.size; },
+    key(i) { return Array.from(map.keys())[i] || null; },
+    getItem(k) { return map.has(k) ? map.get(k) : null; },
+    setItem(k, v) { map.set(String(k), String(v)); },
+    removeItem(k) { map.delete(k); },
+    clear() { map.clear(); }
+  };
+}
+
+function makeMockVF() {
+  const files = new Map();
+  return {
+    files,
+    getUserLogsRoot: () => '/data/alice/logs',
+    listDirectory: async (dir) => {
+      const prefix = dir.endsWith('/') ? dir : dir + '/';
+      const out = [];
+      for (const [p, rec] of files.entries()) {
+        if (!p.startsWith(prefix)) continue;
+        const rest = p.slice(prefix.length);
+        if (!rest.includes('/')) {
+          out.push({ path: p, name: rest, type: 'file', size: rec.size, updatedAt: rec.updatedAt });
+        }
+      }
+      return out;
+    },
+    readFile: async (p) => {
+      const rec = files.get(p);
+      if (!rec) {
+        const err = new Error('Not found: ' + p);
+        err.code = 'NOT_FOUND';
+        throw err;
+      }
+      return { path: p, text: rec.text, bytes: rec.bytes, size: rec.size };
+    },
+    putFile: async (p, data) => {
+      const bytes = data instanceof Uint8Array ? data.slice() : new TextEncoder().encode(String(data));
+      const text = typeof data === 'string' ? data : null;
+      const rec = { path: p, bytes, text, size: bytes.byteLength, updatedAt: Date.now() };
+      files.set(p, rec);
+      return rec;
+    },
+    deleteEntry: async (p) => {
+      if (!files.delete(p)) {
+        const err = new Error('Not found');
+        err.code = 'NOT_FOUND';
+        throw err;
+      }
+      return { deleted: true };
+    }
+  };
+}
+
+test('connector registry auto-registers gemini, anthropic, and openai', () => {
+  assert.equal(Registry.has('gemini'), true);
+  assert.equal(Registry.has('anthropic'), true);
+  assert.equal(Registry.has('openai'), true);
+  assert.equal(Registry.get('gemini').label, 'Antigravity (Gemini)');
+  assert.equal(Registry.get('anthropic').label, 'Claude Code (Anthropic)');
+  assert.equal(Registry.get('openai').label, 'Codex (OpenAI)');
+});
+
+test('gemini adapter streams text, tool_call, usage, and handles listModels/validateKey', async () => {
+  const sseChunks = [
+    'data: {"candidates":[{"content":{"parts":[{"text":"Hel"}]}}]}\n\n',
+    'data: {"candidates":[{"content":{"parts":[{"text":"lo!"}]}}]}\n\n',
+    'data: {"candidates":[{"content":{"parts":[{"functionCall":{"name":"fs_virtual_list","args":{"path":"/data"}}}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":5,"totalTokenCount":15}}\n\n'
+  ];
+  let seenHeaders = null;
+  const mockFetch = async (url, init) => {
+    seenHeaders = init.headers;
+    if (url.includes('streamGenerateContent')) return makeSseResponse(sseChunks);
+    if (url.includes('/models?pageSize=1')) return makeSseResponse(['{"models":[]}']);
+    return makeSseResponse([JSON.stringify({
+      models: [
+        { name: 'models/gemini-2.5-flash', displayName: 'Gemini 2.5 Flash', supportedGenerationMethods: ['generateContent'] },
+        { name: 'models/embedding-001', supportedGenerationMethods: ['embedContent'] }
+      ]
+    })]);
+  };
+
+  const valid = await Gemini.validateKey('test-key', { fetchFn: mockFetch });
+  assert.equal(valid.ok, true);
+  assert.equal(seenHeaders['x-goog-api-key'], 'test-key');
+
+  const models = await Gemini.listModels('test-key', { fetchFn: mockFetch });
+  assert.equal(models.length, 1);
+  assert.equal(models[0].id, 'gemini-2.5-flash');
+
+  const events = [];
+  for await (const ev of Gemini.chatStream({
+    key: 'test-key',
+    model: 'gemini-2.5-flash',
+    messages: [{ role: 'user', content: 'hi' }],
+    fetchFn: mockFetch
+  })) {
+    events.push(ev);
+  }
+  assert.equal(events.filter((e) => e.type === 'text').map((e) => e.text).join(''), 'Hello!');
+  const tc = events.find((e) => e.type === 'tool_call');
+  assert.equal(tc.name, 'fs_virtual_list');
+  assert.deepEqual(tc.arguments, { path: '/data' });
+  const usage = events.find((e) => e.type === 'usage');
+  assert.equal(usage.totalTokens, 15);
+  assert.equal(events[events.length - 1].type, 'done');
+});
+
+test('anthropic adapter streams text, fragmented tool_use JSON, usage, and sends browser header', async () => {
+  const sseChunks = [
+    'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":12,"output_tokens":0}}}\n\n',
+    'event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}\n\n',
+    'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hi there"}}\n\n',
+    'event: content_block_stop\ndata: {"type":"content_block_stop","index":0}\n\n',
+    'event: content_block_start\ndata: {"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"tu_1","name":"hub_list_apps","input":{}}}\n\n',
+    'event: content_block_delta\ndata: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\\"x\\":"}}\n\n',
+    'event: content_block_delta\ndata: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"1}"}}\n\n',
+    'event: content_block_stop\ndata: {"type":"content_block_stop","index":1}\n\n',
+    'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":8}}\n\n',
+    'event: message_stop\ndata: {"type":"message_stop"}\n\n'
+  ];
+  let capturedHeaders = null;
+  const mockFetch = async (_url, init) => {
+    capturedHeaders = init.headers;
+    return makeSseResponse(sseChunks);
+  };
+
+  const events = [];
+  for await (const ev of Anthropic.chatStream({
+    key: 'anth-test-key',
+    model: 'claude-sonnet-4-20250514',
+    messages: [{ role: 'user', content: 'list apps' }],
+    fetchFn: mockFetch
+  })) {
+    events.push(ev);
+  }
+  assert.equal(capturedHeaders['anthropic-dangerous-direct-browser-access'], 'true');
+  assert.equal(capturedHeaders['x-api-key'], 'anth-test-key');
+  assert.equal(events.filter((e) => e.type === 'text').map((e) => e.text).join(''), 'Hi there');
+  const tc = events.find((e) => e.type === 'tool_call');
+  assert.equal(tc.id, 'tu_1');
+  assert.deepEqual(tc.arguments, { x: 1 });
+  assert.equal(events[events.length - 1].type, 'done');
+});
+
+test('openai responses adapter streams text deltas, function calls, and usage', async () => {
+  const sseChunks = [
+    'data: {"type":"response.output_text.delta","delta":"Codex "}\n\n',
+    'data: {"type":"response.output_text.delta","delta":"ok"}\n\n',
+    'data: {"type":"response.output_item.added","item":{"id":"item_1","call_id":"call_1","type":"function_call","name":"fs_virtual_read","arguments":""}}\n\n',
+    'data: {"type":"response.function_call_arguments.delta","item_id":"item_1","delta":"{\\"path\\":\\"/data/a.txt\\"}"}\n\n',
+    'data: {"type":"response.function_call_arguments.done","item_id":"item_1","arguments":"{\\"path\\":\\"/data/a.txt\\"}"}\n\n',
+    'data: {"type":"response.completed","response":{"status":"completed","usage":{"input_tokens":7,"output_tokens":9,"total_tokens":16}}}\n\n',
+    'data: [DONE]\n\n'
+  ];
+  let capturedHeaders = null;
+  const mockFetch = async (_url, init) => {
+    capturedHeaders = init.headers;
+    return makeSseResponse(sseChunks);
+  };
+
+  const events = [];
+  for await (const ev of OpenAI.chatStream({
+    key: 'oai-key',
+    model: 'gpt-4.1',
+    messages: [{ role: 'user', content: 'read' }],
+    fetchFn: mockFetch
+  })) {
+    events.push(ev);
+  }
+  assert.equal(capturedHeaders.Authorization, 'Bearer oai-key');
+  assert.equal(events.filter((e) => e.type === 'text').map((e) => e.text).join(''), 'Codex ok');
+  const tc = events.find((e) => e.type === 'tool_call');
+  assert.equal(tc.id, 'call_1');
+  assert.equal(tc.name, 'fs_virtual_read');
+  assert.deepEqual(tc.arguments, { path: '/data/a.txt' });
+  const usage = events.find((e) => e.type === 'usage');
+  assert.equal(usage.totalTokens, 16);
+});
+
+test('fetchWithBackoff retries 429 and returns success', async () => {
+  let calls = 0;
+  const mockFetch = async () => {
+    calls++;
+    if (calls === 1) return makeSseResponse(['rate limited'], 429, { 'retry-after': '0' });
+    return makeSseResponse(['ok'], 200);
+  };
+  const res = await Base.fetchWithBackoff(mockFetch, 'https://example.com', {}, { maxRetries: 2, baseDelayMs: 1 });
+  assert.equal(res.status, 200);
+  assert.equal(calls, 2);
+});
+
+test('conversation-log dual writes, verifies hash chain, enforces admin-only central read, batches deletion alerts, and creates encrypted monthly archives', async () => {
+  const rawStorage = makeMemoryStorage();
+  const vf = makeMockVF();
+  const hubLines = [];
+  const storeMem = makeMemoryStorage();
+  const secureStore = {
+    isUnlocked: () => true,
+    getItem: (k) => storeMem.getItem(k),
+    setItem: (k, v) => storeMem.setItem(k, v)
+  };
+  const org = RCIAM.createOrg('Audit Corp', 'alice', { rawStorage });
+  RCIAM.addMember(org.id, 'alice', 'bob', 'member', { rawStorage });
+
+  ConvLog.configure({
+    virtualFiles: vf,
+    crypto: RCCrypto,
+    iam: RCIAM,
+    rawStorage,
+    secureStore,
+    hubLog: { append: (l) => hubLines.push(l) }
+  });
+
+  // Record a turn in a past month (2025-11) with a secret-like string to verify redaction
+  const conv = {
+    id: 'conv_1',
+    title: 'Test',
+    provider: 'gemini',
+    model: 'gemini-2.5-flash',
+    messages: [{ role: 'user', content: 'hi' }]
+  };
+  await ConvLog.recordTurn({
+    ts: '2025-11-15T10:00:00.000Z',
+    conversation: conv,
+    orgId: org.id,
+    user: 'alice',
+    groups: [],
+    provider: 'gemini',
+    model: 'gemini-2.5-flash',
+    eventType: 'message',
+    role: 'user',
+    content: 'hello sk-ant-api03-SECRETSECRETSECRET123456'
+  });
+
+  // Non-admin cannot read central log
+  await assert.rejects(() => ConvLog.readCentralLog(org.id, '2025-11', 'bob'), /administrators/);
+
+  // Admin can read central log; secret redacted; chain valid
+  const read = await ConvLog.readCentralLog(org.id, '2025-11', 'alice');
+  assert.equal(read.entries.length, 1);
+  assert.equal(read.chain.valid, true);
+  assert.equal(read.entries[0].content.includes('SECRETSECRETSECRET'), false);
+
+  // Tampering breaks hash chain verification
+  const tampered = [Object.assign({}, read.entries[0], { content: 'tampered' })];
+  assert.equal(ConvLog.verifyChain(tampered).valid, false);
+
+  // Deletion alert is deduped/batched per user per hour
+  await ConvLog.deleteProfileTranscript('conv_1', { orgId: org.id, user: 'bob', provider: 'gemini' });
+  await ConvLog.deleteProfileTranscript('conv_2', { orgId: org.id, user: 'bob', provider: 'gemini' });
+  const notices = await ConvLog.listAdminNotifications(org.id, 'alice');
+  const delNotices = notices.filter((n) => n.type === 'transcript_deleted');
+  assert.equal(delNotices.length, 1);
+  assert.equal(delNotices[0].count, 2);
+
+  // Monthly archive defers when passphrase unset & plain opt-out is false
+  const defRes = await ConvLog.checkAndRunMonthlyArchive(org.id, { currentMonth: '2026-01' });
+  assert.deepEqual(defRes.deferred, ['2025-11']);
+
+  // Set passphrase and run archive catch-up
+  await ConvLog.setArchivePassphrase(org.id, 'alice', 'super-secret-pass-123');
+  const archRes = await ConvLog.checkAndRunMonthlyArchive(org.id, { currentMonth: '2026-01' });
+  assert.equal(archRes.archived.length, 1);
+  assert.equal(archRes.archived[0].encrypted, true);
+  assert.equal(archRes.archived[0].pendingExport, true);
+
+  // Decrypt archive and verify zip magic (PK\x03\x04)
+  const storedArch = await ConvLog.readArchive(org.id, '2025-11', 'alice');
+  const zipBytes = await ConvLog.decryptArchiveBytes(storedArch.bytes, 'super-secret-pass-123');
+  assert.equal(zipBytes[0], 0x50); // P
+  assert.equal(zipBytes[1], 0x4b); // K
+
+  // Hub event lines contain no message content
+  assert.ok(hubLines.length >= 2);
+  assert.equal(hubLines.some((l) => l.includes('SECRETSECRETSECRET')), false);
+
+  ConvLog.resetConfig();
+});
+
+test('chat-session loops through tool call and returns final assistant response', async () => {
+  const rawStorage = makeMemoryStorage();
+  const org = RCIAM.createOrg('Loop Org', 'alice', { rawStorage });
+  const storeMem = makeMemoryStorage();
+  const secureStore = {
+    isUnlocked: () => true,
+    getItem: (k) => storeMem.getItem(k),
+    setItem: (k, v) => storeMem.setItem(k, v)
+  };
+  const session = {
+    isAuthenticated: () => true,
+    getCurrentUser: () => ({ username: 'alice' })
+  };
+  Policy.configure({ iam: RCIAM, session, secureStore, rawStorage });
+  KeyVault.configure({ secureStore, policy: Policy, registry: Registry });
+  KeyVault.setKey('gemini', 'mock-key-123');
+
+  const vf = makeMockVF();
+  await vf.putFile('/data/note.txt', 'hello world');
+  ToolHost.configure({ policy: Policy, providerBase: Base, crypto: RCCrypto, conversationLog: null });
+  ToolHost.clearTools();
+  ToolHost.registerBuiltInTools({ virtualFiles: vf });
+
+  let turn = 0;
+  const mockFetch = async () => {
+    turn++;
+    if (turn === 1) {
+      return makeSseResponse([
+        'data: {"candidates":[{"content":{"parts":[{"functionCall":{"name":"fs_virtual_read","args":{"path":"/data/note.txt"}}}]},"finishReason":"STOP"}]}\n\n'
+      ]);
+    }
+    return makeSseResponse([
+      'data: {"candidates":[{"content":{"parts":[{"text":"File says hello world"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":5,"candidatesTokenCount":4,"totalTokenCount":9}}\n\n'
+    ]);
+  };
+
+  ChatSession.configure({ secureStore, registry: Registry, keyVault: KeyVault, policy: Policy, toolHost: ToolHost, conversationLog: null });
+  const conv = ChatSession.createConversation({ provider: 'gemini', model: 'gemini-2.5-flash' });
+  const res = await ChatSession.sendMessage(conv.id, 'Read note.txt', { fetchFn: mockFetch });
+  assert.equal(res.text, 'File says hello world');
+  assert.equal(res.toolDepth, 1);
+  assert.equal(res.usage.totalTokens, 9);
+
+  ChatSession.resetConfig();
+  ToolHost.resetConfig();
+  KeyVault.resetConfig();
+  Policy.resetConfig();
+});

@@ -485,7 +485,44 @@
     return null;
   }
 
-  function evaluateAccess(normPath, actor, records) {
+  const AI_AUDIT_ROOT = '/data/system/ai-audit';
+  const SYSTEM_DIR_ROOT = '/data/system';
+
+  function parseAiAuditPath(normPath) {
+    if (normPath === AI_AUDIT_ROOT) return { isAudit: true, orgId: null };
+    if (normPath.startsWith(AI_AUDIT_ROOT + '/')) {
+      const rest = normPath.slice(AI_AUDIT_ROOT.length + 1);
+      const orgId = rest.split('/')[0] || null;
+      return { isAudit: true, orgId: orgId };
+    }
+    return { isAudit: false, orgId: null };
+  }
+
+  function isAuditAdminForOrg(actor, orgId) {
+    if (!actor || !actor.isOrgAdmin || !actor.orgId) return false;
+    if (!orgId) return true;
+    return actor.orgId === orgId;
+  }
+
+  function evaluateAccess(normPath, actor, records, opts) {
+    const o = opts && typeof opts === 'object' ? opts : {};
+    const auditInfo = parseAiAuditPath(normPath);
+    if (auditInfo.isAudit) {
+      if (o.internalAuditSystem === true || o.internalAuditAppend === true) {
+        return { allowed: true, reason: '', ownerUsername: null, isOrgAdmin: Boolean(actor && actor.isOrgAdmin), isAudit: true, orgId: auditInfo.orgId };
+      }
+      if (isAuditAdminForOrg(actor, auditInfo.orgId)) {
+        return { allowed: true, reason: '', ownerUsername: null, isOrgAdmin: true, isAudit: true, orgId: auditInfo.orgId };
+      }
+      return {
+        allowed: false,
+        reason: 'Access denied: central AI audit logs are restricted to organization administrators.',
+        ownerUsername: null,
+        isOrgAdmin: Boolean(actor && actor.isOrgAdmin),
+        isAudit: true,
+        orgId: auditInfo.orgId
+      };
+    }
     if (SYSTEM_SHARED_PATHS.has(normPath)) {
       return { allowed: true, reason: '', ownerUsername: null, isOrgAdmin: actor.isOrgAdmin };
     }
@@ -525,14 +562,25 @@
     return evaluateAccess(norm, actor, null);
   }
 
-  function assertCanReadPath(normPath, actor, records) {
-    const res = evaluateAccess(normPath, actor, records);
+  function assertCanReadPath(normPath, actor, records, opts) {
+    const res = evaluateAccess(normPath, actor, records, opts);
     if (!res.allowed) {
       throw makeErr('ACCESS_DENIED', res.reason);
     }
   }
 
-  function assertCanWritePath(normPath, actor, records) {
+  function assertCanWritePath(normPath, actor, records, opts) {
+    const o = opts && typeof opts === 'object' ? opts : {};
+    const auditInfo = parseAiAuditPath(normPath);
+    if (auditInfo.isAudit) {
+      if (o.internalAuditSystem === true || o.internalAuditAppend === true) {
+        return;
+      }
+      if (o.internalAuditAdminClear === true && isAuditAdminForOrg(actor, auditInfo.orgId)) {
+        return;
+      }
+      throw makeErr('ACCESS_DENIED', 'Central AI audit logs cannot be modified directly.');
+    }
     if (SYSTEM_SHARED_PATHS.has(normPath)) {
       throw makeErr('DEFAULT_LOCKED', '"' + normPath + '" is a default always-locked item and cannot be modified.');
     }
@@ -903,9 +951,18 @@
   async function listDirectory(dirPath, opts) {
     const ctx = await ensureDefaults(opts);
     const norm = normalizePath(dirPath || DATA_ROOT);
-    assertCanReadPath(norm, ctx.actor, ctx.all);
+    assertCanReadPath(norm, ctx.actor, ctx.all, opts);
+    const isInternal = Boolean(opts && (opts.internalAuditSystem === true || opts.internalAuditAppend === true));
     return ctx.all
-      .filter(function (e) { return e && e.parent === norm; })
+      .filter(function (e) {
+        if (!e || e.parent !== norm) return false;
+        if (!isInternal) {
+          if (e.path === SYSTEM_DIR_ROOT && !ctx.actor.isOrgAdmin) return false;
+          const ai = parseAiAuditPath(e.path);
+          if (ai.isAudit && !isAuditAdminForOrg(ctx.actor, ai.orgId)) return false;
+        }
+        return true;
+      })
       .map(cloneMeta)
       .sort(function (a, b) {
         if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
@@ -926,7 +983,7 @@
   async function readFile(path, opts) {
     const ctx = await ensureDefaults(opts);
     const norm = normalizePath(path);
-    assertCanReadPath(norm, ctx.actor, ctx.all);
+    assertCanReadPath(norm, ctx.actor, ctx.all, opts);
     const rec = await ctx.storage.get(norm);
     if (!rec) throw makeErr('NOT_FOUND', 'File not found: ' + norm);
     if (rec.type !== 'file') throw makeErr('INVALID_PARAMS', 'Path is a folder, not a file: ' + norm);
@@ -1061,16 +1118,39 @@
       }
       assertNotLockedForWrite(existing, 'overwritten');
     }
-    assertCanWritePath(norm, ctx.actor, ctx.all);
+    assertCanWritePath(norm, ctx.actor, ctx.all, opts);
     await ensureAncestorDirs(norm, ctx.storage, ctx.actor);
 
     const name = baseNameOf(norm);
     const resolvedMime = guessMimeType(name, mimeType);
     const bytes = toUint8Array(data);
     const now = Date.now();
+    const isAuditSystem = Boolean(parseAiAuditPath(norm).isAudit && opts && (opts.internalAuditSystem === true || opts.internalAuditAppend === true));
 
     let record;
-    if (ctx.actor.username_lc) {
+    if (isAuditSystem) {
+      const textVal = (typeof data === 'string') ? data : (isTextLike(name, resolvedMime) && bytes.byteLength <= 4 * 1024 * 1024 ? utf8Decode(bytes) : null);
+      record = {
+        path: norm,
+        parent: parentOf(norm),
+        name: name,
+        type: 'file',
+        mimeType: resolvedMime,
+        size: bytes.byteLength,
+        bytes: bytes,
+        text: textVal,
+        encrypted: false,
+        defaultLocked: false,
+        adminLock: null,
+        isProfileRoot: false,
+        ownerUsername: null,
+        ownerUserId: null,
+        orgId: parseAiAuditPath(norm).orgId,
+        createdAt: existing ? (existing.createdAt || now) : now,
+        updatedAt: now,
+        createdBy: ctx.actor.username || 'system'
+      };
+    } else if (ctx.actor.username_lc) {
       const cryptoHandle = getCryptoHandle(opts);
       if (!cryptoHandle || typeof cryptoHandle.encryptChunked !== 'function') {
         throw makeErr('CRYPTO_UNAVAILABLE', 'Session encryption key is unavailable. Please sign in to save encrypted files.');
@@ -1136,7 +1216,7 @@
       throw makeErr('NOT_FOUND', 'Entry not found: ' + norm);
     }
     assertNotLockedForWrite(existing, 'deleted');
-    assertCanWritePath(norm, ctx.actor, ctx.all);
+    assertCanWritePath(norm, ctx.actor, ctx.all, opts);
 
     const toDelete = [existing.path];
     if (existing.type === 'dir') {

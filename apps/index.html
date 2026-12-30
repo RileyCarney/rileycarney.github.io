@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' blob: data: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://api.ipify.org https://api64.ipify.org; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none';"
+    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' blob: data: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://api.ipify.org https://api64.ipify.org https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none';"
   />
   <meta name="referrer" content="no-referrer" />
 
@@ -1208,6 +1208,21 @@
   <script src="system/ai/api-keys.js?v=1" defer></script>
   <script src="system/ai/api-keys-ui.js?v=1" defer></script>
   <script src="system/ai/hub-ai.js?v=1" defer></script>
+  <script src="system/ai/connectors/provider-base.js?v=1" defer></script>
+  <script src="system/ai/connectors/providers/gemini.js?v=1" defer></script>
+  <script src="system/ai/connectors/providers/anthropic.js?v=1" defer></script>
+  <script src="system/ai/connectors/providers/openai.js?v=1" defer></script>
+  <script src="system/ai/connectors/connector-registry.js?v=1" defer></script>
+  <script src="system/ai/connectors/policy.js?v=1" defer></script>
+  <script src="system/ai/connectors/key-vault.js?v=1" defer></script>
+  <script src="system/ai/connectors/conversation-log.js?v=1" defer></script>
+  <script src="system/ai/connectors/tools/fs-virtual.js?v=1" defer></script>
+  <script src="system/ai/connectors/tools/fs-drive.js?v=1" defer></script>
+  <script src="system/ai/connectors/tools/fs-picker.js?v=1" defer></script>
+  <script src="system/ai/connectors/tools/shell.js?v=1" defer></script>
+  <script src="system/ai/connectors/tools/hub.js?v=1" defer></script>
+  <script src="system/ai/connectors/tool-host.js?v=1" defer></script>
+  <script src="system/ai/connectors/chat-session.js?v=1" defer></script>
   <script src="system/mascot/ri-nuggets.js?v=1" defer></script>
   <script src="system/mascot/ri-nugget-chat.js?v=1" defer></script>
   <script src="system/mascot/ri-dogs.js?v=8" defer></script>
