@@ -2960,6 +2960,12 @@
     return typeof slug === 'string' && hiddenAppsSet.has(slug);
   }
 
+  const MOBILE_HIDDEN_APP_SLUGS = new Set(['npc-studio', 'programming']);
+
+  function isAppHiddenOnMobile(slug) {
+    return typeof slug === 'string' && MOBILE_HIDDEN_APP_SLUGS.has(slug);
+  }
+
   function getUnhiddenApps() {
     return state.apps.filter(function (a) {
       return a && !isAppHidden(a.slug);
@@ -4508,7 +4514,9 @@
 
   function renderMobileAppScreen() {
     if (!dom.mobileAppsGrid) return;
-    const apps = getUnhiddenApps().sort(function (a, b) {
+    const apps = getUnhiddenApps().filter(function (a) {
+      return a && !isAppHiddenOnMobile(a.slug);
+    }).sort(function (a, b) {
       return a.title.localeCompare(b.title);
     });
     if (state.apps.length === 0) {
@@ -11462,7 +11470,9 @@
 
     const populateSimGrid = function () {
       if (!simGrid) return;
-      const apps = getUnhiddenApps().sort(function (a, b) {
+      const apps = getUnhiddenApps().filter(function (a) {
+        return a && !isAppHiddenOnMobile(a.slug);
+      }).sort(function (a, b) {
         return a.title.localeCompare(b.title);
       });
       if (state.apps.length === 0) {
@@ -15225,7 +15235,14 @@
   function buildMarketplaceView() {
     if (!window.MarketplaceUI) return null;
     return window.MarketplaceUI.buildView({
-      getApps: function () { return state.apps.slice(); },
+      getApps: function () {
+        if (isMobileViewport()) {
+          return state.apps.filter(function (a) {
+            return a && !isAppHiddenOnMobile(a.slug);
+          });
+        }
+        return state.apps.slice();
+      },
       getBuiltinSlugs: getBuiltinSlugs,
       isDefaultUnhiddenApp: isDefaultUnhiddenApp,
       isProtectedSystemApp: isProtectedSystemApp,
@@ -19300,7 +19317,15 @@
       });
     }
 
+    let lastIsMobileViewport = isMobileViewport();
     window.addEventListener('resize', function () {
+      const nowMobile = isMobileViewport();
+      if (nowMobile !== lastIsMobileViewport) {
+        lastIsMobileViewport = nowMobile;
+        if (activeMarketplaceCtrl && typeof activeMarketplaceCtrl.refresh === 'function') {
+          activeMarketplaceCtrl.refresh();
+        }
+      }
       updateAllPreviewScales();
       renderClientBrowserInfo();
       updateTaskbarCompaction();
