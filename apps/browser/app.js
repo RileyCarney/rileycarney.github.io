@@ -94,9 +94,22 @@
   function loadBookmarks() {
     const saved = readJson(STORAGE_BOOKMARKS, null);
     if (Array.isArray(saved) && saved.length > 0) {
-      return saved.filter(function (b) {
-        return b && typeof b.url === 'string' && b.url.trim();
-      });
+      let migrated = false;
+      const cleaned = saved
+        .filter(function (b) {
+          return b && typeof b.url === 'string' && b.url.trim();
+        })
+        .map(function (b) {
+          if (b.url.trim() === 'https://info.cern.ch/hypertext/WWW/TheProject.html') {
+            migrated = true;
+            return Object.assign({}, b, { url: 'http://info.cern.ch/hypertext/WWW/TheProject.html' });
+          }
+          return b;
+        });
+      if (migrated) {
+        writeJson(STORAGE_BOOKMARKS, cleaned);
+      }
+      return cleaned;
     }
     return Core.DEFAULT_BOOKMARKS.slice();
   }

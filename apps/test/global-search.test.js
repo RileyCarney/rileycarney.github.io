@@ -335,3 +335,28 @@ test('global-search source binds both pointer and touch capture listeners for mo
   const css = fs.readFileSync(path.join(__dirname, '../apps.css'), 'utf8');
   assert.match(css, /overscroll-behavior-y:\s*none;/);
 });
+
+test('global-search mobile view anchors FIND bar at bottom, hides content until searching, and hides kbd badge', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const js = fs.readFileSync(path.join(__dirname, '../system/global-search.js'), 'utf8');
+  assert.match(js, /ui\.overlay\.classList\.toggle\('is-searching', isSearching\)/);
+  assert.match(js, /ui\.dialog\.classList\.toggle\('is-searching', isSearching\)/);
+
+  const gcss = fs.readFileSync(path.join(__dirname, '../system/global-search.css'), 'utf8');
+  const mobileIdx = gcss.indexOf('@media (max-width: 640px)');
+  assert.ok(mobileIdx >= 0, 'mobile media query should exist');
+  const mobileCss = gcss.slice(mobileIdx);
+  assert.match(mobileCss, /\.rc-gsearch-kbd-badge\s*\{[^}]*display:\s*none;/);
+  assert.match(mobileCss, /\.rc-gsearch-status\s*\{[^}]*display:\s*none;/);
+  assert.match(mobileCss, /\.rc-gsearch-tabs\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
+  assert.match(mobileCss, /\.rc-gsearch-tab\s*\{[^}]*flex-direction:\s*column;/);
+  assert.match(mobileCss, /\.rc-gsearch-input-bar\s*\{[^}]*order:\s*4;/);
+  assert.match(mobileCss, /\.rc-gsearch-input-bar\s*\{[^}]*margin-top:\s*auto;/);
+  assert.doesNotMatch(mobileCss, /\.rc-gsearch-dialog:not\(\.is-searching\)\s*\.rc-gsearch-titlebar/);
+  assert.match(mobileCss, /\.rc-gsearch-dialog:not\(\.is-searching\)\s*\.rc-gsearch-tabs/);
+  assert.match(mobileCss, /\.rc-gsearch-dialog:not\(\.is-searching\)\s*\.rc-gsearch-body\s*\{[^}]*display:\s*none;/);
+  assert.match(mobileCss, /\.rc-gsearch-clear-label\s*\{[^}]*display:\s*none;/);
+  assert.match(mobileCss, /\.rc-gsearch-clear-icon\s*\{[^}]*display:\s*inline;/);
+  assert.match(gcss, /\.rc-gsearch-input::-webkit-search-cancel-button/);
+});
