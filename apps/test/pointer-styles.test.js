@@ -135,13 +135,10 @@ test('apps/index.html, apps/system/auth/protected-apps.js, apps/system/app-manag
   assert.ok(indexHtml.includes('system/pointer-styles.js'), 'Expected pointer-styles.js in apps/index.html');
   assert.equal(indexHtml.includes('system/design-style-catalog.js'), false, 'apps/index.html should not load design-style-catalog.js');
 
-  // Selector inside data-settings-section="appearance"
-  const appearanceMatch = indexHtml.match(/<section[^>]*data-settings-section="appearance"[^>]*>([\s\S]*?)<\/section>/);
-  assert.ok(appearanceMatch, 'Expected appearance settings section in apps/index.html');
-  assert.match(appearanceMatch[1], /id="settings-pointer-style-select"/);
-  assert.match(appearanceMatch[1], /id="settings-pointer-preview-default"/);
-  assert.match(appearanceMatch[1], /id="settings-pointer-preview-hand"/);
-  assert.match(appearanceMatch[1], /id="settings-pointer-meta"/);
+  // Appearance popup window removed; Style button routes directly to Manager -> Styles tab
+  assert.equal(/data-settings-section="appearance"/.test(indexHtml), false, 'appearance popup section should be removed from apps/index.html');
+  assert.equal(indexHtml.includes('id="settings-open-styles-btn"'), false, 'settings-open-styles-btn should be removed from apps/index.html');
+  assert.match(appsJs, /if \(sectionKey === 'appearance'\) \{\s*openAppManagerWindow\(null, 'styles'\);/);
 
   // Storage key registered as protected
   assert.match(protectedApps, /'carnsi_apps_pointer_style_v1'/);

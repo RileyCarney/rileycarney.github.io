@@ -2960,7 +2960,7 @@
     return typeof slug === 'string' && hiddenAppsSet.has(slug);
   }
 
-  const MOBILE_HIDDEN_APP_SLUGS = new Set(['npc-studio', 'programming']);
+  const MOBILE_HIDDEN_APP_SLUGS = new Set(['npc-studio', 'programming', 'ai-cost-calculator', 'rc-typing']);
 
   function isAppHiddenOnMobile(slug) {
     return typeof slug === 'string' && MOBILE_HIDDEN_APP_SLUGS.has(slug);
@@ -15025,9 +15025,7 @@
           applyPointerStyle(prefKey, true);
         },
         openPointerCustomization: function () {
-          window.dispatchEvent(new CustomEvent('carnsi:open-settings', {
-            detail: { section: 'appearance', focusPointer: true }
-          }));
+          openAppManagerWindow(null, 'styles');
         },
         resetDefault: function () {
           resetPalette();
@@ -20967,7 +20965,6 @@
       account: 'Account Settings',
       org: 'Organization Settings',
       npc: 'NPC Settings',
-      appearance: 'Appearance',
       version: 'Website Version & Cache'
     };
 
@@ -21063,6 +21060,11 @@
     }
 
     function openSettingsModal(sectionKey, opts) {
+      if (sectionKey === 'appearance') {
+        closeSettingsModal();
+        openAppManagerWindow(null, 'styles');
+        return;
+      }
       if (!settingsPanel) return;
       const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
       const inOrg = isUserInOrganization(user);
@@ -21205,13 +21207,6 @@
         } finally {
           if (submitBtn) submitBtn.disabled = false;
         }
-      });
-    }
-    const settingsOpenStylesBtn = document.getElementById('settings-open-styles-btn');
-    if (settingsOpenStylesBtn) {
-      settingsOpenStylesBtn.addEventListener('click', function () {
-        closeSettingsModal();
-        openAppManagerWindow(null, 'styles');
       });
     }
     const settingsPointerSelect = document.getElementById('settings-pointer-style-select');
@@ -21637,7 +21632,12 @@
       const btn = settingsGridButtons[i];
       btn.addEventListener('click', function () {
         closeAllMenus();
-        openSettingsModal(btn.getAttribute('data-open-settings'));
+        const sectionKey = btn.getAttribute('data-open-settings');
+        if (sectionKey === 'appearance') {
+          openAppManagerWindow(null, 'styles');
+        } else {
+          openSettingsModal(sectionKey);
+        }
       });
     }
     wireAuthButton('mobile-auth-settings', function () {
