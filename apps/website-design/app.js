@@ -2403,9 +2403,8 @@ function buildGoogleFontsSnippet(theme) {
     if (combined.includes(name)) families.push(`family=${query}`);
   });
   if (!families.length) return '<!-- Uses system fonts only; no external font import required. -->';
-  return `<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?${families.join('&')}&display=swap" rel="stylesheet" />`;
+  const names = Object.keys(GOOGLE_FONT_FAMILIES).filter(name => combined.includes(name));
+  return `<!-- Self-hosted fonts (${names.join(', ')}): served locally from assets/fonts/google-fonts.css -->\n<link rel="stylesheet" href="../../assets/fonts/google-fonts.css" />`;
 }
 
 function getPresetPhilosophyText(p) {
