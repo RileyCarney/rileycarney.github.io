@@ -48,7 +48,7 @@ function makeEncryptedMockStore(keyBytes) {
 
 test('key-vault encrypts at rest with zero plaintext in raw storage and supports set/rotate/delete', () => {
   const rawStorage = makeMemoryStorage();
-  const org = RCIAM.createOrg('Vault Org', 'alice', { rawStorage });
+  RCIAM.createOrg('Vault Org', 'alice', { rawStorage });
   const keyBytes = RCCrypto.randomBytes(32);
   const secureStore = makeEncryptedMockStore(keyBytes);
   const session = { isAuthenticated: () => true, getCurrentUser: () => ({ username: 'alice' }) };
@@ -84,59 +84,6 @@ test('key-vault encrypts at rest with zero plaintext in raw storage and supports
   Policy.resetConfig();
 });
 
-test('connectors work with real RCSecureStore.localStorage shape and all connector keys are managed', async () => {
-  const keys = [
-    'carnsi_ai_connector_keys_v1',
-    'carnsi_ai_conversations_v1',
-    'carnsi_ai_user_narrowing_v1',
-    'carnsi_ai_audit_archive_pass_v1'
-  ];
-  for (const k of keys) {
-    assert.equal(RCProtectedApps.isManagedStorageKey(k), true, `Expected ${k} to be managed`);
-  }
-  assert.equal(RCProtectedApps.isProtectedApp('ai-connect'), true);
-
-  const rawStorage = makeMemoryStorage();
-  const org = RCIAM.createOrg('RealStore Org', 'alice', { rawStorage });
-  const backing = makeMemoryStorage();
-  // Matches real RCSecureStore API: no top-level getItem/setItem, only localStorage.{getItem,setItem}
-  const realShapedStore = {
-    isUnlocked: () => true,
-    localStorage: {
-      getItem: (k) => backing.getItem(k),
-      setItem: (k, v) => backing.setItem(k, v)
-    }
-  };
-  const session = { isAuthenticated: () => true, getCurrentUser: () => ({ username: 'alice' }) };
-
-  Policy.configure({ iam: RCIAM, session, secureStore: realShapedStore, rawStorage });
-  KeyVault.configure({ secureStore: realShapedStore, policy: Policy });
-  ChatSession.configure({ secureStore: realShapedStore, policy: Policy, keyVault: KeyVault, conversationLog: null });
-  ConvLog.configure({ secureStore: realShapedStore, crypto: RCCrypto, iam: RCIAM, rawStorage, virtualFiles: null });
-
-  // Policy narrowing
-  Policy.setUserNarrowing({ requireApproval: 'always' });
-  assert.equal(Policy.getUserNarrowing().requireApproval, 'always');
-
-  // KeyVault
-  KeyVault.setKey('gemini', 'AIzaSyREALSHAPEKEY1234567890');
-  assert.equal(KeyVault.getKey('gemini'), 'AIzaSyREALSHAPEKEY1234567890');
-
-  // ChatSession
-  const conv = ChatSession.createConversation({ provider: 'gemini', model: 'gemini-2.5-flash', title: 'Real store test' });
-  assert.equal(ChatSession.getConversation(conv.id).title, 'Real store test');
-  assert.equal(ChatSession.listConversations().length, 1);
-
-  // ConvLog archive passphrase storage
-  await ConvLog.setArchivePassphrase(org.id, 'alice', 'strong-passphrase-123');
-  assert.equal(backing.getItem('carnsi_ai_audit_archive_pass_v1'), 'strong-passphrase-123');
-
-  ConvLog.resetConfig();
-  ChatSession.resetConfig();
-  KeyVault.resetConfig();
-  Policy.resetConfig();
-});
-
 test('key-vault refuses operations when locked or when provider is forbidden by policy', () => {
   const rawStorage = makeMemoryStorage();
   const org = RCIAM.createOrg('Policy Vault Org', 'alice', { rawStorage });
@@ -166,7 +113,8 @@ test('connectors work with real RCSecureStore.localStorage shape and all connect
     'carnsi_ai_connector_keys_v1',
     'carnsi_ai_conversations_v1',
     'carnsi_ai_user_narrowing_v1',
-    'carnsi_ai_audit_archive_pass_v1'
+    'carnsi_ai_audit_archive_pass_v1',
+    'carnsi_ai_openrouter_settings_v1'
   ];
   for (const k of keys) {
     assert.equal(RCProtectedApps.isManagedStorageKey(k), true, `Expected ${k} to be managed`);

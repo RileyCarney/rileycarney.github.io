@@ -58,7 +58,8 @@
     const candidates = [
       (root && root.CarnSiAiProviderGemini) || (typeof require === 'function' ? safeReq('./providers/gemini.js') : null),
       (root && root.CarnSiAiProviderAnthropic) || (typeof require === 'function' ? safeReq('./providers/anthropic.js') : null),
-      (root && root.CarnSiAiProviderOpenAI) || (typeof require === 'function' ? safeReq('./providers/openai.js') : null)
+      (root && root.CarnSiAiProviderOpenAI) || (typeof require === 'function' ? safeReq('./providers/openai.js') : null),
+      (root && root.CarnSiAiProviderOpenRouter) || (typeof require === 'function' ? safeReq('./providers/openrouter.js') : null)
     ];
     for (let i = 0; i < candidates.length; i++) {
       if (candidates[i] && candidates[i].id) {

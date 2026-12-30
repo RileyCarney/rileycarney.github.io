@@ -70,6 +70,7 @@
           return String(s)
             .replace(/AIza[0-9A-Za-z\-_]{20,}/g, '[REDACTED_GEMINI_KEY]')
             .replace(/sk-ant-[0-9A-Za-z\-_]{16,}/g, '[REDACTED_ANTHROPIC_KEY]')
+            .replace(/sk-or-v1-[0-9A-Za-z\-_]{16,}/g, '[REDACTED_OPENROUTER_KEY]')
             .replace(/sk-[0-9A-Za-z\-_]{20,}/g, '[REDACTED_OPENAI_KEY]');
         };
     if (typeof val === 'string') return redact(val);

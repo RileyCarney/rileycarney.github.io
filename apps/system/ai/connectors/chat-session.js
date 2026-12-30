@@ -326,6 +326,7 @@
           tools: tools,
           signal: ctrl.signal,
           fetchFn: o.fetchFn,
+          openRouterSettings: o.openRouterSettings || (typeof adapter.getSettings === 'function' ? adapter.getSettings() : undefined),
           maxRetries: o.maxRetries,
           baseDelayMs: o.baseDelayMs
         })) {

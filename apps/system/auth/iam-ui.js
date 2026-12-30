@@ -1474,7 +1474,7 @@
     }
 
     const cur = typeof iam.getAiPolicy === 'function' ? iam.getAiPolicy(org.id) : {
-      allowedProviders: ['gemini', 'anthropic', 'openai'],
+      allowedProviders: ['gemini', 'anthropic', 'openai', 'openrouter'],
       allowUserOwnedKeys: true,
       allowedTools: [],
       requireApproval: 'writes',
@@ -1482,7 +1482,7 @@
       archivePlainOptOut: false
     };
 
-    body.appendChild(el('p', 'settings-iam-muted', 'Configure allowed third-party agent connectors (Antigravity/Gemini, Claude Code/Anthropic, Codex/OpenAI), browser tools, approval mode, and monthly audit archive encryption.'));
+    body.appendChild(el('p', 'settings-iam-muted', 'Configure allowed third-party agent connectors (Antigravity/Gemini, Claude Code/Anthropic, Codex/OpenAI, OpenRouter), browser tools, approval mode, and monthly audit archive encryption.'));
 
     // Providers
     const provWrap = el('div', 'settings-iam-group');
@@ -1493,7 +1493,7 @@
     provRow.style.gap = '10px';
     provRow.style.marginTop = '4px';
     const provCheckboxes = [];
-    (iam.AI_PROVIDERS || ['gemini', 'anthropic', 'openai']).forEach(function (pid) {
+    (iam.AI_PROVIDERS || ['gemini', 'anthropic', 'openai', 'openrouter']).forEach(function (pid) {
       const lbl = el('label', '');
       lbl.style.display = 'inline-flex';
       lbl.style.alignItems = 'center';
@@ -3394,14 +3394,14 @@
         aiWrap.appendChild(el('strong', '', 'AI Connectors override'));
 
         const orgAiPolicy = typeof iam.getAiPolicy === 'function' ? iam.getAiPolicy(org.id) : {
-          allowedProviders: ['gemini', 'anthropic', 'openai'],
+          allowedProviders: ['gemini', 'anthropic', 'openai', 'openrouter'],
           allowUserOwnedKeys: true,
           allowedTools: [],
           requireApproval: 'writes',
           allowedApps: []
         };
         const grpAiPolicy = iam.getGroupAiPolicy(org.id, g.id) || {};
-        const providerChoices = iam.AI_PROVIDERS || ['gemini', 'anthropic', 'openai'];
+        const providerChoices = iam.AI_PROVIDERS || ['gemini', 'anthropic', 'openai', 'openrouter'];
         const toolChoices = iam.AI_TOOLS || [];
         const approvalChoices = iam.AI_APPROVAL_MODES || ['always', 'writes', 'never'];
 
