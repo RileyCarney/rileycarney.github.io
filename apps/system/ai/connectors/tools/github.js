@@ -53,10 +53,27 @@
     if (/^https?:\/\//i.test(p) || p.startsWith('//')) {
       throw new Error('Absolute URLs are not allowed; provide a relative api.github.com path like "/repos/owner/repo".');
     }
+    if (p.indexOf('\\') !== -1) {
+      throw new Error('Backslashes are not allowed in GitHub API paths.');
+    }
     const withSlash = p.startsWith('/') ? p : ('/' + p);
-    const decoded = decodeURIComponent(withSlash.split('?')[0]);
-    if (decoded.indexOf('..') !== -1) {
+    let decoded;
+    try {
+      decoded = decodeURIComponent(withSlash.split('?')[0]);
+    } catch (_e) {
+      throw new Error('Malformed percent-encoding in GitHub API path.');
+    }
+    if (decoded.indexOf('..') !== -1 || decoded.indexOf('\\') !== -1) {
       throw new Error('Path traversal ("..") is not allowed in GitHub API paths.');
+    }
+    let parsed;
+    try {
+      parsed = new URL(ORIGIN + withSlash);
+    } catch (_e) {
+      throw new Error('Invalid GitHub API path.');
+    }
+    if (parsed.origin !== ORIGIN) {
+      throw new Error('GitHub API path must resolve strictly to ' + ORIGIN + '.');
     }
     return withSlash;
   }

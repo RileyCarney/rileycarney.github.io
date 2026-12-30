@@ -842,9 +842,11 @@ test('github REST API 2026-03-10 tool adapter covers core endpoints and guards a
   const byId = new Map(tools.map((t) => [t.id, t]));
   assert.equal(tools.length, 12);
 
-  // Path validation blocks absolute URLs and traversal
+  // Path validation blocks absolute URLs, traversal, backslashes, and malformed percent-encoding
   await assert.rejects(() => byId.get('github.request').execute({ path: 'https://evil.example.com/steal' }, {}), /Absolute URLs/);
   await assert.rejects(() => byId.get('github.request').execute({ path: '/repos/../secret' }, {}), /Path traversal/);
+  await assert.rejects(() => byId.get('github.request').execute({ path: '/repos\\evil' }, {}), /Backslashes/);
+  await assert.rejects(() => byId.get('github.request').execute({ path: '/repos/%E0%A4%A' }, {}), /percent-encoding/);
 
   // Core endpoints
   await byId.get('github.get_user').execute({}, {});

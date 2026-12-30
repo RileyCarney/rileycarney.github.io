@@ -806,7 +806,8 @@
       opts.body = els.runBody.value;
     }
 
-    els.runMeta.textContent = 'Sending ' + method + ' ' + url + '…';
+    var isCleartextHttp = /^http:\/\//i.test(url);
+    els.runMeta.textContent = 'Sending ' + method + ' ' + url + (isCleartextHttp ? ' (cleartext HTTP)' : '') + '…';
     els.runOutput.textContent = '';
     var t0 = performance.now();
 
