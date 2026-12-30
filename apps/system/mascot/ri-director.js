@@ -523,6 +523,11 @@
     return false;
   }
 
+  function isNuggetAppInstalled() {
+    var app = root.RCRiBridge && typeof root.RCRiBridge.findApp === 'function' ? root.RCRiBridge.findApp('nugget') : null;
+    return Boolean(app) && !app.hidden;
+  }
+
   function isNuggetOpen() {
     return Boolean(root.RCRiNuggetChat && typeof root.RCRiNuggetChat.isOpen === 'function' && root.RCRiNuggetChat.isOpen());
   }
@@ -3666,6 +3671,7 @@
         mode: currentMode,
         canShow: function () {
           if (document.hidden) return false;
+          if (!isNuggetAppInstalled()) return false;
           if (isOverlayOpen()) return false;
           if (isUserTyping()) return false;
           if (isInAnimation()) return false;

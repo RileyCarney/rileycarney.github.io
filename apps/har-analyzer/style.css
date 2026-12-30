@@ -1823,7 +1823,7 @@ code, pre, .mono {
     border-radius: 999px;
     opacity: 1;
   }
-  .workspace-section {
+  html, body, .workspace-section {
     touch-action: pan-y;
   }
   .tab-panel.slide-in-right {
