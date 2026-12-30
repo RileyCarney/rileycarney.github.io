@@ -114,7 +114,8 @@ test('connectors work with real RCSecureStore.localStorage shape and all connect
     'carnsi_ai_conversations_v1',
     'carnsi_ai_user_narrowing_v1',
     'carnsi_ai_audit_archive_pass_v1',
-    'carnsi_ai_openrouter_settings_v1'
+    'carnsi_ai_openrouter_settings_v1',
+    'carnsi_ai_copilot_settings_v1'
   ];
   for (const k of keys) {
     assert.equal(RCProtectedApps.isManagedStorageKey(k), true, `Expected ${k} to be managed`);

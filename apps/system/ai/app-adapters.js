@@ -2213,7 +2213,7 @@
                 type: 'object',
                 required: ['message'],
                 properties: {
-                  provider: { type: 'string', enum: ['gemini', 'anthropic', 'openai', 'openrouter'] },
+                  provider: { type: 'string', enum: ['gemini', 'anthropic', 'openai', 'openrouter', 'github-copilot'] },
                   model: { type: 'string' },
                   message: { type: 'string' }
                 }

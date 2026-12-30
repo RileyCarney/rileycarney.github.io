@@ -71,7 +71,9 @@
             .replace(/AIza[0-9A-Za-z\-_]{20,}/g, '[REDACTED_GEMINI_KEY]')
             .replace(/sk-ant-[0-9A-Za-z\-_]{16,}/g, '[REDACTED_ANTHROPIC_KEY]')
             .replace(/sk-or-v1-[0-9A-Za-z\-_]{16,}/g, '[REDACTED_OPENROUTER_KEY]')
-            .replace(/sk-[0-9A-Za-z\-_]{20,}/g, '[REDACTED_OPENAI_KEY]');
+            .replace(/sk-[0-9A-Za-z\-_]{20,}/g, '[REDACTED_OPENAI_KEY]')
+            .replace(/github_pat_[0-9A-Za-z_]{20,}/g, '[REDACTED_GITHUB_TOKEN]')
+            .replace(/\bgh[pousr]_[0-9A-Za-z]{20,}\b/g, '[REDACTED_GITHUB_TOKEN]');
         };
     if (typeof val === 'string') return redact(val);
     if (val === null || val === undefined || typeof val !== 'object') return val;

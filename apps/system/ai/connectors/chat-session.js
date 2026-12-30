@@ -326,7 +326,8 @@
           tools: tools,
           signal: ctrl.signal,
           fetchFn: o.fetchFn,
-          openRouterSettings: o.openRouterSettings || (typeof adapter.getSettings === 'function' ? adapter.getSettings() : undefined),
+          openRouterSettings: o.openRouterSettings || (providerId === 'openrouter' && typeof adapter.getSettings === 'function' ? adapter.getSettings() : undefined),
+          copilotSettings: o.copilotSettings || (providerId === 'github-copilot' && typeof adapter.getSettings === 'function' ? adapter.getSettings() : undefined),
           maxRetries: o.maxRetries,
           baseDelayMs: o.baseDelayMs
         })) {

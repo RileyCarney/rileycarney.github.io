@@ -167,7 +167,7 @@ test('legacy org migration defaults missing useAiConnectors and aiTools to false
   assert.equal(org.members.alice.permissions.aiTools, true);
   assert.equal(org.members.bob.permissions.useAiConnectors, false);
   assert.equal(org.members.bob.permissions.aiTools, false);
-  assert.deepEqual(org.aiConnectors.allowedProviders, ['gemini', 'anthropic', 'openai', 'openrouter']);
+  assert.deepEqual(org.aiConnectors.allowedProviders, ['gemini', 'anthropic', 'openai', 'openrouter', 'github-copilot']);
 });
 
 test('locked session and non-admin policy edits are rejected; revocation aborts running tool', async () => {

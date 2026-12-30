@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' blob: data: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://api.ipify.org https://api64.ipify.org https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://openrouter.ai; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none';"
+    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' blob: data: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://api.ipify.org https://api64.ipify.org https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://openrouter.ai https://models.github.ai https://api.githubcopilot.com; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none';"
   />
   <meta name="referrer" content="no-referrer" />
 
@@ -1213,6 +1213,7 @@
   <script src="system/ai/connectors/providers/anthropic.js?v=1" defer></script>
   <script src="system/ai/connectors/providers/openai.js?v=1" defer></script>
   <script src="system/ai/connectors/providers/openrouter.js?v=1" defer></script>
+  <script src="system/ai/connectors/providers/github-copilot.js?v=1" defer></script>
   <script src="system/ai/connectors/connector-registry.js?v=1" defer></script>
   <script src="system/ai/connectors/policy.js?v=1" defer></script>
   <script src="system/ai/connectors/key-vault.js?v=1" defer></script>
