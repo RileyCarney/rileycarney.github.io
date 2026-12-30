@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { BALL_RADIUS, FIXED_DT, MAX_SPEED } from '../assets/js/config.js';
+import { BALL_RADIUS, FIXED_DT, GAME_STATES, MAX_SPEED, PLUNGER_MIN_SPEED } from '../assets/js/config.js';
+import { PinballGame } from '../assets/js/game.js';
 import {
   createBall,
   createFlipperStates,
@@ -154,4 +155,73 @@ test('resolveArc outer side ignores balls far inside the arc radius', () => {
   const ball = createBall(136, 222, 0, 0); // dist ~= 56.6, well inside r=106
   stepPhysics([ball], table, null, FIXED_DT, []);
   assert.ok(Math.abs(ball.x - 136) < 1 && Math.abs(ball.y - 222) < 1, `Ball should not teleport: (${ball.x}, ${ball.y})`);
+});
+
+test('plunger can be pulled back and released anywhere without affecting balls off the spring head', () => {
+  const sounds = [];
+  const game = new PinballGame({ onSound: (name) => sounds.push(name) });
+  const gravityStep = gravityFromDeg(game.table.gravityDeg) * FIXED_DT;
+
+  // 1. Ball in main playfield (not in plunger lane)
+  game.startGame();
+  game.mode = GAME_STATES.PLAYING;
+  const playfieldBall = game.balls[0];
+  playfieldBall.x = 180;
+  playfieldBall.y = 400;
+  playfieldBall.vx = 0;
+  playfieldBall.vy = 100;
+  playfieldBall.inPlunger = false;
+
+  for (let i = 0; i < 10; i += 1) {
+    game.step(FIXED_DT, { left: false, right: false, plunger: true });
+  }
+  assert.equal(game.plungerCharging, true);
+  assert.ok(game.plungerCharge > 0, `Expected plungerCharge > 0, got ${game.plungerCharge}`);
+
+  const vyBeforePlayfieldRelease = playfieldBall.vy;
+  game.step(FIXED_DT, { left: false, right: false, plunger: false });
+  assert.equal(game.plungerCharging, false);
+  assert.equal(game.plungerCharge, 0);
+  assert.ok(
+    Math.abs((playfieldBall.vy - vyBeforePlayfieldRelease) - gravityStep) < 1e-6,
+    `Expected normal gravity only on playfield ball release, delta=${playfieldBall.vy - vyBeforePlayfieldRelease}, expected=${gravityStep}`
+  );
+  assert.equal(sounds.at(-1), 'plunger');
+
+  // 2. Ball mid-way up the plunger lane (not resting at bottom)
+  playfieldBall.x = game.table.plunger.ballX;
+  playfieldBall.y = 500;
+  playfieldBall.vx = 0;
+  playfieldBall.vy = -200;
+  playfieldBall.inPlunger = true;
+
+  for (let i = 0; i < 10; i += 1) {
+    game.step(FIXED_DT, { left: false, right: false, plunger: true });
+  }
+  assert.equal(game.plungerCharging, true);
+  assert.ok(game.plungerCharge > 0, `Expected plungerCharge > 0 mid-lane, got ${game.plungerCharge}`);
+
+  const vyBeforeMidLaneRelease = playfieldBall.vy;
+  game.step(FIXED_DT, { left: false, right: false, plunger: false });
+  assert.equal(game.plungerCharging, false);
+  assert.equal(game.plungerCharge, 0);
+  assert.ok(
+    Math.abs((playfieldBall.vy - vyBeforeMidLaneRelease) - gravityStep) < 1e-6,
+    `Expected normal gravity only on mid-lane ball release, delta=${playfieldBall.vy - vyBeforeMidLaneRelease}, expected=${gravityStep}`
+  );
+
+  // 3. Ball resting at the bottom of the plunger lane launches and transitions READY -> PLAYING
+  game.startGame();
+  assert.equal(game.mode, GAME_STATES.READY);
+  const restingBall = game.balls[0];
+  for (let i = 0; i < 10; i += 1) {
+    game.step(FIXED_DT, { left: false, right: false, plunger: true });
+  }
+  assert.equal(game.plungerCharging, true);
+  assert.ok(game.plungerCharge > 0);
+  game.step(FIXED_DT, { left: false, right: false, plunger: false });
+  assert.equal(game.plungerCharging, false);
+  assert.equal(game.plungerCharge, 0);
+  assert.equal(game.mode, GAME_STATES.PLAYING);
+  assert.ok(restingBall.vy <= -PLUNGER_MIN_SPEED + 20, `Expected launch upward velocity, got vy=${restingBall.vy}`);
 });

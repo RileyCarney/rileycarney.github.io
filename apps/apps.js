@@ -2482,6 +2482,12 @@
         if (s) recordStatClick(s);
       }, true);
       doc.addEventListener('keydown', function (e) {
+        if (window.RCGlobalSearch && typeof window.RCGlobalSearch.isSearchShortcut === 'function' && window.RCGlobalSearch.isSearchShortcut(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.RCGlobalSearch.toggle();
+          return;
+        }
         if (e && e.repeat) return;
         const s = getSlug();
         if (s) recordStatKeystroke(s);
@@ -21078,6 +21084,42 @@
           win.iframe.contentWindow.postMessage(message, trustedOrigin);
           return true;
         }
+      });
+    }
+
+    if (window.RCGlobalSearch && typeof window.RCGlobalSearch.registerShell === 'function') {
+      window.RCGlobalSearch.registerShell({
+        listApps: function () {
+          return (state.apps || []).map(function (a) {
+            return {
+              slug: a.slug,
+              title: a.customTitle || a.title || a.name || a.slug,
+              description: a.description || '',
+              tags: Array.isArray(a.tags) ? a.tags.slice() : [],
+              entry: a.entry || 'index.html',
+              fileCount: typeof a.fileCount === 'number' ? a.fileCount : null,
+              installed: !isAppHidden(a.slug),
+              isOpen: openAppWindows.has(a.slug)
+            };
+          });
+        },
+        openApp: function (slug) { openAppWindow(slug); },
+        focusApp: function (slug) {
+          const win = openAppWindows.get(slug);
+          if (win) {
+            if (win.isMinimized && typeof win.setMinimized === 'function') win.setMinimized(false);
+            focusWindow(slug);
+          } else {
+            openAppWindow(slug);
+          }
+        },
+        openCodeWindow: function (rawPath, content) { openCodeWindow(rawPath, content); },
+        openPreviewWindow: function (rawPath, contentOverride) { openPreviewWindow(rawPath, contentOverride); },
+        openFilesWindow: function (pushUpFrom, initialPath) { openFilesWindow(pushUpFrom || null, initialPath || null); },
+        openAppManagerWindow: function (pushUpFrom, initialTab) { openAppManagerWindow(pushUpFrom || null, initialTab || null); },
+        getRepoFiles: function (bypassCache) { return loadFilesRepoTree(Boolean(bypassCache)); },
+        readRepoFile: function (relPath, branch) { return fetchRepoFileText(relPath, branch || 'main', new Map()); },
+        isBinaryPath: function (name) { return FILES_BINARY_EXT_RE.test(String(name || '')); }
       });
     }
 

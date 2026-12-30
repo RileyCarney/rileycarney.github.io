@@ -1,0 +1,308 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const GS = require('../system/global-search.js');
+
+function makeLocalStorage(entries) {
+  const keys = Object.keys(entries || {});
+  const map = new Map(Object.entries(entries || {}));
+  return {
+    get length() { return map.size; },
+    key(i) { return keys[i] !== undefined ? keys[i] : null; },
+    getItem(k) { return map.has(k) ? map.get(k) : null; }
+  };
+}
+
+function makeMockIndexedDb(dbs) {
+  // dbs: { dbName: { storeName: [records...] } }
+  const dbMap = new Map(Object.entries(dbs || {}));
+  return {
+    async databases() {
+      return Array.from(dbMap.keys()).map((name) => ({ name, version: 1 }));
+    },
+    open(name) {
+      const req = {
+        result: null,
+        error: null,
+        transaction: null,
+        onsuccess: null,
+        onerror: null,
+        onupgradeneeded: null,
+        onblocked: null
+      };
+      queueMicrotask(() => {
+        if (!dbMap.has(name)) {
+          const emptyDb = {
+            objectStoreNames: { length: 0, contains: () => false },
+            close() {}
+          };
+          req.result = emptyDb;
+          let aborted = false;
+          req.transaction = { abort() { aborted = true; } };
+          if (req.onupgradeneeded) req.onupgradeneeded();
+          if (aborted) {
+            if (req.onerror) req.onerror();
+          } else if (req.onsuccess) {
+            req.onsuccess();
+          }
+          return;
+        }
+        const storesDef = dbMap.get(name);
+        const storeNames = Object.keys(storesDef);
+        const db = {
+          objectStoreNames: Object.assign(storeNames.slice(), {
+            length: storeNames.length,
+            contains: (s) => storeNames.includes(s)
+          }),
+          close() {},
+          transaction() {
+            const tx = {
+              onerror: null,
+              objectStore(storeName) {
+                const rows = storesDef[storeName] || [];
+                return {
+                  count() {
+                    const r = { result: rows.length, onsuccess: null, onerror: null };
+                    queueMicrotask(() => { if (r.onsuccess) r.onsuccess(); });
+                    return r;
+                  },
+                  getAll(_q, limit) {
+                    const sliced = typeof limit === 'number' ? rows.slice(0, limit) : rows.slice();
+                    const r = { result: sliced, onsuccess: null, onerror: null };
+                    queueMicrotask(() => { if (r.onsuccess) r.onsuccess(); });
+                    return r;
+                  }
+                };
+              }
+            };
+            return tx;
+          }
+        };
+        req.result = db;
+        if (req.onsuccess) req.onsuccess();
+      });
+      return req;
+    }
+  };
+}
+
+test('isSearchShortcut matches Alt+S (including macOS ß) and Cmd+S only', () => {
+  assert.equal(GS.isSearchShortcut({ altKey: true, key: 's', code: 'KeyS' }), true);
+  assert.equal(GS.isSearchShortcut({ altKey: true, key: 'S', code: 'KeyS' }), true);
+  assert.equal(GS.isSearchShortcut({ altKey: true, key: 'ß', code: 'KeyS' }), true);
+  assert.equal(GS.isSearchShortcut({ altKey: true, key: 'ß', code: '' }), true);
+  assert.equal(GS.isSearchShortcut({ metaKey: true, key: 's', code: 'KeyS' }), true);
+  assert.equal(GS.isSearchShortcut({ metaKey: true, key: 'S', code: 'KeyS' }), true);
+
+  // Rejected combinations
+  assert.equal(GS.isSearchShortcut({ ctrlKey: true, key: 's', code: 'KeyS' }), false);
+  assert.equal(GS.isSearchShortcut({ altKey: true, shiftKey: true, key: 's', code: 'KeyS' }), false);
+  assert.equal(GS.isSearchShortcut({ metaKey: true, ctrlKey: true, key: 's', code: 'KeyS' }), false);
+  assert.equal(GS.isSearchShortcut({ altKey: true, metaKey: true, key: 's', code: 'KeyS' }), false);
+  assert.equal(GS.isSearchShortcut({ altKey: true, key: 'f', code: 'KeyF' }), false);
+  assert.equal(GS.isSearchShortcut({ key: 's', code: 'KeyS' }), false);
+  assert.equal(GS.isSearchShortcut(null), false);
+});
+
+test('buildIndex indexes apps, site files, virtual /data, drives, localStorage (with redaction), and IndexedDB', async () => {
+  const shell = {
+    listApps: () => [
+      { slug: 'to-do-list', title: 'To-Do List', description: 'Encrypted task manager', tags: ['tasks'], fileCount: 9, isOpen: true },
+      { slug: 'music-player', title: 'Music Player', description: 'Audio player', tags: ['audio'], fileCount: 6, isOpen: false }
+    ],
+    getRepoFiles: async () => ({
+      branch: 'main',
+      source: 'builtin',
+      items: [
+        { path: 'apps/index.html', type: 'blob', size: 60000 },
+        { path: 'apps/music-player/index.html', type: 'blob', size: 12000 },
+        { path: 'portfolio/assets/avatar.png', type: 'blob', size: 4200 }
+      ]
+    })
+  };
+
+  const virtualFiles = {
+    async listAll() {
+      return [
+        { path: '/data', type: 'dir', name: 'data' },
+        { path: '/data/notes.md', type: 'file', name: 'notes.md', parent: '/data', size: 128, mimeType: 'text/markdown' },
+        { path: '/data/music/track.mp3', type: 'file', name: 'track.mp3', parent: '/data/music', size: 4096, mimeType: 'audio/mpeg' }
+      ];
+    }
+  };
+
+  const encryptedDrives = {
+    async listDrives() {
+      return [
+        { id: 'd1', name: 'WorkVault' },
+        { id: 'd2', name: 'LockedVault' }
+      ];
+    },
+    isUnlocked: (id) => id === 'd1',
+    async listFiles(id) {
+      if (id === 'd1') {
+        return [{ path: 'docs/plan.txt', type: 'file', name: 'plan.txt', size: 512, mimeType: 'text/plain' }];
+      }
+      return [];
+    }
+  };
+
+  const ls = makeLocalStorage({
+    rc_calendar_events_v1: JSON.stringify([{ title: 'Dentist appointment', date: '2026-12-31' }]),
+    rcpw_v1_vault: JSON.stringify({ ciphertext: 'SUPER_SECRET_CIPHERTEXT_XYZ' }),
+    carnsi_ai_api_keys_v1: JSON.stringify({ openai: 'sk-secret-key-should-not-leak' }),
+    'u:abc:ls:rc_calendar_events_v1': 'RAW_INTERNAL_SKIP'
+  });
+
+  const idb = makeMockIndexedDb({
+    'amazon-returns': {
+      items: [{ id: 1, title: 'USB-C Hub Return', status: 'Pending' }]
+    },
+    carnsi_virtual_files_v1: {
+      entries: [{ path: '/data/ignored' }]
+    }
+  });
+
+  const { items, meta } = await GS.buildIndex({
+    shell,
+    fetch: null,
+    location: { protocol: 'file:', origin: 'null' },
+    virtualFiles,
+    encryptedDrives,
+    localStorage: ls,
+    indexedDB: idb
+  });
+
+  const counts = GS.computeCounts(items);
+  assert.equal(counts.byCategory['app'], 2);
+  assert.equal(counts.byCategory['site-file'], 3);
+  assert.equal(counts.byCategory['virtual-file'], 2);
+  assert.equal(counts.byCategory['drive'], 3); // 2 drive roots + 1 unlocked file
+  assert.equal(counts.filesTotal, 6); // 3 site + 2 virtual + 1 unlocked drive file
+  assert.equal(meta.virtualFolderCount, 1);
+
+  // Raw internal u: key must be skipped
+  assert.equal(items.some((i) => i.key === 'u:abc:ls:rc_calendar_events_v1'), false);
+
+  // Sensitive vault keys must be listed with redacted snippet
+  const pwVault = items.find((i) => i.key === 'rcpw_v1_vault');
+  assert.ok(pwVault);
+  assert.equal(pwVault.sensitive, true);
+  assert.equal(pwVault.snippet.includes('SUPER_SECRET_CIPHERTEXT_XYZ'), false);
+
+  const apiKeys = items.find((i) => i.key === 'carnsi_ai_api_keys_v1');
+  assert.ok(apiKeys);
+  assert.equal(apiKeys.sensitive, true);
+  assert.equal(apiKeys.snippet.includes('sk-secret-key'), false);
+
+  // Non-sensitive localStorage JSON values are searchable
+  const calMatches = GS.filterAndRank(items, 'dentist', 'all');
+  assert.equal(calMatches.length, 1);
+  assert.equal(calMatches[0].key, 'rc_calendar_events_v1');
+
+  // IndexedDB structured store records are searchable (and virtual_files DB is skipped)
+  assert.equal(items.some((i) => i.dbName === 'carnsi_virtual_files_v1'), false);
+  const retMatches = GS.filterAndRank(items, 'USB-C Hub', 'saved-data');
+  assert.ok(retMatches.length >= 1);
+  assert.ok(retMatches.some((i) => i.dbName === 'amazon-returns'));
+});
+
+test('filterAndRank supports multi-token matching, category filter, and exact-match ranking', () => {
+  const sample = [
+    { id: '1', category: 'app', slug: 'paint', title: 'Paint', name: 'paint', path: '/apps/paint/', description: 'Drawing studio', tags: ['art'] },
+    { id: '2', category: 'site-file', relPath: 'apps/paint/engine.js', path: '/apps/paint/engine.js', name: 'engine.js', title: 'engine.js' },
+    { id: '3', category: 'site-file', relPath: 'apps/calendar/index.html', path: '/apps/calendar/index.html', name: 'index.html', title: 'index.html' },
+    { id: '4', category: 'virtual-file', path: '/data/paint-notes.txt', name: 'paint-notes.txt', title: 'paint-notes.txt' }
+  ];
+
+  const exact = GS.filterAndRank(sample, 'paint', 'all');
+  assert.equal(exact[0].id, '1');
+  assert.equal(exact.length, 3);
+
+  const multi = GS.filterAndRank(sample, 'paint engine', 'site-file');
+  assert.equal(multi.length, 1);
+  assert.equal(multi[0].id, '2');
+
+  const onlyVirtual = GS.filterAndRank(sample, '', 'virtual-file');
+  assert.equal(onlyVirtual.length, 1);
+  assert.equal(onlyVirtual[0].id, '4');
+});
+
+test('openItem dispatches correctly for apps, site files, virtual files, drives, and saved data', async () => {
+  const calls = [];
+  const shell = {
+    focusApp: (slug) => calls.push(['focusApp', slug]),
+    openApp: (slug) => calls.push(['openApp', slug]),
+    openCodeWindow: (p, c) => calls.push(['openCode', p, c]),
+    openPreviewWindow: (p) => calls.push(['openPreview', p]),
+    openFilesWindow: (_from, p) => calls.push(['openFiles', p]),
+    readRepoFile: async (p) => 'content:' + p,
+    isBinaryPath: (n) => /\.png$/i.test(n)
+  };
+  const virtualFiles = {
+    isAudioFile: (name) => /\.mp3$/i.test(name),
+    readFile: async (p) => ({ path: p, name: 'notes.md', mimeType: 'text/markdown', text: '# Hello' })
+  };
+  const encryptedDrives = {
+    readFile: async (_id, p) => ({ path: p, name: 'plan.txt', mimeType: 'text/plain', text: 'secret plan' })
+  };
+  const viewed = [];
+  const deps = {
+    shell,
+    virtualFiles,
+    encryptedDrives,
+    localStorage: makeLocalStorage({ rc_calendar_events_v1: '{"a":1}', rcpw_v1_vault: '{"s":"nope"}' }),
+    onViewData: (_item, payload) => viewed.push(payload),
+    onClose: () => calls.push(['close'])
+  };
+
+  await GS.openItem({ category: 'app', slug: 'calendar' }, 'open', deps);
+  await GS.openItem({ category: 'site-file', relPath: 'apps/index.html', name: 'index.html', parentDir: '/apps' }, 'open', deps);
+  await GS.openItem({ category: 'site-file', relPath: 'portfolio/a.png', name: 'a.png', parentDir: '/portfolio' }, 'open', deps);
+  await GS.openItem({ category: 'site-file', relPath: 'apps/index.html', name: 'index.html', parentDir: '/apps' }, 'files', deps);
+  await GS.openItem({ category: 'virtual-file', path: '/data/notes.md', name: 'notes.md', mimeType: 'text/markdown' }, 'open', deps);
+  await GS.openItem({ category: 'virtual-file', path: '/data/music/a.mp3', name: 'a.mp3', mimeType: 'audio/mpeg' }, 'open', deps);
+  await GS.openItem({ category: 'drive', kind: 'drive-file', unlocked: true, driveId: 'd1', driveName: 'Work', drivePath: 'plan.txt', path: 'Work:/plan.txt' }, 'open', deps);
+  await GS.openItem({ category: 'drive', kind: 'drive-root', unlocked: false, driveId: 'd2', driveName: 'Lock' }, 'open', deps);
+  await GS.openItem({ category: 'saved-data', storageType: 'localstorage', key: 'rc_calendar_events_v1', size: 7, sensitive: false }, 'open', deps);
+  await GS.openItem({ category: 'saved-data', storageType: 'localstorage', key: 'rcpw_v1_vault', size: 12, sensitive: true }, 'open', deps);
+
+  assert.deepEqual(calls.filter((c) => c[0] !== 'close'), [
+    ['focusApp', 'calendar'],
+    ['openCode', 'apps/index.html', 'content:apps/index.html'],
+    ['openPreview', 'portfolio/a.png'],
+    ['openFiles', '/apps'],
+    ['openCode', '/data/notes.md', '# Hello'],
+    ['openApp', 'music-player'],
+    ['openCode', 'Work:/plan.txt', 'secret plan'],
+    ['openFiles', undefined]
+  ]);
+  assert.equal(viewed.length, 2);
+  assert.equal(viewed[0].redacted, undefined);
+  assert.match(viewed[0].content, /"a": 1/);
+  assert.equal(viewed[1].redacted, true);
+  assert.equal(viewed[1].content.includes('nope'), false);
+});
+
+test('buildIndex handles file:// / offline mode gracefully when fetch fails', async () => {
+  const { items } = await GS.buildIndex({
+    shell: {
+      listApps: () => [{ slug: 'solitaire', title: 'Solitaire' }],
+      getRepoFiles: async () => ({ items: ['apps/solitaire/index.html'], source: 'builtin', branch: 'main' })
+    },
+    fetch: async () => { throw new Error('Network disabled on file://'); },
+    location: { protocol: 'file:', origin: 'null' },
+    virtualFiles: null,
+    encryptedDrives: null,
+    localStorage: makeLocalStorage({ 'solitaire:stats:v1': '{"wins":3}' }),
+    indexedDB: null
+  });
+
+  const counts = GS.computeCounts(items);
+  assert.equal(counts.byCategory['app'], 1);
+  assert.equal(counts.byCategory['site-file'], 1);
+  assert.equal(counts.byCategory['saved-data'], 1);
+  assert.equal(counts.filesTotal, 1);
+  assert.equal(counts.total, 3);
+});
