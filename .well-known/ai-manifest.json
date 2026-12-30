@@ -33,6 +33,13 @@
       "llmsTxt": "/apps/agent-context-studio/llms.txt"
     },
     {
+      "slug": "ai-cost-calculator",
+      "protected": false,
+      "ephemeral": true,
+      "openApi": "/apps/ai-cost-calculator/openapi.json",
+      "llmsTxt": "/apps/ai-cost-calculator/llms.txt"
+    },
+    {
       "slug": "amazon-returns",
       "protected": true,
       "ephemeral": false,

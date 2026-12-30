@@ -246,3 +246,7 @@ Collected from secondary aggregator sites via web search, not official pages. Mo
 | Cursor: Hobby / Plus / Premium / Super / Ultra | 0 / 8 / 30 / 100 / 200 | reported, verify |
 
 FX: Frankfurter API `https://api.frankfurter.dev/v1/latest?base=USD` (ECB daily rates, no key, CORS).
+
+## Implementation Status (2026-12-30)
+
+Built per this plan. Deviations: no `estimate-worker.js` (input capped at 5 MB, counting is synchronous and fast); OpenRouter and Vertex AI are covered by the custom-model row; image generation and embeddings are not modelled; scenarios pricing images and audio as tokens; added `estimateTokens` and `estimateCost` AI actions (OpenAPI slice, adapter, `llms.txt`); Ri tutorial in `tutorial.json`. All prices remain `verified: false` (M1 verification against official pages is still open).
