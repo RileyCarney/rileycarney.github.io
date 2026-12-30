@@ -6,7 +6,8 @@
       require('./shell-batch.js'),
       require('./shell-bash.js'),
       require('./shell-copilot.js'),
-      require('./shell-agy.js')
+      require('./shell-agy.js'),
+      require('./shell-openrouter.js')
     );
   } else {
     root.CarnsiShellCommands = factory(
@@ -15,10 +16,11 @@
       root.CarnsiShellBatch,
       root.CarnsiShellBash,
       root.CarnsiShellCopilot,
-      root.CarnsiShellAgy
+      root.CarnsiShellAgy,
+      root.CarnsiShellOpenRouter
     );
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (FS, Parser, Batch, Bash, Copilot, Agy) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (FS, Parser, Batch, Bash, Copilot, Agy, OpenRouter) {
   'use strict';
 
   const BINARY_EXT_RE = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|eot|wasm|iso|img|bin|dsk|zip|pdf|db)$/i;
@@ -3291,6 +3293,35 @@
           }, ctx);
           setErrorLevel(code);
         }
+      });
+    }
+
+    if (OpenRouter && typeof OpenRouter.executeOpenRouterCommand === 'function') {
+      const runOpenRouter = async function (args, ctx) {
+        const code = await OpenRouter.executeOpenRouterCommand(args, runtimeApi, {
+          fs: fs,
+          fetchFileText: readTextFromPath,
+          promptInteractive: promptInteractiveFn,
+          policy: d.openrouterPolicy !== undefined ? d.openrouterPolicy : d.copilotPolicy,
+          virtualFiles: d.openrouterVirtualFiles !== undefined ? d.openrouterVirtualFiles : d.copilotVirtualFiles,
+          openrouterProvider: d.openrouterProvider,
+          keyVault: d.openrouterKeyVault !== undefined ? d.openrouterKeyVault : d.copilotKeyVault
+        }, ctx);
+        setErrorLevel(code);
+      };
+      register({
+        name: 'openrouter',
+        group: 'core',
+        summary: 'OpenRouter / Codex CLI (IAM & lock-enforced file access)',
+        usage: 'openrouter [exec|help|config|codex-config|login|logout|model|models|usage|init|completion|update] [-p "<prompt>"] [-m <slug>] [--effort <lvl>] [-C <dir>] [--add-dir <dir>] [--sort <mode>] [--zdr] [--full-auto]',
+        run: runOpenRouter
+      });
+      register({
+        name: 'codex',
+        group: 'core',
+        summary: 'Alias for openrouter (Codex CLI backed by OpenRouter)',
+        usage: 'codex [exec|help|config|codex-config|login|logout|model|models|usage|init|completion|update] [-p "<prompt>"] [-m <slug>] [--effort <lvl>] [-C <dir>] [--add-dir <dir>] [--sort <mode>] [--zdr] [--full-auto]',
+        run: runOpenRouter
       });
     }
 
