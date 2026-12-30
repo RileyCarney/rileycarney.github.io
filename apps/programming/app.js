@@ -146,7 +146,9 @@
     analyzeTimer: null,
     statusTimer: null,
     searchQuery: '',
-    sidebarCollapsed: false
+    sidebarCollapsed: false,
+    pendingPreviewHtml: null,
+    previewRunSeq: 0
   };
 
   function setStatus(msg, isError) {
@@ -556,6 +558,13 @@
     }
   }
 
+  function loadPreviewDocument(html) {
+    state.pendingPreviewHtml = String(html || '');
+    state.previewRunSeq += 1;
+    els.previewFrame.removeAttribute('srcdoc');
+    els.previewFrame.src = 'preview.html?run=' + state.previewRunSeq;
+  }
+
   async function runActiveFile() {
     const tab = getActiveTab();
     if (!tab) return;
@@ -583,7 +592,7 @@
     if (langId === 'js' || langId === 'jsx') {
       els.previewFrame.hidden = false;
       els.richPreview.hidden = true;
-      els.previewFrame.srcdoc = Engine.buildJsRunnerDocument(tab.content);
+      loadPreviewDocument(Engine.buildJsRunnerDocument(tab.content));
       switchOutputTab('console');
       setStatus('Running ' + tab.name + '...');
       return;
@@ -593,7 +602,7 @@
     const workspaceFiles = await buildWorkspaceFilesMap();
     els.previewFrame.hidden = false;
     els.richPreview.hidden = true;
-    els.previewFrame.srcdoc = Engine.buildPreviewDocument({ filename: tab.name, content: tab.content }, workspaceFiles);
+    loadPreviewDocument(Engine.buildPreviewDocument({ filename: tab.name, content: tab.content }, workspaceFiles));
     switchOutputTab('preview');
     if (langId === 'css' || langId === 'scss') {
       const stats = Engine.extractCssStats(tab.content);
@@ -1280,6 +1289,14 @@
     window.addEventListener('message', function (ev) {
       const data = ev && ev.data;
       if (!data || typeof data !== 'object') return;
+      if (data.type === 'carnsi:prog-ready' && ev.source === els.previewFrame.contentWindow) {
+        if (state.pendingPreviewHtml !== null && els.previewFrame.contentWindow) {
+          const htmlToRun = state.pendingPreviewHtml;
+          state.pendingPreviewHtml = null;
+          els.previewFrame.contentWindow.postMessage({ type: 'carnsi:prog-render', html: htmlToRun }, '*');
+        }
+        return;
+      }
       if (data.type === 'carnsi:prog-console' && ev.source === els.previewFrame.contentWindow) {
         appendConsole(data.level, data.args);
         return;
