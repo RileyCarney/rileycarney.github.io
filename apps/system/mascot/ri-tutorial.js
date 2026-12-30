@@ -1017,6 +1017,170 @@
     };
   }
 
+  function computeTrainingWindowPosition(opts) {
+    var o = opts && typeof opts === 'object' ? opts : {};
+    var viewportW = Math.max(240, Number(o.viewportW) || 640);
+    var viewportH = Math.max(240, Number(o.viewportH) || 420);
+    var popW = Math.max(120, Math.round(Number(o.popW) || 320));
+    var minPopW = o.minPopW != null
+      ? Math.max(120, Math.min(popW, Math.round(Number(o.minPopW))))
+      : Math.min(popW, 220);
+    var popH = Math.max(60, Math.round(Number(o.popH) || 180));
+    var navReserve = o.navReserve != null ? Math.max(0, Math.round(Number(o.navReserve))) : (CONTROL_BAR_H + 6);
+    var gap = o.gap != null ? Math.max(0, Math.round(Number(o.gap))) : 12;
+    var pad = o.pad != null ? Math.max(0, Math.round(Number(o.pad))) : 8;
+
+    var mr = o.mascotRect && typeof o.mascotRect === 'object' ? o.mascotRect : {};
+    var mascotRect = {
+      x: Number(mr.x) || 0,
+      y: Number(mr.y) || 0,
+      w: Math.max(24, Number(mr.w) || 72),
+      h: Math.max(32, Number(mr.h) || 96)
+    };
+    var tr = o.targetRect && typeof o.targetRect === 'object' &&
+      Number(o.targetRect.w) > 0 && Number(o.targetRect.h) > 0
+      ? {
+          x: Number(o.targetRect.x) || 0,
+          y: Number(o.targetRect.y) || 0,
+          w: Number(o.targetRect.w),
+          h: Number(o.targetRect.h)
+        }
+      : null;
+
+    var totalH = popH + navReserve;
+    var mascotAvoidRect = {
+      x: mascotRect.x,
+      y: Math.max(0, mascotRect.y - 12),
+      w: mascotRect.w,
+      h: mascotRect.h + 12
+    };
+    var mascotCx = mascotRect.x + mascotRect.w / 2;
+    var mascotCy = mascotRect.y + mascotRect.h / 2;
+    var targetCx = tr ? (tr.x + tr.w / 2) : null;
+    var maxY = Math.max(pad, viewportH - totalH - pad);
+
+    function buildSide(side) {
+      var w;
+      var x;
+      if (side === 'right') {
+        var rawRightX = mascotRect.x + mascotRect.w + gap;
+        var availRight = viewportW - pad - rawRightX;
+        if (availRight >= popW) {
+          w = popW;
+          x = Math.round(rawRightX);
+        } else if (availRight >= minPopW) {
+          w = Math.floor(availRight);
+          x = Math.round(rawRightX);
+        } else {
+          w = Math.min(popW, Math.max(180, viewportW - pad * 2));
+          x = clampNum(Math.round(rawRightX), pad, Math.max(pad, viewportW - w - pad));
+        }
+      } else {
+        var availLeft = (mascotRect.x - gap) - pad;
+        if (availLeft >= popW) {
+          w = popW;
+          x = Math.round(mascotRect.x - gap - popW);
+        } else if (availLeft >= minPopW) {
+          w = Math.floor(availLeft);
+          x = Math.round(mascotRect.x - gap - w);
+        } else {
+          w = Math.min(popW, Math.max(180, viewportW - pad * 2));
+          x = clampNum(Math.round(mascotRect.x - gap - w), pad, Math.max(pad, viewportW - w - pad));
+        }
+      }
+      return { side: side, x: x, w: w };
+    }
+
+    var sides = [buildSide('right'), buildSide('left')];
+
+    var rawYs = [
+      Math.round(mascotCy - totalH / 2),
+      Math.round(mascotRect.y),
+      Math.round(mascotRect.y + mascotRect.h - totalH)
+    ];
+    if (tr) {
+      rawYs.push(Math.round(tr.y - totalH - gap));
+      rawYs.push(Math.round(tr.y + tr.h + gap));
+    }
+    var seenYs = Object.create(null);
+    var ys = [];
+    for (var yi = 0; yi < rawYs.length; yi++) {
+      var cy = clampNum(rawYs[yi], pad, maxY);
+      if (!seenYs[cy]) {
+        seenYs[cy] = true;
+        ys.push(cy);
+      }
+    }
+
+    var best = null;
+    for (var si = 0; si < sides.length; si++) {
+      var sc = sides[si];
+      var sideTie = sc.side === 'right' ? 0 : 1;
+      var sameSideAsTarget = Boolean(
+        tr &&
+        Math.abs(targetCx - mascotCx) > 4 &&
+        sc.side === (targetCx < mascotCx ? 'left' : 'right')
+      );
+      var widthShrink = Math.max(0, popW - sc.w);
+
+      for (var yj = 0; yj < ys.length; yj++) {
+        var y = ys[yj];
+        var pr = { x: sc.x, y: y, w: sc.w, h: totalH };
+        var targetOv = tr ? rectOverlapArea(pr, tr) : 0;
+        var mascotOv = rectOverlapArea(pr, mascotAvoidRect);
+        var vertDist = Math.abs((y + totalH / 2) - mascotCy);
+        var cand = {
+          x: sc.x,
+          y: y,
+          w: sc.w,
+          side: sc.side,
+          targetOverlap: targetOv,
+          mascotOverlap: mascotOv,
+          sameSideAsTarget: sameSideAsTarget,
+          widthShrink: widthShrink,
+          vertDist: vertDist,
+          sideTie: sideTie
+        };
+
+        if (!best) {
+          best = cand;
+          continue;
+        }
+
+        var isBetter = false;
+        if (cand.targetOverlap < best.targetOverlap - 1) {
+          isBetter = true;
+        } else if (Math.abs(cand.targetOverlap - best.targetOverlap) <= 1) {
+          if (cand.mascotOverlap < best.mascotOverlap - 1) {
+            isBetter = true;
+          } else if (Math.abs(cand.mascotOverlap - best.mascotOverlap) <= 1) {
+            if (cand.sameSideAsTarget !== best.sameSideAsTarget) {
+              isBetter = !cand.sameSideAsTarget;
+            } else if (cand.widthShrink !== best.widthShrink) {
+              isBetter = cand.widthShrink < best.widthShrink;
+            } else if (cand.vertDist !== best.vertDist) {
+              isBetter = cand.vertDist < best.vertDist;
+            } else if (cand.sideTie !== best.sideTie) {
+              isBetter = cand.sideTie < best.sideTie;
+            }
+          }
+        }
+        if (isBetter) {
+          best = cand;
+        }
+      }
+    }
+
+    return {
+      x: best.x,
+      y: best.y,
+      w: best.w,
+      side: best.side,
+      targetOverlap: best.targetOverlap,
+      mascotOverlap: best.mascotOverlap
+    };
+  }
+
   function wrapCanvasText(ctx, text, maxWidth, maxLines) {
     var words = String(text || '').replace(/\s+/g, ' ').trim().split(' ');
     var lines = [];
@@ -2424,64 +2588,55 @@
     var ovRect = (overlayEl && typeof overlayEl.getBoundingClientRect === 'function')
       ? overlayEl.getBoundingClientRect()
       : { left: 0, top: 0, width: ow, height: oh };
-    var frameRect = null;
-    if (hostFrameEl && typeof hostFrameEl.getBoundingClientRect === 'function') {
-      try {
-        var fr = hostFrameEl.getBoundingClientRect();
-        if (fr && fr.width > 0 && fr.height > 0) {
-          frameRect = { x: fr.left, y: fr.top, w: fr.width, h: fr.height };
-        }
-      } catch (_e) { /* ignore */ }
-    }
     var trViewport = tr ? { x: ovRect.left + tr.x, y: ovRect.top + tr.y, w: tr.w, h: tr.h } : null;
 
-    function placePopoverOutside(popEl, pw, ph, anchorViewportX, anchorViewportY, alignTopY) {
-      var gap = 12;
-      var pad = 8;
+    function placePopoverBesideMascot(popEl, preferredW, minW, maxH, anchorViewportX, anchorViewportY) {
       var navReserve = CONTROL_BAR_H + 6;
-      var totalH = ph + navReserve;
-      var baseRect = frameRect || {
-        x: anchorViewportX,
-        y: anchorViewportY,
-        w: mw,
-        h: mh + CONTROL_BAR_H
-      };
-      var candidates = [
-        // right of window frame
-        { x: baseRect.x + baseRect.w + gap, y: alignTopY },
-        // left of window frame
-        { x: baseRect.x - pw - gap, y: alignTopY },
-        // below window frame
-        { x: baseRect.x + baseRect.w / 2 - pw / 2, y: baseRect.y + baseRect.h + gap },
-        // above window frame
-        { x: baseRect.x + baseRect.w / 2 - pw / 2, y: baseRect.y - totalH - gap },
-        // fallback right/left/below/above mascot inside viewport
-        { x: anchorViewportX + mw + gap, y: anchorViewportY },
-        { x: anchorViewportX - pw - gap, y: anchorViewportY },
-        { x: anchorViewportX + mw / 2 - pw / 2, y: anchorViewportY + mh + 8 },
-        { x: anchorViewportX + mw / 2 - pw / 2, y: anchorViewportY - totalH - 12 }
-      ];
-
-      var best = {
-        x: clampNum(Math.round(baseRect.x + baseRect.w + gap), pad, Math.max(pad, vw - pw - pad)),
-        y: clampNum(Math.round(alignTopY), pad, Math.max(pad, vh - totalH - pad))
-      };
-      var bestOverlap = Infinity;
-      for (var ci = 0; ci < candidates.length; ci++) {
-        var cx = clampNum(Math.round(candidates[ci].x), pad, Math.max(pad, vw - pw - pad));
-        var cy = clampNum(Math.round(candidates[ci].y), pad, Math.max(pad, vh - totalH - pad));
-        var pr = { x: cx, y: cy, w: pw, h: totalH };
-        var ov = frameRect ? rectOverlapArea(pr, frameRect) * 2 : 0;
-        if (trViewport) ov += rectOverlapArea(pr, trViewport) * 1.5;
-        ov += rectOverlapArea(pr, { x: anchorViewportX, y: anchorViewportY, w: mw, h: mh }) * 1.25;
-        if (ov < bestOverlap) {
-          bestOverlap = ov;
-          best = { x: cx, y: cy };
+      var mascotViewportRect = { x: anchorViewportX, y: anchorViewportY, w: mw, h: mh };
+      popEl.style.width = preferredW + 'px';
+      popEl.style.maxHeight = maxH + 'px';
+      // Unhide before measuring offsetHeight so placement uses the real popover height.
+      popEl.hidden = false;
+      var ph = Math.min(maxH, popEl.offsetHeight || 180);
+      var pos = computeTrainingWindowPosition({
+        viewportW: vw,
+        viewportH: vh,
+        popW: preferredW,
+        minPopW: minW,
+        popH: ph,
+        navReserve: navReserve,
+        mascotRect: mascotViewportRect,
+        targetRect: trViewport,
+        gap: 12,
+        pad: 8
+      });
+      var finalH = ph;
+      if (pos.w !== preferredW) {
+        popEl.style.width = pos.w + 'px';
+        var ph2 = Math.min(maxH, popEl.offsetHeight || ph);
+        if (ph2 !== ph) {
+          finalH = ph2;
+          pos = computeTrainingWindowPosition({
+            viewportW: vw,
+            viewportH: vh,
+            popW: pos.w,
+            minPopW: pos.w,
+            popH: ph2,
+            navReserve: navReserve,
+            mascotRect: mascotViewportRect,
+            targetRect: trViewport,
+            gap: 12,
+            pad: 8
+          });
         }
       }
-      popEl.style.left = best.x + 'px';
-      popEl.style.top = best.y + 'px';
-      return { x: best.x, y: best.y, w: pw, h: ph };
+      popEl.style.left = pos.x + 'px';
+      popEl.style.top = pos.y + 'px';
+      popEl.style.width = pos.w + 'px';
+      if (typeof popEl.setAttribute === 'function') {
+        popEl.setAttribute('data-side', pos.side);
+      }
+      return { x: pos.x, y: pos.y, w: pos.w, h: finalH, side: pos.side };
     }
 
     var activePopRect = null;
@@ -2496,33 +2651,26 @@
         bubbleEl.hidden = true;
       } else {
         var bw = Math.min(320, Math.max(220, vw - 16));
+        var bMinW = Math.min(bw, 220);
         var bMaxH = Math.max(120, vh - 24 - navMaxReserve);
-        bubbleEl.style.width = bw + 'px';
-        bubbleEl.style.maxHeight = bMaxH + 'px';
-        // Unhide before measuring offsetHeight so vertical placement uses the real bubble height.
-        bubbleEl.hidden = false;
-        var bh = Math.min(bMaxH, bubbleEl.offsetHeight || 180);
         var anchorX = activeState.mode === 'point' ? activeState.curX : activeState.destX;
         var anchorY = activeState.mode === 'point' ? activeState.curY : activeState.destY;
         var avx = ovRect.left + anchorX;
         var avy = ovRect.top + anchorY;
-        var alignY = frameRect ? frameRect.y : avy;
-        activePopRect = placePopoverOutside(bubbleEl, bw, bh, avx, avy, alignY);
+        activePopRect = placePopoverBesideMascot(bubbleEl, bw, bMinW, bMaxH, avx, avy);
       }
     }
 
     if (listPopoverEl) {
-      listPopoverEl.hidden = !activeState.listOpen;
-      if (activeState.listOpen) {
+      if (!activeState.listOpen) {
+        listPopoverEl.hidden = true;
+      } else {
         var lw = Math.min(320, Math.max(220, vw - 16));
+        var lMinW = Math.min(lw, 220);
         var lh = Math.min(380, Math.max(120, vh - 24 - navMaxReserve));
-        listPopoverEl.style.width = lw + 'px';
-        listPopoverEl.style.maxHeight = lh + 'px';
         var mvx = ovRect.left + activeState.curX;
         var mvy = ovRect.top + activeState.curY;
-        var listAlignY = frameRect ? frameRect.y : mvy;
-        var measuredLh = Math.min(lh, listPopoverEl.offsetHeight || lh);
-        activePopRect = placePopoverOutside(listPopoverEl, lw, measuredLh, mvx, mvy, listAlignY);
+        activePopRect = placePopoverBesideMascot(listPopoverEl, lw, lMinW, lh, mvx, mvy);
       }
     }
 
@@ -2701,6 +2849,9 @@
         archDetails.appendChild(codeBlock);
       }
 
+      archDetails.addEventListener('toggle', function () {
+        if (activeState.open) positionHighlightAndBubble();
+      });
       bubbleEl.appendChild(archDetails);
     }
 
@@ -2748,6 +2899,9 @@
         ul.appendChild(li);
       });
       compDetails.appendChild(ul);
+      compDetails.addEventListener('toggle', function () {
+        if (activeState.open) positionHighlightAndBubble();
+      });
       bubbleEl.appendChild(compDetails);
     }
   }
@@ -4195,6 +4349,7 @@
     findNeededTabAction: findNeededTabAction,
     findCloseButtonInDoc: findCloseButtonInDoc,
     computeMascotSpot: computeMascotSpot,
+    computeTrainingWindowPosition: computeTrainingWindowPosition,
     computeEntryJumpPose: computeEntryJumpPose,
     computeSomersaultPose: computeSomersaultPose,
     BOULDER_LAUNCH_MIN_DIST_PX: BOULDER_LAUNCH_MIN_DIST_PX,
