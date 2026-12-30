@@ -4036,30 +4036,26 @@
         svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 2, height: 1, fill: '#15803d' }));
         break;
       case 'programming':
-        // Pixel-art <IDE> window icon with colored titlebar dots, sidebar, and </> code emblem
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 14, height: 14, fill: '#0f172a' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 2, fill: '#1e293b' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 1, height: 1, fill: '#f87171' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 2, width: 1, height: 1, fill: '#facc15' }));
-        svg.appendChild(createSvgEl('rect', { x: 6, y: 2, width: 1, height: 1, fill: '#4ade80' }));
-        // Explorer sidebar
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 3, height: 9, fill: '#172554' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 1, height: 1, fill: '#60a5fa' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 8, width: 1, height: 1, fill: '#94a3b8' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 10, width: 1, height: 1, fill: '#94a3b8' }));
-        // Editor < / > emblem
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 1, height: 1, fill: '#38bdf8' }));
-        svg.appendChild(createSvgEl('rect', { x: 6, y: 8, width: 1, height: 1, fill: '#38bdf8' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 1, height: 1, fill: '#38bdf8' }));
-        svg.appendChild(createSvgEl('rect', { x: 10, y: 6, width: 1, height: 1, fill: '#facc15' }));
-        svg.appendChild(createSvgEl('rect', { x: 9, y: 7, width: 1, height: 2, fill: '#facc15' }));
-        svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 1, height: 1, fill: '#facc15' }));
-        svg.appendChild(createSvgEl('rect', { x: 11, y: 7, width: 1, height: 1, fill: '#34d399' }));
-        svg.appendChild(createSvgEl('rect', { x: 12, y: 8, width: 1, height: 1, fill: '#34d399' }));
-        svg.appendChild(createSvgEl('rect', { x: 11, y: 9, width: 1, height: 1, fill: '#34d399' }));
-        // Syntax-highlighted status lines
-        svg.appendChild(createSvgEl('rect', { x: 6, y: 12, width: 4, height: 1, fill: '#ff7b72' }));
-        svg.appendChild(createSvgEl('rect', { x: 11, y: 12, width: 2, height: 1, fill: '#a5d6ff' }));
+        // Simple pixel IDE window icon with </> emblem
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 8, fill: '#0f172a' }));
+        // <
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 6, width: 1, height: 1, fill: '#38bdf8' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 1, height: 1, fill: '#38bdf8' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 8, width: 1, height: 1, fill: '#38bdf8' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 1, height: 1, fill: '#38bdf8' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 10, width: 1, height: 1, fill: '#38bdf8' }));
+        // /
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 6, width: 1, height: 2, fill: '#38bdf8' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 1, height: 1, fill: '#38bdf8' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 9, width: 1, height: 2, fill: '#38bdf8' }));
+        // >
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 6, width: 1, height: 1, fill: '#38bdf8' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 7, width: 1, height: 1, fill: '#38bdf8' }));
+        svg.appendChild(createSvgEl('rect', { x: 12, y: 8, width: 1, height: 1, fill: '#38bdf8' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 9, width: 1, height: 1, fill: '#38bdf8' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 10, width: 1, height: 1, fill: '#38bdf8' }));
         break;
       case 'npc-studio':
         // Pixel character sprite editor icon
