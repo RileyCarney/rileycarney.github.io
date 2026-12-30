@@ -20,9 +20,21 @@
       if (un) un.click();
       return;
     }
+    var mobileOverlayFrame = document.querySelector('#mobile-app-overlay iframe');
+    if (mobileOverlayFrame && mobileOverlayFrame.contentWindow === e.source) {
+      var backBtn = document.querySelector('#mobile-app-overlay .mobile-stats-back-btn');
+      if (backBtn) backBtn.click();
+      return;
+    }
     var frames = document.querySelectorAll('iframe.app-win-iframe');
     for (var i = 0; i < frames.length; i++) {
       if (frames[i].contentWindow !== e.source) continue;
+      if (frames[i].classList.contains('phone-sim-iframe')) {
+        var simScreen = frames[i].closest && frames[i].closest('.phone-sim-screen');
+        var simHomeBtn = simScreen && simScreen.querySelector('.phone-sim-dock .mobile-dock-btn[aria-label="Home"]');
+        if (simHomeBtn) simHomeBtn.click();
+        return;
+      }
       var node = frames[i].parentNode, btn = null;
       while (node && !btn) {
         btn = node.querySelector && node.querySelector('button.win-ctrl-btn[title="Close window"]');

@@ -107,29 +107,47 @@
       }
     } catch (_e) { /* ignore */ }
 
-    try {
-      if (typeof BroadcastChannel === 'function') {
-        const ch = new BroadcastChannel(SESSION_CHANNEL_NAME);
-        const onLock = function (ev) {
-          const msg = ev && ev.data;
-          if (!msg || msg.type !== 'session-lock') return;
+    let unsubSession = null;
+    if (parentSession && typeof parentSession.subscribe === 'function') {
+      try {
+        unsubSession = parentSession.subscribe(function (detail) {
           if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
             try {
-              window.dispatchEvent(new CustomEvent('carnsi:auth-changed', {
-                detail: { authenticated: false, user: null, reason: msg.reason || 'lock' }
-              }));
+              window.dispatchEvent(new CustomEvent('carnsi:auth-changed', { detail: detail }));
             } catch (_e) { /* ignore */ }
           }
-        };
-        if (typeof ch.addEventListener === 'function') ch.addEventListener('message', onLock);
-        else ch.onmessage = onLock;
-        if (typeof window.addEventListener === 'function') {
-          window.addEventListener('pagehide', function () {
-            try { ch.close(); } catch (_e) { /* ignore */ }
-          });
-        }
+        });
+      } catch (_e) { /* ignore */ }
+      if (typeof unsubSession === 'function' && typeof window.addEventListener === 'function') {
+        window.addEventListener('pagehide', function () {
+          try { unsubSession(); } catch (_e) { /* ignore */ }
+        });
       }
-    } catch (_e) { /* ignore */ }
+    } else {
+      try {
+        if (typeof BroadcastChannel === 'function') {
+          const ch = new BroadcastChannel(SESSION_CHANNEL_NAME);
+          const onLock = function (ev) {
+            const msg = ev && ev.data;
+            if (!msg || msg.type !== 'session-lock') return;
+            if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+              try {
+                window.dispatchEvent(new CustomEvent('carnsi:auth-changed', {
+                  detail: { authenticated: false, user: null, reason: msg.reason || 'lock' }
+                }));
+              } catch (_e) { /* ignore */ }
+            }
+          };
+          if (typeof ch.addEventListener === 'function') ch.addEventListener('message', onLock);
+          else ch.onmessage = onLock;
+          if (typeof window.addEventListener === 'function') {
+            window.addEventListener('pagehide', function () {
+              try { ch.close(); } catch (_e) { /* ignore */ }
+            });
+          }
+        }
+      } catch (_e) { /* ignore */ }
+    }
     try { window.RCSessionReady = Promise.resolve(Boolean(parentSession && parentSession.isAuthenticated && parentSession.isAuthenticated())); } catch (_e) { /* ignore */ }
     return;
   }
@@ -156,7 +174,7 @@
           if (ch) { try { ch.close(); } catch (_e) { /* ignore */ } }
           resolve(val);
         }
-        const timer = setTimeout(function () { done(false); }, 100);
+        const timer = setTimeout(function () { done(false); }, 250);
         try {
           ch = new BroadcastChannel(SESSION_CHANNEL_NAME);
           const reqId = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')

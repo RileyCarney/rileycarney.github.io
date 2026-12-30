@@ -29,7 +29,7 @@
     'system/app-manager/app-manager.js?v=2',
     'system/marketplace/marketplace.js',
     'system/global-search.js?v=1',
-    'apps.min.js?v=7',
+    'apps.min.js?v=8',
     'calendar/calendar-data.js',
     'ui-extras.js'
   ].filter(function (src) {
