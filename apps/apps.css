@@ -1464,7 +1464,8 @@ body.is-window-interacting iframe {
   align-items: center;
   gap: 10px;
   font-family: var(--d-font-head);
-  font-weight: 600;
+  font-style: normal;
+  font-weight: 700;
   font-size: 14px;
   border-bottom: 1px solid var(--d-border);
 }
@@ -1487,7 +1488,8 @@ body.is-window-interacting iframe {
   margin: 0;
   font-family: var(--d-font-head);
   font-size: 14.5px;
-  font-weight: 600;
+  font-style: normal;
+  font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;

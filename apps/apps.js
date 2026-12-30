@@ -21157,12 +21157,15 @@
         if (key === 'org' && inOrg) {
           sec.hidden = secKey !== 'org';
           sec.style.order = '';
+        } else if ((key === 'org' || key === 'account') && user && !inOrg) {
+          sec.hidden = secKey !== 'account';
+          sec.style.order = '';
         } else if (key) {
           sec.hidden = secKey !== key;
           sec.style.order = '';
         } else {
-          sec.hidden = secKey === 'account' && !user;
-          sec.style.order = secKey === 'account' && inOrg ? '1' : '';
+          sec.hidden = (secKey === 'account' && !user) || (secKey === 'org' && user && !inOrg);
+          sec.style.order = '';
         }
       }
       if (settingsWinFrame) {
