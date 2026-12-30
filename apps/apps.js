@@ -21851,15 +21851,35 @@
         tileWindows: function () {
           const wins = Array.from(openAppWindows.values()).filter(function (w) { return w && !w.isMinimized && w.frame; });
           if (!wins.length) return;
-          const cols = Math.ceil(Math.sqrt(wins.length));
+          const taskbarEl = document.getElementById('retro-taskbar');
+          const taskbarRect = taskbarEl ? taskbarEl.getBoundingClientRect() : null;
+          const taskbarH = taskbarRect && taskbarRect.height > 0 ? Math.round(taskbarRect.height) : 36;
+          const vw = window.innerWidth || 1024;
+          const vh = Math.max(120, (window.innerHeight || 768) - taskbarH);
+          const minTileW = 140;
+          const minTileH = 96;
+          const cols = Math.max(1, Math.min(Math.ceil(Math.sqrt(wins.length)), Math.floor(vw / minTileW) || 1));
           const rows = Math.ceil(wins.length / cols);
-          const cw = Math.max(260, Math.floor((window.innerWidth || 1024) / cols));
-          const ch = Math.max(200, Math.floor(((window.innerHeight || 768) - 36) / rows));
+          const cw = Math.max(Math.min(minTileW, vw), Math.floor(vw / cols));
+          const ch = Math.max(Math.min(minTileH, vh), Math.floor(vh / rows));
+          const needsVerticalCascade = (rows * ch) > vh;
+          const maxTop = Math.max(0, vh - ch);
+          const stepY = needsVerticalCascade && rows > 1 ? Math.max(0, Math.floor(maxTop / (rows - 1))) : ch;
           wins.forEach(function (w, i) {
+            if (w.isMaximized || w.frame.classList.contains('is-maximized')) {
+              w.isMaximized = false;
+              w.prevRect = null;
+              w.frame.classList.remove('is-maximized');
+              const maxBtn = w.frame.querySelector('.win-ctrl-max');
+              if (maxBtn) maxBtn.setAttribute('aria-pressed', 'false');
+            }
+            w.frame.classList.add('is-tiled');
             const c = i % cols;
             const r = Math.floor(i / cols);
-            w.frame.style.left = (c * cw) + 'px';
-            w.frame.style.top = (r * ch) + 'px';
+            const left = Math.min(c * cw, Math.max(0, vw - cw));
+            const top = Math.min(r * stepY, maxTop);
+            w.frame.style.left = left + 'px';
+            w.frame.style.top = top + 'px';
             w.frame.style.width = cw + 'px';
             w.frame.style.height = ch + 'px';
           });

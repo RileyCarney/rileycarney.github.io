@@ -321,3 +321,17 @@ test('shouldTriggerSwipeDown matches vertical downward swipes on home screen and
   assert.equal(GS.shouldTriggerSwipeDown({ startX: 100, startY: 200, endX: 220, endY: 260, isHomeScreen: true }), false);
   assert.equal(GS.shouldTriggerSwipeDown(null), false);
 });
+
+test('global-search source binds both pointer and touch capture listeners for mobile swipe-down', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '../system/global-search.js'), 'utf8');
+  assert.match(src, /addEventListener\('pointerdown', onSwipeStart, \{ capture: true, passive: true \}\)/);
+  assert.match(src, /addEventListener\('pointerup', onSwipeEnd, \{ capture: true, passive: true \}\)/);
+  assert.match(src, /addEventListener\('touchstart', onSwipeStart, \{ capture: true, passive: true \}\)/);
+  assert.match(src, /addEventListener\('touchend', onSwipeEnd, \{ capture: true, passive: true \}\)/);
+  assert.match(src, /suppressClickUntil/);
+
+  const css = fs.readFileSync(path.join(__dirname, '../apps.css'), 'utf8');
+  assert.match(css, /overscroll-behavior-y:\s*none;/);
+});
