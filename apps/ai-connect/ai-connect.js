@@ -986,7 +986,7 @@
 
   function populateCopilotModal(s) {
     const cfg = s || (copilot && copilot.getSettings ? copilot.getSettings() : {});
-    if (dom.ghMode) dom.ghMode.value = cfg.endpointMode || 'github-models';
+    if (dom.ghMode) dom.ghMode.value = cfg.endpointMode || 'custom';
     if (dom.ghCustomUrl) dom.ghCustomUrl.value = cfg.customBaseUrl || '';
     if (dom.ghOrg) dom.ghOrg.value = cfg.organization || '';
     if (dom.ghApiVersion) dom.ghApiVersion.value = cfg.apiVersion || '2022-11-28';

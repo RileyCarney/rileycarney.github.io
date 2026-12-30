@@ -486,18 +486,24 @@ test('github-copilot adapter supports settings persistence, org routing, catalog
   GitHubCopilot.configure({ secureStore: realShapedStore });
 
   const defs = GitHubCopilot.getSettings();
-  assert.equal(defs.endpointMode, 'github-models');
-  assert.equal(defs.apiVersion, '2022-11-28');
+  assert.equal(defs.endpointMode, 'custom');
+  assert.equal(defs.apiVersion, '2026-03-10');
+  assert.equal(GitHubCopilot.docsUrl, 'https://docs.github.com/en/rest/copilot?apiVersion=2026-03-10');
+  assert.equal(GitHubCopilot.origin, 'https://api.github.com');
 
   assert.throws(() => GitHubCopilot.setSettings({ endpointMode: 'custom', customBaseUrl: 'http://evil.example.com' }), /https:\/\//);
+  assert.throws(() => GitHubCopilot.setSettings({ endpointMode: 'custom', customBaseUrl: 'https://models.github.ai/v1' }), /blocked/);
+  assert.throws(() => GitHubCopilot.setSettings({ endpointMode: 'custom', customBaseUrl: 'https://api.githubcopilot.com' }), /blocked/);
+  assert.throws(() => GitHubCopilot.resolveEndpoints(), /custom HTTPS base URL/);
 
   const saved = GitHubCopilot.setSettings({
-    endpointMode: 'github-models',
+    endpointMode: 'custom',
+    customBaseUrl: 'https://copilot-proxy.example.com/v1',
     organization: 'my-org',
-    apiVersion: '2022-11-28'
+    apiVersion: '2026-03-10'
   });
   assert.equal(saved.organization, 'my-org');
-  assert.equal(GitHubCopilot.resolveEndpoints().chatUrl, 'https://models.github.ai/orgs/my-org/inference/chat/completions');
+  assert.equal(GitHubCopilot.resolveEndpoints().chatUrl, 'https://copilot-proxy.example.com/v1/chat/completions');
 
   const sseChunks = [
     'data: {"choices":[{"delta":{"content":"Copilot "}}]}\n\n',
@@ -513,9 +519,6 @@ test('github-copilot adapter supports settings persistence, org routing, catalog
   const mockFetch = async (url, init) => {
     lastUrl = url;
     lastHeaders = init.headers;
-    if (url.endsWith('/catalog/models')) {
-      return makeSseResponse([JSON.stringify([{ id: 'openai/gpt-4.1', name: 'GPT-4.1', summary: 'Fast model' }])]);
-    }
     if (url.endsWith('/models')) {
       return makeSseResponse([JSON.stringify({ data: [{ id: 'gpt-4o', name: 'GPT-4o' }] })]);
     }
@@ -525,24 +528,24 @@ test('github-copilot adapter supports settings persistence, org routing, catalog
   const ghToken = 'ghp_TESTSECRETGITHUBTOKEN1234567890';
   const valid = await GitHubCopilot.validateKey(ghToken, { fetchFn: mockFetch });
   assert.equal(valid.ok, true);
-  assert.equal(lastUrl, 'https://models.github.ai/catalog/models');
+  assert.equal(lastUrl, 'https://copilot-proxy.example.com/v1/models');
   assert.equal(lastHeaders.Authorization, 'Bearer ' + ghToken);
-  assert.equal(lastHeaders['X-GitHub-Api-Version'], '2022-11-28');
+  assert.equal(lastHeaders['X-GitHub-Api-Version'], '2026-03-10');
 
-  const catalogModels = await GitHubCopilot.listModels(ghToken, { fetchFn: mockFetch });
-  assert.equal(catalogModels.length, 1);
-  assert.equal(catalogModels[0].id, 'openai/gpt-4.1');
+  const models = await GitHubCopilot.listModels(ghToken, { fetchFn: mockFetch });
+  assert.equal(models.length, 1);
+  assert.equal(models[0].id, 'gpt-4o');
 
   const events = [];
   for await (const ev of GitHubCopilot.chatStream({
     key: ghToken,
-    model: 'openai/gpt-4.1',
+    model: 'gpt-4o',
     messages: [{ role: 'user', content: 'hi' }],
     fetchFn: mockFetch
   })) {
     events.push(ev);
   }
-  assert.equal(lastUrl, 'https://models.github.ai/orgs/my-org/inference/chat/completions');
+  assert.equal(lastUrl, 'https://copilot-proxy.example.com/v1/chat/completions');
   assert.equal(events.filter((e) => e.type === 'text').map((e) => e.text).join(''), 'Copilot ready');
   const tc = events.find((e) => e.type === 'tool_call');
   assert.equal(tc.id, 'gh_call_1');
@@ -551,19 +554,14 @@ test('github-copilot adapter supports settings persistence, org routing, catalog
   assert.equal(events.find((e) => e.type === 'usage').totalTokens, 15);
   assert.equal(events[events.length - 1].type, 'done');
 
-  // Switch to copilot-api mode and confirm { data: [...] } listModels works
-  GitHubCopilot.setSettings({ endpointMode: 'copilot-api' });
-  const copilotModels = await GitHubCopilot.listModels(ghToken, { fetchFn: mockFetch });
-  assert.equal(lastUrl, 'https://api.githubcopilot.com/models');
-  assert.equal(copilotModels[0].id, 'gpt-4o');
-
   // Token redaction catches both ghp_* and github_pat_*
   assert.equal(Base.redactSecrets('tok ' + ghToken), 'tok [REDACTED_GITHUB_TOKEN]');
   assert.equal(Base.redactSecrets('tok github_pat_11ABCDEFG_1234567890abcdef'), 'tok [REDACTED_GITHUB_TOKEN]');
   assert.equal(ConvLog.sanitizeKeySecrets('tok ' + ghToken), 'tok [REDACTED_GITHUB_TOKEN]');
 
   const reset = GitHubCopilot.resetSettings();
-  assert.equal(reset.endpointMode, 'github-models');
+  assert.equal(reset.endpointMode, 'custom');
+  assert.equal(reset.apiVersion, '2026-03-10');
   assert.equal(reset.organization, '');
   GitHubCopilot.resetConfig();
 });

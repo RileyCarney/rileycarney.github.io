@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://openrouter.ai https://models.github.ai https://api.githubcopilot.com; object-src 'none'; base-uri 'self'; form-action 'none';"
+    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://openrouter.ai; object-src 'none'; base-uri 'self'; form-action 'none';"
   />
   <meta name="referrer" content="no-referrer" />
   <title>Connect.AI — carn.si</title>
@@ -326,17 +326,15 @@
         <button type="button" id="aic-gh-close" aria-label="Close">X</button>
       </div>
       <div class="aic-modal-body">
-        <p class="aic-hint">Use a GitHub Personal Access Token (PAT) with <code>models:read</code> for GitHub Models, or switch to a Copilot API / custom HTTPS proxy endpoint if direct browser requests hit CORS restrictions. Stored encrypted in your account vault.</p>
+        <p class="aic-hint">Default GitHub Models and Copilot API hosts have been removed for safety. GitHub's official Copilot REST API documentation (<code>apiVersion=2026-03-10</code>, management endpoints on <code>api.github.com</code>) is available at <a href="https://docs.github.com/en/rest/copilot?apiVersion=2026-03-10" target="_blank" rel="noopener noreferrer">docs.github.com/en/rest/copilot</a>. Configure a custom HTTPS OpenAI-compatible endpoint below to use chat/inference; tokens are stored encrypted in your account vault.</p>
         <div class="aic-field">
           <label for="aic-gh-mode">Endpoint Mode</label>
           <select id="aic-gh-mode">
-            <option value="github-models">GitHub Models (models.github.ai)</option>
-            <option value="copilot-api">GitHub Copilot API (api.githubcopilot.com)</option>
             <option value="custom">Custom HTTPS Endpoint / CORS Proxy</option>
           </select>
         </div>
         <div class="aic-field">
-          <label for="aic-gh-custom-url">Custom Base URL (only for Custom mode)</label>
+          <label for="aic-gh-custom-url">Custom Base URL (required)</label>
           <input type="text" id="aic-gh-custom-url" placeholder="https://your-proxy.example.com/v1" />
         </div>
         <div class="aic-field">
@@ -345,7 +343,7 @@
         </div>
         <div class="aic-field">
           <label for="aic-gh-api-version">GitHub API Version</label>
-          <input type="text" id="aic-gh-api-version" placeholder="2022-11-28" />
+          <input type="text" id="aic-gh-api-version" placeholder="2026-03-10" />
         </div>
         <div class="aic-modal-actions">
           <button type="button" id="aic-gh-save-btn">Save Settings</button>

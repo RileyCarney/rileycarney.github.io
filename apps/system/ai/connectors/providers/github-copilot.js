@@ -1,8 +1,10 @@
 /* ==========================================================================
    apps/system/ai/connectors/providers/github-copilot.js
-   GitHub Copilot connector backed by GitHub Models OpenAI-compatible inference
-   API (https://models.github.ai), with optional api.githubcopilot.com or custom
-   HTTPS endpoint modes and encrypted settings via RCSecureStore.
+   GitHub Copilot connector. Default models.github.ai and api.githubcopilot.com
+   endpoints have been removed; only user-supplied custom HTTPS endpoints are
+   allowed. Official GitHub Copilot REST API reference (management endpoints on
+   api.github.com): https://docs.github.com/en/rest/copilot?apiVersion=2026-03-10
+   Settings are stored encrypted via RCSecureStore.
    Zero external dependencies. UMD: window.CarnSiAiProviderGitHubCopilot / module.exports
    ========================================================================== */
 (function (root, factory) {
@@ -21,10 +23,11 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Base, root) {
   'use strict';
 
-  const ORIGIN = 'https://models.github.ai';
-  const COPILOT_API_ORIGIN = 'https://api.githubcopilot.com';
+  const ORIGIN = 'https://api.github.com';
+  const DOCS_URL = 'https://docs.github.com/en/rest/copilot?apiVersion=2026-03-10';
   const SETTINGS_KEY = 'carnsi_ai_copilot_settings_v1';
-  const VALID_MODES = new Set(['github-models', 'copilot-api', 'custom']);
+  const VALID_MODES = new Set(['custom']);
+  const BLOCKED_HOSTS = new Set(['models.github.ai', 'api.githubcopilot.com']);
 
   let _overrides = {};
 
@@ -56,10 +59,10 @@
 
   function defaultSettings() {
     return {
-      endpointMode: 'github-models',
+      endpointMode: 'custom',
       customBaseUrl: '',
       organization: '',
-      apiVersion: '2022-11-28',
+      apiVersion: '2026-03-10',
       editorVersion: 'carn.si-ai-connect/1.0'
     };
   }
@@ -67,10 +70,19 @@
   function validateCustomBaseUrl(rawUrl) {
     const u = String(rawUrl || '').trim().replace(/\/+$/, '');
     if (!u) return '';
-    if (/^https:\/\//i.test(u) || /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(u)) {
-      return u;
+    if (!(/^https:\/\//i.test(u) || /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:\/|$)/i.test(u))) {
+      throw new Error('Custom base URL must start with https:// (or http://localhost / http://127.0.0.1).');
     }
-    throw new Error('Custom base URL must start with https:// (or http://localhost / http://127.0.0.1).');
+    try {
+      const host = new URL(u).hostname.toLowerCase();
+      if (BLOCKED_HOSTS.has(host)) {
+        throw new Error('Host "' + host + '" is blocked. See ' + DOCS_URL + ' for official GitHub Copilot REST API documentation.');
+      }
+    } catch (err) {
+      if (err && /is blocked/.test(err.message)) throw err;
+      throw new Error('Invalid custom base URL.');
+    }
+    return u;
   }
 
   function sanitizeSettings(raw) {
@@ -135,31 +147,16 @@
 
   function resolveEndpoints(settings) {
     const s = sanitizeSettings(settings || getSettings());
-    if (s.endpointMode === 'copilot-api') {
-      return {
-        modelsUrl: COPILOT_API_ORIGIN + '/models',
-        chatUrl: COPILOT_API_ORIGIN + '/chat/completions',
-        settings: s
-      };
+    const base = validateCustomBaseUrl(s.customBaseUrl);
+    if (!base) {
+      throw new Error(
+        'Default GitHub Copilot inference endpoints have been removed. Configure a custom HTTPS base URL in settings. ' +
+        'For GitHub Copilot REST API documentation (management endpoints on api.github.com), see ' + DOCS_URL
+      );
     }
-    if (s.endpointMode === 'custom') {
-      const base = validateCustomBaseUrl(s.customBaseUrl);
-      if (!base) {
-        throw new Error('Custom base URL is required when endpoint mode is "custom".');
-      }
-      return {
-        modelsUrl: base + '/models',
-        chatUrl: base + '/chat/completions',
-        settings: s
-      };
-    }
-    const org = s.organization.trim();
-    const chatUrl = org
-      ? (ORIGIN + '/orgs/' + encodeURIComponent(org) + '/inference/chat/completions')
-      : (ORIGIN + '/inference/chat/completions');
     return {
-      modelsUrl: ORIGIN + '/catalog/models',
-      chatUrl: chatUrl,
+      modelsUrl: base + '/models',
+      chatUrl: base + '/chat/completions',
       settings: s
     };
   }
@@ -174,7 +171,7 @@
     const s = sanitizeSettings(settings || getSettings());
     const h = {
       'Authorization': 'Bearer ' + cleanKey(key),
-      'Accept': s.endpointMode === 'github-models' ? 'application/vnd.github+json' : 'application/json',
+      'Accept': 'application/json',
       'X-GitHub-Api-Version': s.apiVersion,
       'Editor-Version': s.editorVersion
     };
@@ -421,6 +418,7 @@
     id: 'github-copilot',
     label: 'GitHub Copilot',
     origin: ORIGIN,
+    docsUrl: DOCS_URL,
     SETTINGS_KEY,
     capabilities: Object.freeze({ streaming: true, tools: true }),
     configure,

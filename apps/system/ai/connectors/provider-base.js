@@ -114,10 +114,40 @@
     return null;
   }
 
+  const _consentedOrigins = new Set();
+
+  function ensureExternalConsent(url) {
+    let origin = '';
+    try {
+      origin = new URL(String(url || '')).origin;
+    } catch (_e) {
+      return;
+    }
+    if (!/^https?:\/\//i.test(origin)) return;
+    if (typeof window === 'undefined' || typeof window.confirm !== 'function') return;
+    try {
+      if (window.location && window.location.origin && origin === window.location.origin) return;
+    } catch (_e) { /* ignore */ }
+    if (_consentedOrigins.has(origin)) return;
+
+    const msg =
+      'Privacy notice: This request will connect to an external AI provider (' + origin + ').\n\n' +
+      'Your computer/network information (such as your IP address and standard browser request headers) and the request payload (prompts, messages, and any allowed tool results) will be sent to this provider.\n\n' +
+      'Continue?';
+    if (!window.confirm(msg)) {
+      const err = new Error('Connection to ' + origin + ' cancelled by user.');
+      err.name = 'ConsentDeniedError';
+      err.code = 'consent_denied';
+      throw err;
+    }
+    _consentedOrigins.add(origin);
+  }
+
   async function fetchWithBackoff(fetchFn, url, init, opts) {
     if (typeof fetchFn !== 'function') {
       throw new Error('fetch function is unavailable.');
     }
+    ensureExternalConsent(url);
     const o = opts && typeof opts === 'object' ? opts : {};
     const maxRetries = o.maxRetries !== undefined ? Math.max(0, Number(o.maxRetries) | 0) : 2;
     const baseDelayMs = o.baseDelayMs !== undefined ? Math.max(0, Number(o.baseDelayMs)) : 300;

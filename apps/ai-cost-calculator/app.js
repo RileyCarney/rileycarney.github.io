@@ -182,6 +182,14 @@
   function meta() { return { priceAsOf: P.asOf, pricesVerified: false, fxAsOf: ratesAsOf, scenario: state.scenario, params: state.params, cachedPct: state.cachedPct, batch: state.batch, days: state.days, note: 'Estimates only. USD values.' }; }
 
   function refreshRates() {
+    var msg =
+      'Privacy notice: Refreshing live exchange rates will connect to an external provider (api.frankfurter.dev).\n\n' +
+      'Your computer/network information (such as your IP address and standard browser request headers) will be sent to api.frankfurter.dev.\n\n' +
+      'Continue?';
+    if (typeof window.confirm === 'function' && !window.confirm(msg)) {
+      status('Rate refresh cancelled. No external connection was made.');
+      return;
+    }
     status('Fetching rates…');
     fetch('https://api.frankfurter.dev/v1/latest?base=USD', { cache: 'no-store', referrerPolicy: 'no-referrer' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
