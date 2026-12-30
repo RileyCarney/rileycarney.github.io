@@ -59,7 +59,7 @@
     },
     {
       title: 'CERN First Web',
-      url: 'https://info.cern.ch/hypertext/WWW/TheProject.html',
+      url: 'http://info.cern.ch/hypertext/WWW/TheProject.html',
       tag: 'Classic'
     },
     {

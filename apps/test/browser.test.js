@@ -95,3 +95,14 @@ test('bookmarks toggle and history deduplicates consecutive visits', () => {
   assert.equal(hist.length, 2);
   assert.equal(hist[0].url, 'https://c.test/');
 });
+
+test('default CERN First Web bookmark uses HTTP and CSS preserves [hidden]', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const cern = BrowserCore.DEFAULT_BOOKMARKS.find((b) => b.title === 'CERN First Web');
+  assert.ok(cern);
+  assert.equal(cern.url, 'http://info.cern.ch/hypertext/WWW/TheProject.html');
+
+  const css = fs.readFileSync(path.join(__dirname, '..', 'browser', 'style.css'), 'utf8');
+  assert.match(css, /\[hidden\]\s*\{\s*display\s*:\s*none\s*!important\s*;/);
+});

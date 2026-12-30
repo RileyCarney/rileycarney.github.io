@@ -1333,8 +1333,14 @@
     input.setAttribute('autocomplete', 'off');
     input.setAttribute('spellcheck', 'false');
     input.setAttribute('aria-label', 'Search all apps, files, and saved data');
-    const clearBtn = el('button', 'rc-gsearch-clear-btn', 'Clear');
+    const clearBtn = el('button', 'rc-gsearch-clear-btn');
     clearBtn.type = 'button';
+    clearBtn.title = 'Clear search';
+    clearBtn.setAttribute('aria-label', 'Clear search');
+    clearBtn.appendChild(el('span', 'rc-gsearch-clear-label', 'Clear'));
+    const clearIcon = el('span', 'rc-gsearch-clear-icon', '×');
+    clearIcon.setAttribute('aria-hidden', 'true');
+    clearBtn.appendChild(clearIcon);
     clearBtn.hidden = true;
     const counter = el('span', 'rc-gsearch-counter', '0 items');
     inputBar.appendChild(input);
@@ -1581,6 +1587,9 @@
     const ui = ensureUI();
     if (!ui) return;
     const query = ui.input.value || '';
+    const isSearching = query.trim().length > 0;
+    ui.overlay.classList.toggle('is-searching', isSearching);
+    ui.dialog.classList.toggle('is-searching', isSearching);
     const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const counts = computeCounts(_indexItems);
 
