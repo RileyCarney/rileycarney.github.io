@@ -5,7 +5,8 @@
       require('./shell-parser.js'),
       require('./shell-batch.js'),
       require('./shell-bash.js'),
-      require('./shell-copilot.js')
+      require('./shell-copilot.js'),
+      require('./shell-agy.js')
     );
   } else {
     root.CarnsiShellCommands = factory(
@@ -13,10 +14,11 @@
       root.CarnsiShellParser,
       root.CarnsiShellBatch,
       root.CarnsiShellBash,
-      root.CarnsiShellCopilot
+      root.CarnsiShellCopilot,
+      root.CarnsiShellAgy
     );
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (FS, Parser, Batch, Bash, Copilot) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (FS, Parser, Batch, Bash, Copilot, Agy) {
   'use strict';
 
   const BINARY_EXT_RE = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|eot|wasm|iso|img|bin|dsk|zip|pdf|db)$/i;
@@ -3265,6 +3267,27 @@
             virtualFiles: d.copilotVirtualFiles,
             githubProvider: d.copilotProvider,
             keyVault: d.copilotKeyVault
+          }, ctx);
+          setErrorLevel(code);
+        }
+      });
+    }
+
+    if (Agy && typeof Agy.executeAgyCommand === 'function') {
+      register({
+        name: 'agy',
+        group: 'core',
+        summary: 'Google Antigravity CLI (IAM & lock-enforced file access)',
+        usage: 'agy [help|config|login|logout|model|usage|agentview|init|completion|mcp|plugin|update] [-p "<prompt>"] [--mode <mode>] [--model <name>] [--effort <level>] [--add-dir <dir>] [--project <dir>] [--sandbox] [--dangerously-skip-permissions]',
+        run: async function (args, ctx) {
+          const code = await Agy.executeAgyCommand(args, runtimeApi, {
+            fs: fs,
+            fetchFileText: readTextFromPath,
+            promptInteractive: promptInteractiveFn,
+            policy: d.agyPolicy !== undefined ? d.agyPolicy : d.copilotPolicy,
+            virtualFiles: d.agyVirtualFiles !== undefined ? d.agyVirtualFiles : d.copilotVirtualFiles,
+            geminiProvider: d.agyProvider,
+            keyVault: d.agyKeyVault !== undefined ? d.agyKeyVault : d.copilotKeyVault
           }, ctx);
           setErrorLevel(code);
         }
