@@ -111,10 +111,18 @@
     return { unlocked: true, isGuest: false, username: username, user: user, orgId: orgId, reason: '' };
   }
 
+  function getStoreLs(store) {
+    if (store && store.localStorage && typeof store.localStorage.getItem === 'function') {
+      return store.localStorage;
+    }
+    return store;
+  }
+
   function readStorageItem(key) {
     const store = getSecureStore();
-    if (store && typeof store.getItem === 'function') {
-      return store.getItem(key);
+    const ls = getStoreLs(store);
+    if (ls && typeof ls.getItem === 'function') {
+      return ls.getItem(key);
     }
     if (root && root.localStorage && typeof root.localStorage.getItem === 'function') {
       return root.localStorage.getItem(key);
@@ -124,8 +132,9 @@
 
   function writeStorageItem(key, val) {
     const store = getSecureStore();
-    if (store && typeof store.setItem === 'function') {
-      store.setItem(key, val);
+    const ls = getStoreLs(store);
+    if (ls && typeof ls.setItem === 'function') {
+      ls.setItem(key, val);
       return;
     }
     if (root && root.localStorage && typeof root.localStorage.setItem === 'function') {

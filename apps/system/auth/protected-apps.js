@@ -34,6 +34,7 @@
     'local-sql-bench',
     'password-manager',
     'ai',
+    'ai-connect',
     'encrypted-drives.js'
   ]);
 
@@ -99,7 +100,12 @@
     'pinball.table',
     'pinball.mute',
     // AI API Keys (apps/system/ai/api-keys.js)
-    'carnsi_ai_api_keys_v1'
+    'carnsi_ai_api_keys_v1',
+    // AI Connectors (apps/system/ai/connectors/)
+    'carnsi_ai_connector_keys_v1',
+    'carnsi_ai_conversations_v1',
+    'carnsi_ai_user_narrowing_v1',
+    'carnsi_ai_audit_archive_pass_v1'
   ]);
 
   // Per-app storage map for lazy on-demand decryption & eviction on close.

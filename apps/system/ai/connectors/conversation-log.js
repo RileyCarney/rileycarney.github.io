@@ -596,11 +596,19 @@
 
   // --- Monthly Archive Passphrase & Encrypted Zip ---
 
+  function getStoreLs(store) {
+    if (store && store.localStorage && typeof store.localStorage.getItem === 'function') {
+      return store.localStorage;
+    }
+    return store;
+  }
+
   function getArchivePassphraseFromVault() {
     const store = getSecureStore();
     if (!store || typeof store.isUnlocked !== 'function' || !store.isUnlocked()) return null;
     try {
-      const val = store.getItem(ARCHIVE_KEY_STORAGE);
+      const ls = getStoreLs(store);
+      const val = ls.getItem(ARCHIVE_KEY_STORAGE);
       return val && String(val).trim() ? String(val).trim() : null;
     } catch (_e) {
       return null;
@@ -619,8 +627,9 @@
     const keyBytes = await rc.pbkdf2Sha256(rc.utf8Encode(pass), rc.hexToBytes(salt), 100000, 32);
     const verifierHash = rc.bytesToHex(rc.sha256(keyBytes));
     const store = getSecureStore();
-    if (store && typeof store.setItem === 'function' && store.isUnlocked && store.isUnlocked()) {
-      store.setItem(ARCHIVE_KEY_STORAGE, pass);
+    const ls = getStoreLs(store);
+    if (ls && typeof ls.setItem === 'function' && store && store.isUnlocked && store.isUnlocked()) {
+      ls.setItem(ARCHIVE_KEY_STORAGE, pass);
     }
     const iamOpts = _overrides.rawStorage ? { rawStorage: _overrides.rawStorage } : undefined;
     if (iam && typeof iam.setAiPolicy === 'function') {
