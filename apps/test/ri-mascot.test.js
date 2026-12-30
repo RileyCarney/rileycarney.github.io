@@ -2266,6 +2266,9 @@ test('RCRiTutorial state machine closes stacked modals, toggles views, restores 
       getAttribute(k) {
         return Object.prototype.hasOwnProperty.call(el._attrs, k) ? el._attrs[k] : null;
       },
+      removeAttribute(k) {
+        delete el._attrs[k];
+      },
       addEventListener(type, fn) {
         if (!listeners.has(type)) listeners.set(type, []);
         listeners.get(type).push(fn);
@@ -2303,6 +2306,7 @@ test('RCRiTutorial state machine closes stacked modals, toggles views, restores 
         const noop = () => {};
         return {
           save: noop, restore: noop, translate: noop, scale: noop, rotate: noop,
+          setTransform: noop,
           beginPath: noop, closePath: noop, moveTo: noop, lineTo: noop, arc: noop,
           ellipse: noop, fill: noop, stroke: noop, fillRect: noop, clearRect: noop,
           setLineDash: noop, clip: noop, rect: noop, fillText: noop,
@@ -3151,4 +3155,135 @@ test('marketplace has a valid Professor Ri tutorial.json and matching data-mp-to
   assert.equal(/\.innerHTML\b/.test(tutorialJs), false, 'ri-tutorial.js must not use innerHTML');
   assert.match(tutorialJs, /marketplace:\s*'\.\/system\/marketplace\/tutorial\.json'/, 'ri-tutorial.js must register marketplace tutorial path');
   assert.equal(RiTutorial.resolveTutorialUrl('marketplace'), './system/marketplace/tutorial.json');
+});
+
+test('tutorial exit restores window perch cleanly and prevents background blur deactivation', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+
+  // 1. apps.js isDesktopBackgroundTarget excludes tutorial UI overlays/controls
+  const appsJs = fs.readFileSync(path.join(__dirname, '..', 'apps.js'), 'utf8');
+  const bgTargetMatch = appsJs.match(/function isDesktopBackgroundTarget\([\s\S]*?\n  \}/);
+  assert.ok(bgTargetMatch, 'apps.js must define isDesktopBackgroundTarget');
+  for (const sel of ['.ri-tour-overlay', '.ri-tour-bubble', '.ri-tour-controls', '.ri-tour-list-popover', '.ri-tour-ext-backdrop']) {
+    assert.ok(bgTargetMatch[0].includes(sel), `isDesktopBackgroundTarget must exclude ${sel}`);
+  }
+
+  // 2. RCRiDirector.restoreWindowPerch handles visible vs closed/hidden frames and clears dismissed/suppressed state
+  const directorPath = require.resolve('../system/mascot/ri-director.js');
+  delete require.cache[directorPath];
+
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.innerWidth;
+  const prevHei = globalThis.innerHeight;
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCancelRaf = globalThis.cancelAnimationFrame;
+  const makeMockEl = (tag) => {
+    const classes = new Set();
+    const attrs = new Map();
+    return {
+      tagName: tag.toUpperCase(),
+      id: '',
+      className: '',
+      type: '',
+      hidden: false,
+      style: {},
+      width: 0,
+      height: 0,
+      classList: {
+        add: (c) => classes.add(c),
+        remove: (c) => classes.delete(c),
+        toggle: (c, force) => {
+          const on = force === undefined ? !classes.has(c) : Boolean(force);
+          if (on) classes.add(c); else classes.delete(c);
+          return on;
+        },
+        contains: (c) => classes.has(c)
+      },
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      getAttribute: (k) => attrs.get(k) || '',
+      removeAttribute: (k) => attrs.delete(k),
+      addEventListener: () => {},
+      getContext: () => ({ setTransform: () => {}, clearRect: () => {}, fillRect: () => {} })
+    };
+  };
+  const appended = [];
+  globalThis.innerWidth = 1280;
+  globalThis.innerHeight = 800;
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => {};
+  globalThis.document = {
+    body: {
+      appendChild: (el) => { appended.push(el); return el; },
+      classList: { contains: () => false, add: () => {}, remove: () => {} }
+    },
+    createElement: (tag) => makeMockEl(tag),
+    querySelectorAll: () => [],
+    addEventListener: () => {}
+  };
+
+  try {
+    require(directorPath);
+    const dir = globalThis.RCRiDirector;
+    assert.equal(typeof dir.restoreWindowPerch, 'function', 'RCRiDirector must export restoreWindowPerch');
+
+    assert.equal(dir.restoreWindowPerch(null, 'paint', 'Paint'), false);
+
+    const hiddenFrame = {
+      hidden: true,
+      classList: { contains: () => false },
+      getBoundingClientRect: () => ({ left: 100, top: 80, right: 700, width: 600, height: 400 }),
+      getAttribute: () => 'paint'
+    };
+    assert.equal(dir.restoreWindowPerch(hiddenFrame, 'paint', 'Paint'), false);
+
+    const closedFrame = {
+      hidden: false,
+      classList: { contains: (c) => c === 'is-closed' },
+      getBoundingClientRect: () => ({ left: 100, top: 80, right: 700, width: 600, height: 400 }),
+      getAttribute: () => 'paint'
+    };
+    assert.equal(dir.restoreWindowPerch(closedFrame, 'paint', 'Paint'), false);
+
+    const zeroFrame = {
+      hidden: false,
+      classList: { contains: () => false },
+      getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, width: 0, height: 0 }),
+      getAttribute: () => 'paint'
+    };
+    assert.equal(dir.restoreWindowPerch(zeroFrame, 'paint', 'Paint'), false);
+
+    const visibleFrame = {
+      hidden: false,
+      classList: { contains: () => false },
+      getBoundingClientRect: () => ({ left: 120, top: 90, right: 760, width: 640, height: 420 }),
+      getAttribute: (k) => (k === 'data-app-slug' ? 'paint' : '')
+    };
+    assert.equal(dir.restoreWindowPerch(visibleFrame, 'paint', 'Paint'), true);
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.innerWidth = prevWin;
+    globalThis.innerHeight = prevHei;
+    globalThis.requestAnimationFrame = prevRaf;
+    globalThis.cancelAnimationFrame = prevCancelRaf;
+  }
+
+  // 3. Static checks for ri-director.js restoreWindowPerch clearing dismissed/suppressed state
+  const directorJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-director.js'), 'utf8');
+  const restoreFnMatch = directorJs.match(/function restoreWindowPerch\([\s\S]*?\n  \}/);
+  assert.ok(restoreFnMatch, 'ri-director.js must define restoreWindowPerch');
+  assert.match(restoreFnMatch[0], /dismissedWindowPerch\s*=\s*null/, 'restoreWindowPerch must clear dismissedWindowPerch');
+  assert.match(restoreFnMatch[0], /windowPerchSuppressUntil\s*=\s*0/, 'restoreWindowPerch must clear windowPerchSuppressUntil');
+  assert.match(restoreFnMatch[0], /phase:\s*'perch'/, 'restoreWindowPerch must place Ri directly into perch phase');
+
+  // 4. Static checks for ri-tutorial.js perch scale sync, somersault clamp, and close handoff
+  const tutorialJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-tutorial.js'), 'utf8');
+  const originFnMatch = tutorialJs.match(/function computeTitleBarPerchOrigin\([\s\S]*?\n  \}/);
+  assert.ok(originFnMatch, 'ri-tutorial.js must define computeTitleBarPerchOrigin');
+  assert.match(originFnMatch[0], /RCRiRender\.getScale\(\)/, 'computeTitleBarPerchOrigin must use RCRiRender.getScale()');
+
+  const finishCloseMatch = tutorialJs.match(/function finishClose\([\s\S]*?\n  \}/);
+  assert.ok(finishCloseMatch, 'ri-tutorial.js must define finishClose');
+  assert.match(finishCloseMatch[0], /RCRiBridge\.focusApp\(closingSlug\)/, 'finishClose must re-focus an inactive host window via RCRiBridge.focusApp');
+  assert.match(finishCloseMatch[0], /RCRiDirector\.restoreWindowPerch\(closingFrame,\s*closingSlug,\s*closingTitle\)/, 'finishClose must hand off to RCRiDirector.restoreWindowPerch');
 });

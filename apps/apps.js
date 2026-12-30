@@ -16980,6 +16980,7 @@
     return !target.closest(
       '.desktop-icon, .left-apps-launcher, #retro-win-frame, .app-win-frame, .retro-taskbar, ' +
       '.menu-dropdown, .about-modal-backdrop, .cal-popup, .cal-day-popup, .cal-win, ' +
+      '.ri-tour-overlay, .ri-tour-bubble, .ri-tour-controls, .ri-tour-list-popover, .ri-tour-ext-backdrop, ' +
       'button, a, input, textarea, select, label'
     );
   }

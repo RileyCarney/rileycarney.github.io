@@ -797,13 +797,16 @@
     if (hostFrameEl && typeof hostFrameEl.getBoundingClientRect === 'function') {
       try {
         var fRect = hostFrameEl.getBoundingClientRect();
+        var perchScale = (root.RCRiRender && typeof root.RCRiRender.getScale === 'function') ? root.RCRiRender.getScale() : s;
+        var perchSw = 24 * perchScale;
+        var perchSh = 32 * perchScale;
         var perch;
         if (root.RCRiDirector && typeof root.RCRiDirector.computeWindowPerchTarget === 'function') {
-          perch = root.RCRiDirector.computeWindowPerchTarget(fRect, spriteW, spriteH, s);
+          perch = root.RCRiDirector.computeWindowPerchTarget(fRect, perchSw, perchSh, perchScale);
         } else {
           perch = {
-            x: Math.max(fRect.left + 20, fRect.right - spriteW - 140),
-            y: Math.max(4, Math.round(fRect.top - 19 * s))
+            x: Math.max(fRect.left + 20, fRect.right - perchSw - 140),
+            y: Math.max(4, Math.round(fRect.top - 19 * perchScale))
           };
         }
         return {
@@ -2861,14 +2864,22 @@
         : { left: 0, top: 0 };
       var offX = (ovRect && typeof ovRect.left === 'number') ? ovRect.left : 0;
       var offY = (ovRect && typeof ovRect.top === 'number') ? ovRect.top : 0;
+      var isSomersault = activeState.mode === 'somersault';
+      var drawScale = isSomersault && root.RCRiRender && typeof root.RCRiRender.getScale === 'function'
+        ? root.RCRiRender.getScale()
+        : activeState.scale;
+      var airY = offY + activeState.curY;
+      if (isSomersault) {
+        airY = Math.max(4, airY);
+      }
       drawWalkingProfessorRi(airCanvasCtx, {
         x: offX + activeState.curX,
-        y: offY + activeState.curY,
-        scale: activeState.scale,
+        y: airY,
+        scale: drawScale,
         mode: activeState.mode,
         flipX: activeState.facingLeft,
         phase: activeState.animPhase,
-        spinAngle: activeState.mode === 'somersault' ? activeState.spinAngle : 0,
+        spinAngle: isSomersault ? activeState.spinAngle : 0,
         squash: activeState.mode === 'enterJump' ? activeState.landSquash : 0,
         shadowScale: enterShadowScale,
         landY: typeof enterLandY === 'number' ? offY + enterLandY : undefined,
@@ -3554,6 +3565,9 @@
       activeState.spinAngle = pose.spinAngle;
       renderCanvasFrame();
       if (p >= 1) {
+        activeState.curX = anim.endX;
+        activeState.curY = anim.endY;
+        activeState.spinAngle = 0;
         finishClose();
         return;
       }
@@ -3984,6 +3998,10 @@
   }
 
   function finishClose() {
+    var closingFrame = hostFrameEl;
+    var closingSlug = activeState.slug;
+    var closingTitle = activeState.appTitle;
+    var shouldRestorePerch = Boolean(closingFrame && !isHostWindowGone());
     activeState.open = false;
     activeState.listOpen = false;
     activeState.slug = null;
@@ -4039,6 +4057,15 @@
       overlayEl.hidden = true;
       if (overlayEl.parentNode) {
         overlayEl.parentNode.removeChild(overlayEl);
+      }
+    }
+    if (shouldRestorePerch) {
+      if (closingFrame.classList && closingFrame.classList.contains('is-inactive') &&
+          closingSlug && root.RCRiBridge && typeof root.RCRiBridge.focusApp === 'function') {
+        try { root.RCRiBridge.focusApp(closingSlug); } catch (_e) { /* ignore unregistered modal slugs */ }
+      }
+      if (root.RCRiDirector && typeof root.RCRiDirector.restoreWindowPerch === 'function') {
+        root.RCRiDirector.restoreWindowPerch(closingFrame, closingSlug, closingTitle);
       }
     }
   }

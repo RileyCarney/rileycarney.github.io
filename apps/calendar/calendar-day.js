@@ -464,7 +464,6 @@
 
   fAllDay.addEventListener('change', syncAllDay);
   document.getElementById('ev-close').addEventListener('click', closeModal);
-  document.getElementById('ev-cancel').addEventListener('click', closeModal);
   modal.addEventListener('click', function (ev) { if (ev.target === modal) closeModal(); });
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape' && !modal.hidden) { ev.stopPropagation(); closeModal(); }

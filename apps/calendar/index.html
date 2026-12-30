@@ -46,7 +46,10 @@
     <div class="cal-modal-card">
       <div class="cal-modal-head">
         <h2 id="ev-modal-title">New Event</h2>
-        <button id="ev-close" type="button" aria-label="Close event dialog">X</button>
+        <div class="cal-modal-head-actions">
+          <button id="ev-save" type="submit" form="ev-form" class="cal-btn-primary cal-modal-icon-btn" aria-label="Save event" title="Save event"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M2.5 8.5L6.5 12.5L13.5 3.5"/></svg></button>
+          <button id="ev-close" type="button" class="cal-modal-icon-btn" aria-label="Close event dialog" title="Close">X</button>
+        </div>
       </div>
       <form id="ev-form" class="cal-modal-form" novalidate>
         <label class="cal-field">
@@ -82,9 +85,6 @@
         <p id="ev-error" class="cal-error" role="alert" hidden></p>
         <div class="cal-modal-actions">
           <button id="ev-delete" type="button" class="cal-btn-danger" hidden>Delete</button>
-          <span class="cal-spacer"></span>
-          <button id="ev-cancel" type="button">Cancel</button>
-          <button type="submit" class="cal-btn-primary">Save</button>
         </div>
       </form>
     </div>

@@ -4142,6 +4142,63 @@
     });
   }
 
+  function restoreWindowPerch(frame, slug, title) {
+    if (!frame || currentMode === 'off') return false;
+    if (frame.hidden) return false;
+    if (frame.classList && (frame.classList.contains('is-closed') || frame.classList.contains('is-minimized') || frame.classList.contains('is-restoring-hidden'))) {
+      return false;
+    }
+    var rect = typeof frame.getBoundingClientRect === 'function' ? frame.getBoundingClientRect() : null;
+    if (!rect || rect.width <= 0 || rect.height <= 0) return false;
+    dismissedWindowPerch = null;
+    windowPerchSuppressUntil = 0;
+    ragdollState = null;
+    pointState = null;
+    pendingAction = null;
+    if (climbPhase !== 'idle') endClimb();
+    var scale = render ? render.getScale() : 3;
+    var sw = sprites ? sprites.WIDTH * scale : 72;
+    var sh = sprites ? sprites.HEIGHT * scale : 96;
+    var target = computeWindowPerchTarget(rect, sw, sh, scale);
+    var resolvedSlug = slug || (frame.getAttribute ? frame.getAttribute('data-app-slug') : '') || '';
+    var resolvedTitle = title || resolvedSlug;
+    windowPerchState = {
+      phase: 'perch',
+      frame: frame,
+      slug: resolvedSlug,
+      title: resolvedTitle,
+      startX: target.x,
+      startY: target.y,
+      x: target.x,
+      y: target.y,
+      targetX: target.x,
+      targetY: target.y,
+      t: 0,
+      duration: 0.42,
+      jumpArcH: 48,
+      prevRectLeft: rect.left,
+      prevRectTop: rect.top,
+      winVx: 0,
+      winVy: 0,
+      dragging: false,
+      bodyTilt: 0,
+      bodyV: 0,
+      lArmA: 0,
+      lArmV: 0,
+      rArmA: 0,
+      rArmV: 0
+    };
+    roamX = target.x;
+    roamY = target.y;
+    roamInitialized = true;
+    if (desktopActive) {
+      ensureDesktopLayer();
+    }
+    syncAppInteractionLayer();
+    if (desktopActive && render) render.startLoop(stepDesktop);
+    return true;
+  }
+
   root.RCRiDirector = Object.freeze({
     startDesktop: startDesktop,
     mountLoginCameo: mountLoginCameo,
@@ -4162,6 +4219,7 @@
     hasOpenAppWindow: hasOpenAppWindow,
     getFocusedAppWindow: getFocusedAppWindow,
     computeWindowPerchTarget: computeWindowPerchTarget,
+    restoreWindowPerch: restoreWindowPerch,
     createDismissedWindowPerch: createDismissedWindowPerch,
     shouldBlockWindowPerch: shouldBlockWindowPerch,
     shouldClearDismissedWindowOnFocus: shouldClearDismissedWindowOnFocus,
