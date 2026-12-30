@@ -14,9 +14,12 @@
   <script src="../system/auth/storage-bridge.js"></script>
   <script src="../system/theme-sync.js?v=1"></script>
   <script src="../system/no-zoom.js?v=1"></script>
+  <script src="../system/tooltips.js?v=1" defer></script>
   <meta name="app-tags" content="AI, Finance, Utility" />
   <meta name="carnsi-app-slug" content="ai-cost-calculator" />
   <link rel="alternate" type="text/plain" href="llms.txt" title="LLM Context" />
+  <link rel="describedby" type="application/openapi+json" href="openapi.json" title="OpenAPI 3.1 Specification" />
+  <link rel="stylesheet" href="../system/ai/ai-ui.css?v=1" />
 </head>
 <body>
   <div id="app-loader" class="app-loader" data-auto-loader="500" role="status" aria-live="polite" aria-label="Loading AI Cost Calculator">
@@ -140,5 +143,9 @@
   <script src="export.js"></script>
   <script src="app.js"></script>
   <script src="../app-telemetry.js" defer></script>
+  <script src="../system/ai/api-keys.js?v=1"></script>
+  <script src="../system/ai/api-keys-ui.js?v=1"></script>
+  <script src="../system/ai/ai-bridge.js?v=1"></script>
+  <script src="../system/ai/app-adapters.js?v=1"></script>
 </body>
 </html>

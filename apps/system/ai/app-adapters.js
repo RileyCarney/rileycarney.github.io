@@ -637,6 +637,84 @@
           actions: buildDesignActions(s, env)
         };
 
+      case 'ai-cost-calculator':
+        return {
+          slug: s,
+          title: 'AI Cost Calculator',
+          version: '1.0.0',
+          protected: false,
+          ephemeral: true,
+          actions: {
+            estimateTokens: {
+              description: 'Approximate token count (low, expected, high) for a text, code, JSON or CJK string.',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                required: ['text'],
+                properties: {
+                  text: { type: 'string' },
+                  kind: { type: 'string', enum: ['auto', 'prose', 'code', 'json', 'cjk'] }
+                }
+              },
+              handler: function (params) {
+                if (!env || !env.AiEstimate) throw makeErr('INTERNAL_ERROR', 'AI estimate module not loaded.');
+                return env.AiEstimate.estimateTokens(params.text, { kind: params.kind || 'auto' });
+              }
+            },
+            estimateCost: {
+              description: 'Compare estimated USD cost per run, day and month across AI models for a workload (draft, unverified prices).',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  scenario: { type: 'string', enum: ['chat', 'agent', 'rag', 'summarize', 'batch', 'vision', 'audio', 'custom'] },
+                  params: { type: 'object' },
+                  inputTokens: { type: 'number', minimum: 0 },
+                  outputTokens: { type: 'number', minimum: 0 },
+                  calls: { type: 'number', minimum: 1 },
+                  runsPerDay: { type: 'number', minimum: 0 },
+                  daysPerMonth: { type: 'number', minimum: 1, maximum: 31 },
+                  cachedPercent: { type: 'number', minimum: 0, maximum: 100 },
+                  batch: { type: 'boolean' },
+                  modelIds: { type: 'array', items: { type: 'string' } }
+                }
+              },
+              handler: function (params) {
+                if (!env || !env.AiPricing || !env.AiScenarios || !env.AI_PRICING || !env.AiEstimate) {
+                  throw makeErr('INTERNAL_ERROR', 'AI cost modules not loaded.');
+                }
+                const sc = env.AiScenarios.get(params.scenario || 'custom');
+                let shape;
+                let runs = params.runsPerDay;
+                if (params.inputTokens != null || params.outputTokens != null) {
+                  shape = { input: params.inputTokens || 0, output: params.outputTokens || 0, calls: params.calls || 1 };
+                } else {
+                  const merged = Object.assign(env.AiScenarios.defaults(sc), params.params || {});
+                  shape = sc.shape(merged);
+                  if (runs == null) runs = merged.runs;
+                }
+                const plan = {
+                  cachedFraction: Math.min(100, Math.max(0, params.cachedPercent || 0)) / 100,
+                  batch: params.batch === true || (params.batch == null && sc.batch === true),
+                  runsPerDay: runs == null ? 1 : runs,
+                  daysPerMonth: params.daysPerMonth || 22
+                };
+                const wanted = Array.isArray(params.modelIds) && params.modelIds.length ? new Set(params.modelIds) : null;
+                const band = { low: env.AiEstimate.BAND_LOW, expected: 1, high: env.AiEstimate.BAND_HIGH };
+                const results = env.AI_PRICING.models
+                  .filter(function (m) { return !wanted || wanted.has(m.id); })
+                  .map(function (m) {
+                    const r = env.AiPricing.rollup(m, band, shape, plan);
+                    return { id: m.id, name: m.name, provider: m.provider, perRunUsd: r.expected.run, perDayUsd: r.expected.day,
+                      perMonthUsd: r.expected.month, monthRangeUsd: [r.low.month, r.high.month], fitsContext: r.fits, verified: !!m.verified };
+                  })
+                  .sort(function (a, b) { return a.perMonthUsd - b.perMonthUsd; });
+                return { currency: 'USD', priceAsOf: env.AI_PRICING.asOf, pricesVerified: false, usage: shape, results: results };
+              }
+            }
+          }
+        };
+
       case 'har-analyzer':
         return {
           slug: s,

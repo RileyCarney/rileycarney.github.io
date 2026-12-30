@@ -157,6 +157,7 @@
   // Apps explicitly audited as having no personal/sensitive persistent storage.
   const PUBLIC_APP_SLUGS = Object.freeze([
     'har-analyzer',
+    'ai-cost-calculator',
     'dashboard-design',
     'general-design',
     'icon-design',
