@@ -103,7 +103,8 @@
       (root && root.CarnSiAiToolsFsDrive) || (typeof require === 'function' ? safeReq('./tools/fs-drive.js') : null),
       (root && root.CarnSiAiToolsFsPicker) || (typeof require === 'function' ? safeReq('./tools/fs-picker.js') : null),
       (root && root.CarnSiAiToolsShell) || (typeof require === 'function' ? safeReq('./tools/shell.js') : null),
-      (root && root.CarnSiAiToolsHub) || (typeof require === 'function' ? safeReq('./tools/hub.js') : null)
+      (root && root.CarnSiAiToolsHub) || (typeof require === 'function' ? safeReq('./tools/hub.js') : null),
+      (root && root.CarnSiAiToolsGitHub) || (typeof require === 'function' ? safeReq('./tools/github.js') : null)
     ];
     for (let i = 0; i < mods.length; i++) {
       if (mods[i] && typeof mods[i].createTools === 'function') {
