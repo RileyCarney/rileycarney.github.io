@@ -3102,3 +3102,53 @@ test('log has a valid Professor Ri tutorial.json and matching data-log-tour attr
   assert.match(tutorialJs, /log:\s*'\.\/system\/log\/tutorial\.json'/, 'ri-tutorial.js must register log tutorial path');
   assert.equal(RiTutorial.resolveTutorialUrl('log'), './system/log/tutorial.json');
 });
+
+test('marketplace has a valid Professor Ri tutorial.json and matching data-mp-tour attributes', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  const validIcons = new Set(RiTutorial.ARCH_ICON_KEYS);
+
+  const planPath = path.join(__dirname, '..', 'system', 'marketplace', 'tutorial.json');
+  assert.ok(fs.existsSync(planPath), 'missing apps/system/marketplace/tutorial.json');
+  const parsed = RiTutorial.parseTutorialJson(fs.readFileSync(planPath, 'utf8'));
+  assert.ok(parsed.appSummary.length >= 20, 'marketplace: missing appSummary');
+  assert.ok(parsed.pieces.length >= 8, `marketplace: expected >= 8 pieces, got ${parsed.pieces.length}`);
+
+  const marketplaceJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'marketplace', 'marketplace.js'), 'utf8');
+
+  for (const p of parsed.pieces) {
+    assert.ok(p.name.length > 0, `piece ${p.index}: missing name`);
+    assert.ok(p.summary.length >= 25, `piece ${p.index}: summary too short`);
+    assert.ok(p.blackboardText.length >= 25, `piece ${p.index}: blackboardText too short`);
+    assert.ok(p.blackboardDiagram.length >= 5, `piece ${p.index}: blackboardDiagram missing`);
+    assert.ok(p.architectureDiagram.nodes.length >= 2, `piece ${p.index}: expected >= 2 architectureDiagram nodes`);
+    for (const node of p.architectureDiagram.nodes) {
+      assert.ok(validIcons.has(node.icon), `piece ${p.index}: invalid arch icon "${node.icon}"`);
+      assert.ok(node.label.length > 0, `piece ${p.index}: empty arch node label`);
+    }
+    assert.ok(p.codeExample && p.codeExample.file.endsWith('.js'), `piece ${p.index}: codeExample.file must end with .js`);
+    assert.ok(p.codeExample.code.length >= 20, `piece ${p.index}: codeExample.code too short`);
+    assert.ok(p.companyExamples.length >= 2, `piece ${p.index}: expected >= 2 company examples`);
+    for (const ex of p.companyExamples) {
+      assert.ok(ex.url && ex.url.startsWith('https://') && RiTutorial.isSafeExternalUrl(ex.url), `piece ${p.index}: invalid https:// url for ${ex.company}`);
+    }
+    assert.equal(p.clickSelector, '', `piece ${p.index}: must not define clickSelector on Marketplace controls`);
+
+    const tourMatches = p.selector.matchAll(/data-mp-tour="([^"]+)"/g);
+    let foundAny = false;
+    for (const m of tourMatches) {
+      foundAny = true;
+      assert.ok(
+        marketplaceJs.includes(`setAttribute('data-mp-tour', '${m[1]}')`),
+        `marketplace.js must set data-mp-tour="${m[1]}" for piece ${p.index}`
+      );
+    }
+    assert.ok(foundAny, `piece ${p.index}: selector must reference at least one data-mp-tour attribute`);
+  }
+
+  const tutorialJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-tutorial.js'), 'utf8');
+  assert.equal(/\.innerHTML\b/.test(tutorialJs), false, 'ri-tutorial.js must not use innerHTML');
+  assert.match(tutorialJs, /marketplace:\s*'\.\/system\/marketplace\/tutorial\.json'/, 'ri-tutorial.js must register marketplace tutorial path');
+  assert.equal(RiTutorial.resolveTutorialUrl('marketplace'), './system/marketplace/tutorial.json');
+});

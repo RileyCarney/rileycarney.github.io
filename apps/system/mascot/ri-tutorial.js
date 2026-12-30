@@ -23,7 +23,8 @@
   var SYSTEM_TUTORIAL_PATHS = Object.freeze({
     statistics: './system/statistics/tutorial.json',
     'organization-settings': './system/auth/tutorial.json',
-    log: './system/log/tutorial.json'
+    log: './system/log/tutorial.json',
+    marketplace: './system/marketplace/tutorial.json'
   });
 
   function resolveTutorialUrl(slug) {

@@ -1,0 +1,446 @@
+{
+  "appSummary": "Marketplace is the built-in app catalog and package manager for carn.si, rendered by apps/system/marketplace/marketplace.js. It lets you search, filter, install, launch, and uninstall non-default built-in apps under your profile, sideload custom .zip or .html apps into IndexedDB with sandboxed package validation, and (for Organization Administrators) manage per-app IAM group and member access policies.",
+  "pieces": [
+    {
+      "name": "Marketplace Search Bar",
+      "summary": "The search input filters the marketplace catalog in real time as you type. It checks each app's title, slug, description, and tags case-insensitively and combines directly with the status dropdown so you can quickly locate any built-in or custom External app.",
+      "blackboardText": "Professor Ri taps his chalk beside the search box: normalizing the query once with trim().toLowerCase() and matching across a combined haystack string makes discovery instantaneous without touching the network or re-fetching the catalog.",
+      "blackboardDiagram": "[Input Event]\n     |\n     v\n[filterText = value.trim().toLowerCase()]\n     |\n     v\n[Match title + slug + desc + tags] -> [renderCatalog()]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "search",
+            "label": "Search Input",
+            "sub": "live query"
+          },
+          {
+            "icon": "code",
+            "label": "marketplace.js",
+            "sub": "filterText match"
+          },
+          {
+            "icon": "ui",
+            "label": "App Grid",
+            "sub": "instant update"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/marketplace/marketplace.js",
+        "code": "searchInput.addEventListener('input', function () {\n  filterText = searchInput.value.trim().toLowerCase();\n  renderCatalog();\n});"
+      },
+      "companyExamples": [
+        {
+          "company": "Apple",
+          "app": "Mac App Store",
+          "detail": "Filters applications dynamically across titles, categories, and descriptive metadata from a persistent search field.",
+          "url": "https://www.apple.com/app-store/"
+        },
+        {
+          "company": "Microsoft",
+          "app": "Visual Studio Code Marketplace",
+          "detail": "Searches extension names, identifiers, descriptions, and tags instantaneously as users type.",
+          "url": "https://marketplace.visualstudio.com/"
+        }
+      ],
+      "selector": "[data-mp-tour=\"search\"]",
+      "anchor": {
+        "x": 24,
+        "y": 12
+      },
+      "tourSpot": "Search Filter Input"
+    },
+    {
+      "name": "Install Status Filter & Catalog Counter",
+      "summary": "The status dropdown switches the grid between All apps, Available (not yet installed to your profile), and Installed (built-in apps shown on your desktop plus custom External apps). Next to it, the monospace counter displays visible / total apps matching your active search and filter.",
+      "blackboardText": "Professor Ri underlines the ratio badge: showing visible / total right next to the status dropdown prevents confusion when a filter hides installed or available apps — you always know how large the full catalog is!",
+      "blackboardDiagram": "[Catalog Apps]\n      |\n      v\n[filterMode: all | available | installed]\n      |\n      +--> [visible cards rendered]\n      +--> [countLabel = \"visible / total\"]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "filter",
+            "label": "Status Select",
+            "sub": "All / Avail / Inst"
+          },
+          {
+            "icon": "code",
+            "label": "renderCatalog()",
+            "sub": "combine filters"
+          },
+          {
+            "icon": "list",
+            "label": "Count Label",
+            "sub": "visible / total"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/marketplace/marketplace.js",
+        "code": "if (filterMode === 'available' && installed) return false;\nif (filterMode === 'installed' && !installed) return false;\ncountLabel.textContent = visible.length + ' / ' + catalog.length;"
+      },
+      "companyExamples": [
+        {
+          "company": "Canonical",
+          "app": "Snap Store / App Center",
+          "detail": "Separates browsable catalog entries from already installed packages while tracking item totals.",
+          "url": "https://snapcraft.io/store"
+        },
+        {
+          "company": "Valve",
+          "app": "Steam Library Filters",
+          "detail": "Pairs state-based dropdown filters with live visible-versus-total counters to slice large app catalogs.",
+          "url": "https://store.steampowered.com/"
+        }
+      ],
+      "selector": "[data-mp-tour=\"filter-select\"], [data-mp-tour=\"count\"]",
+      "anchor": {
+        "x": 56,
+        "y": 12
+      },
+      "tourSpot": "Status Filter & Counter"
+    },
+    {
+      "name": "App Catalog Cards & Status Badges",
+      "summary": "Each card presents an app's icon, title, short description, and action buttons. Built-in apps that are active on your profile display an Installed badge, while sideloaded packages show External along with their version tag. Default desktop apps and protected system apps are automatically excluded from Marketplace.",
+      "blackboardText": "Professor Ri draws a boundary box around the catalog filter: hiding protected system apps and default unhidden apps guarantees you can never accidentally remove the desktop essentials while keeping optional tools neatly curated.",
+      "blackboardDiagram": "[getApps()]\n    |\n    v\n[Keep: source === 'INSTALLED'\n   OR (!isProtected && !isDefault)]\n    |\n    v\n[Sort A-Z] -> [Card + Installed / External Badge]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "layers",
+            "label": "getCatalogApps()",
+            "sub": "exclude core apps"
+          },
+          {
+            "icon": "ui",
+            "label": "mp-card",
+            "sub": "icon, title, desc"
+          },
+          {
+            "icon": "check",
+            "label": "Status Badges",
+            "sub": "Installed / External"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/marketplace/marketplace.js",
+        "code": "if (isCustom) {\n  titleRow.appendChild(el('span', 'retro-tag am-badge-external', 'External'));\n} else if (isInstalled) {\n  titleRow.appendChild(el('span', 'retro-tag am-badge-installed', 'Installed'));\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Mozilla",
+          "app": "Firefox Add-ons Manager",
+          "detail": "Displays clean extension cards with icons, concise summaries, and explicit installed or source badges.",
+          "url": "https://addons.mozilla.org/"
+        },
+        {
+          "company": "Google",
+          "app": "Chrome Web Store",
+          "detail": "Distinguishes installed items from available listings inside a consistent card grid with version metadata.",
+          "url": "https://chromewebstore.google.com/"
+        }
+      ],
+      "selector": "[data-mp-tour=\"card\"], [data-mp-tour=\"grid\"]",
+      "anchor": {
+        "x": 35,
+        "y": 42
+      },
+      "tourSpot": "Marketplace App Cards"
+    },
+    {
+      "name": "Install App Button (+)",
+      "summary": "On any Available built-in app card, the plus (+) button installs that app into your active profile by calling onToggleHidden(slug, false). The app immediately appears on your desktop and launcher, a green confirmation banner reports success, and the card's buttons switch to Open and Uninstall.",
+      "blackboardText": "Professor Ri points at the + icon: built-in apps already ship with carn.si, so installing one flips its per-profile hidden flag to false — instant installation with zero extra download wait!",
+      "blackboardDiagram": "[Click + Install Button]\n          |\n          v\n[onToggleHidden(slug, false)]\n          |\n          v\n[Profile Desktop Updated + Success Banner]\n          |\n          v\n[Card Swaps to Open & Uninstall]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "sparkles",
+            "label": "+ Button",
+            "sub": "disable during click"
+          },
+          {
+            "icon": "sync",
+            "label": "onToggleHidden",
+            "sub": "hidden = false"
+          },
+          {
+            "icon": "check",
+            "label": "Desktop Sync",
+            "sub": "success banner"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/marketplace/marketplace.js",
+        "code": "installBtn.addEventListener('click', async function () {\n  installBtn.disabled = true;\n  await onToggleHidden(app.slug, false);\n  setBanner('Installed \"' + (app.title || app.slug) + '\" to your profile.', 'success');\n  renderCatalog();\n});"
+      },
+      "companyExamples": [
+        {
+          "company": "Apple",
+          "app": "App Store Get Button",
+          "detail": "Disables while activating, updates app state immediately, and swaps into an Open action once ready.",
+          "url": "https://www.apple.com/app-store/"
+        },
+        {
+          "company": "Notion",
+          "app": "Notion Integration Marketplace",
+          "detail": "Enables optional workspace tools per profile with immediate feedback and clear status confirmation.",
+          "url": "https://www.notion.so/integrations"
+        }
+      ],
+      "selector": "[data-mp-tour=\"install-btn\"], [data-mp-tour=\"card-actions\"], [data-mp-tour=\"grid\"]",
+      "anchor": {
+        "x": 42,
+        "y": 36
+      },
+      "tourSpot": "Install (+) Button"
+    },
+    {
+      "name": "Open App Button (Door Icon)",
+      "summary": "Once an app is installed (either built-in or custom External), the door icon button launches it directly from Marketplace via launchApp(slug). On desktop it opens or focuses the app window right away; on mobile it closes the Marketplace overlay and opens the app view.",
+      "blackboardText": "Professor Ri notes the door icon: keeping a direct launcher right beside the Installed status lets you try out newly enabled apps without hunting back through the desktop grid or Start menu.",
+      "blackboardDiagram": "[Click Door (Open) Button]\n            |\n            v\n    [launchApp(app.slug)]\n            |\n            v\n[Focus / Open App Window]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "export",
+            "label": "Door Button",
+            "sub": "installed apps only"
+          },
+          {
+            "icon": "code",
+            "label": "launchApp(slug)",
+            "sub": "hub dispatcher"
+          },
+          {
+            "icon": "ui",
+            "label": "App Window",
+            "sub": "open or focus"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/marketplace/marketplace.js",
+        "code": "openBtn.title = 'Open ' + (app.title || app.slug);\nopenBtn.appendChild(createDoorIconSvg(14));\nopenBtn.addEventListener('click', function () {\n  launchApp(app.slug);\n});"
+      },
+      "companyExamples": [
+        {
+          "company": "Microsoft",
+          "app": "Microsoft Store",
+          "detail": "Provides a direct Open action on installed app listings so users can jump straight into the launched app.",
+          "url": "https://apps.microsoft.com/"
+        },
+        {
+          "company": "Google",
+          "app": "Google Play Store",
+          "detail": "Turns the install area into a direct launch button immediately after an application becomes active.",
+          "url": "https://play.google.com/store"
+        }
+      ],
+      "selector": "[data-mp-tour=\"open-btn\"], [data-mp-tour=\"card-actions\"], [data-mp-tour=\"grid\"]",
+      "anchor": {
+        "x": 36,
+        "y": 36
+      },
+      "tourSpot": "Open (Door) Button"
+    },
+    {
+      "name": "Uninstall App Button (−)",
+      "summary": "The minus (−) button handles two different paths depending on app source. For built-in apps, it hides the app from your profile right away so you can re-install it anytime. For custom External apps, it opens a danger confirmation dialog via RCDialog.confirm before permanently deleting stored IndexedDB files, closing the window, and clearing usage statistics.",
+      "blackboardText": "Professor Ri draws a safety shield next to custom apps: hiding a built-in app is reversible with one click, whereas removing an External app destroys its IndexedDB bundle — so carn.si always confirms first!",
+      "blackboardDiagram": "[Click − Uninstall]\n         |\n   +-----+------+\n   v            v\n[Built-in]   [Custom External]\n   |            |\n[Hide Flag]  [RCDialog.confirm -> Delete IDB + Stats]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "warning",
+            "label": "− Button",
+            "sub": "built-in vs custom"
+          },
+          {
+            "icon": "shield",
+            "label": "RCDialog.confirm",
+            "sub": "custom safety check"
+          },
+          {
+            "icon": "database",
+            "label": "Cleanup",
+            "sub": "hide or wipe IDB"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/marketplace/marketplace.js",
+        "code": "if (isCustom) {\n  const confirmed = await window.RCDialog.confirm(\n    'Uninstall custom app \"' + (app.title || app.slug) + '\" (' + app.slug + ')?'\n  );\n  if (!confirmed) return;\n  await onUninstallCustom(app.slug);\n} else {\n  await onToggleHidden(app.slug, true);\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Apple",
+          "app": "iOS / macOS App Removal",
+          "detail": "Distinguishes reversible hiding from permanent deletion of an app together with its stored data.",
+          "url": "https://support.apple.com/guide/mac-help/install-and-uninstall-apps-mh35835/mac"
+        },
+        {
+          "company": "Homebrew",
+          "app": "brew uninstall",
+          "detail": "Cleanly removes installed packages and reports success or failure clearly after each operation.",
+          "url": "https://brew.sh/"
+        }
+      ],
+      "selector": "[data-mp-tour=\"uninstall-btn\"], [data-mp-tour=\"card-actions\"], [data-mp-tour=\"grid\"]",
+      "anchor": {
+        "x": 46,
+        "y": 36
+      },
+      "tourSpot": "Uninstall (−) Button"
+    },
+    {
+      "name": "Uninstall All Button (− ∀)",
+      "summary": "The toolbar's red minus-for-all (− ∀) button bulk-uninstalls every currently installed marketplace app in one sweep. It stays disabled when zero marketplace apps are installed, prompts with a danger confirmation listing how many custom apps will lose stored files and statistics, processes each removal sequentially, and reports a summary banner with any failures.",
+      "blackboardText": "Professor Ri circles the mathematical ∀ (for all) symbol: combining dynamic disabled state with an explicit confirmation count prevents accidental wipes while making clean-slate profile resets effortless.",
+      "blackboardDiagram": "[installedCount === 0] -> [Button Disabled]\n\n[Click − ∀] -> [RCDialog.confirm (count + custom note)]\n                     |\n                     v\n        [Loop: onUninstallCustom / onToggleHidden]\n                     |\n                     v\n           [Summary Banner + renderCatalog()]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "warning",
+            "label": "− ∀ Button",
+            "sub": "bulk uninstall"
+          },
+          {
+            "icon": "shield",
+            "label": "Confirm Modal",
+            "sub": "shows custom count"
+          },
+          {
+            "icon": "sync",
+            "label": "Sequential Loop",
+            "sub": "collects errors"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/marketplace/marketplace.js",
+        "code": "uninstallAllBtn.disabled = installedCount === 0;\nfor (let i = 0; i < installedApps.length; i += 1) {\n  const app = installedApps[i];\n  if (app.source === 'INSTALLED') await onUninstallCustom(app.slug);\n  else await onToggleHidden(app.slug, true);\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Microsoft",
+          "app": "Visual Studio Code Extensions",
+          "detail": "Supports bulk cleanup of optional extensions with clear state guards and user feedback.",
+          "url": "https://code.visualstudio.com/docs/editor/extension-marketplace"
+        },
+        {
+          "company": "Docker",
+          "app": "Docker Desktop Prune",
+          "detail": "Requires explicit confirmation stating how many resources will be removed before bulk cleanup runs.",
+          "url": "https://docs.docker.com/engine/manage-resources/pruning/"
+        }
+      ],
+      "selector": "[data-mp-tour=\"uninstall-all-btn\"]",
+      "anchor": {
+        "x": 80,
+        "y": 12
+      },
+      "tourSpot": "Uninstall All Button"
+    },
+    {
+      "name": "Install Custom App (+ Grid) & Package Validator",
+      "summary": "The toolbar's + grid button opens the Install Custom App (.zip / .html) modal. Inside, you can drag and drop a package or click Browse..., toggle 'Allow access to host storage' (which switches the sandbox iframe between isolated and allow-same-origin), inspect AppStore's validation report (metadata table plus Accepted, Skipped, and Rejected file lists), then click Install App (or Replace Installed App), Cancel, or the × close button.",
+      "blackboardText": "Professor Ri taps his chalk on the sandbox notice: inspecting every file inside the ZIP/HTML before writing to IndexedDB stops bad manifests and warns you clearly before granting host storage access — zero outbound network, no popups!",
+      "blackboardDiagram": "[Click + Grid] -> [Open Modal]\n                      |\n         [Drop File / Browse... (.zip | .html)]\n                      |\n                      v\n         [AppStore.inspectZip / inspectHtml]\n                      |\n    +-----------------+-----------------+\n    v                                   v\n[Accepted / Skipped / Rejected]  [Host Storage Checkbox]\n                      |\n                      v\n       [Install App / Replace | Cancel | ×]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "zip",
+            "label": "Drop / Browse",
+            "sub": ".zip or .html"
+          },
+          {
+            "icon": "shield",
+            "label": "AppStore Inspect",
+            "sub": "validate & sandbox"
+          },
+          {
+            "icon": "storage",
+            "label": "IndexedDB",
+            "sub": "install / replace"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/marketplace/marketplace.js",
+        "code": "const report = isHtml\n  ? await root.AppStore.inspectHtml(file, inspectOpts)\n  : await root.AppStore.inspectZip(file, inspectOpts);\ncurrentInspection = report;\nrenderInspectionReport(report, fileName);"
+      },
+      "companyExamples": [
+        {
+          "company": "Google",
+          "app": "Chrome Extensions Developer Mode",
+          "detail": "Lets users sideload unpacked or packaged apps with manifest validation and explicit permission warnings.",
+          "url": "https://developer.chrome.com/docs/extensions/get-started/"
+        },
+        {
+          "company": "Figma",
+          "app": "Figma Plugin Manifest Import",
+          "detail": "Validates local plugin bundles, inspects entrypoints and capabilities, and runs code inside a sandbox.",
+          "url": "https://www.figma.com/plugin-docs/"
+        }
+      ],
+      "selector": "[data-mp-tour=\"install-custom-btn\"]",
+      "anchor": {
+        "x": 90,
+        "y": 12
+      },
+      "tourSpot": "Install Custom App Button"
+    },
+    {
+      "name": "Organization IAM Settings Button (Group Icon)",
+      "summary": "When signed in as an Organization Administrator, each card displays a group/people icon button (highlighted when overrides exist). Clicking it opens the per-app IAM Settings modal with Group Policies (Inherit / Allow / Deny), Member Role and App Access override dropdowns, Add Profile to invite local device profiles, Open Full IAM Settings to jump straight to the org console, and Close (or ×).",
+      "blackboardText": "Professor Ri draws a policy cascade arrow: Group Policies set defaults for teams while Member Overrides refine individual access — and listening to carnsi:iam-changed keeps every Marketplace card and open modal live-synced!",
+      "blackboardDiagram": "[Click Group Icon (Admin Only)]\n               |\n               v\n      [IAM Settings Modal]\n  |-- Group Policies: Inherit / Allow / Deny\n  |-- Member Controls: Role + App Override\n  |-- Add Profile + Open Full IAM Settings\n  +-- Close / ×",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "key",
+            "label": "Group Icon Btn",
+            "sub": "org admins only"
+          },
+          {
+            "icon": "lock",
+            "label": "RCIAM Policies",
+            "sub": "groups & members"
+          },
+          {
+            "icon": "sync",
+            "label": "iam-changed",
+            "sub": "live card sync"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/marketplace/marketplace.js",
+        "code": "const adminCtx = getAdminOrgContext();\nif (adminCtx) {\n  const iamBtn = el('button', 'retro-btn retro-btn-sm mp-iam-btn' + (hasOverrides ? ' has-overrides' : ''));\n  iamBtn.addEventListener('click', function () { openIamModal(app, iamBtn); });\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Okta",
+          "app": "Okta Application Assignments",
+          "detail": "Controls app availability through layered group assignments and per-user allow/deny overrides.",
+          "url": "https://www.okta.com/products/lifecycle-management/"
+        },
+        {
+          "company": "Google",
+          "app": "Google Workspace Admin Console",
+          "detail": "Lets organization admins toggle individual app access by group policy or member role from one modal.",
+          "url": "https://workspace.google.com/"
+        }
+      ],
+      "selector": "[data-mp-tour=\"iam-btn\"], [data-mp-tour=\"card-actions\"], [data-mp-tour=\"grid\"]",
+      "anchor": {
+        "x": 52,
+        "y": 36
+      },
+      "tourSpot": "App IAM Settings Button"
+    }
+  ]
+}
