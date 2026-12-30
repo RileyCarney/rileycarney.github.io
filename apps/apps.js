@@ -21103,6 +21103,7 @@
           if (api && typeof api.renderAccountIamPanel === 'function') {
             api.renderAccountIamPanel(iamMount);
             syncSettingsTitleLockIcon(activeSettingsKey);
+            syncSettingsOrgModalState();
           }
         });
       }
