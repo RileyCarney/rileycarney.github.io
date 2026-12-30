@@ -1321,6 +1321,41 @@ test('Dogs and Memory stay visible on background layer while Ri perches on dedic
   );
 });
 
+test('main Ri mascot stays hidden whenever Professor Ri teaching mode is open', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const directorJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-director.js'), 'utf8');
+  const tutorialJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-tutorial.js'), 'utf8');
+
+  assert.match(
+    directorJs,
+    /function isTutorialOpen\(\)[\s\S]*?RCRiTutorial\.isOpen\(\)/,
+    'ri-director.js must define isTutorialOpen() backed by RCRiTutorial.isOpen()'
+  );
+  assert.match(
+    directorJs,
+    /function canStartClimb\(\)[\s\S]*?if \(isTutorialOpen\(\)\) return false;/,
+    'canStartClimb() must block climbs while teaching mode is active'
+  );
+  const stepIdx = directorJs.indexOf('function stepDesktop(dt)');
+  const guardIdx = directorJs.indexOf('if (isTutorialOpen()) {', stepIdx);
+  const ragdollIdx = directorJs.indexOf('if (ragdollState &&', stepIdx);
+  const perchIdx = directorJs.indexOf('if (!windowPerchState || windowPerchState.frame !== focusedWin.frame)', stepIdx);
+  assert.ok(stepIdx >= 0 && guardIdx > stepIdx, 'stepDesktop must guard on isTutorialOpen()');
+  assert.ok(guardIdx < ragdollIdx && guardIdx < perchIdx, 'isTutorialOpen() guard must run before ragdoll, karaoke, point, perch, and roam branches');
+  assert.doesNotMatch(
+    directorJs,
+    /activeTourSlug\s*===\s*focusedWin\.slug/,
+    'ri-director.js must not restrict tutorial hiding only to the same focused window slug'
+  );
+
+  // Confirm finishClose() marks activeState.open = false before restoring the window perch.
+  const finishCloseIdx = tutorialJs.indexOf('function finishClose()');
+  const openFalseIdx = tutorialJs.indexOf('activeState.open = false;', finishCloseIdx);
+  const restoreIdx = tutorialJs.indexOf('restoreWindowPerch(', finishCloseIdx);
+  assert.ok(finishCloseIdx >= 0 && openFalseIdx > finishCloseIdx && restoreIdx > openFalseIdx);
+});
+
 test('Ri stays off a dismissed window until it is moved or another window is focused', () => {
   const fs = require('node:fs');
   const path = require('node:path');
@@ -1548,7 +1583,7 @@ test('ri-tutorial.js provides <, list (numbered breakdown), and > icon buttons w
   assert.match(tutorialJs, /ri-tour-next/, 'must render next (>) icon button');
   assert.match(tutorialJs, /ri-tour-num-badge/, 'list breakdown must display numbered badges');
   assert.match(tutorialJs, /ri-tour-breakdown/, 'list popover must contain numbered breakdown list');
-  assert.match(directorJs, /RCRiTutorial\.getActiveSlug/, 'ri-director.js must hide perched Ri while in-window tutorial is active');
+  assert.match(directorJs, /isTutorialOpen\(\)/, 'ri-director.js must hide main Ri while in-window tutorial is active');
 });
 
 test('RCRiTutorial.computePointerTarget aims at the facing edge/interior of targetRect', () => {
