@@ -70,6 +70,107 @@
     { id: 'app_call', label: 'Call app action' }
   ]);
 
+  var KNOWN_APPS = Object.freeze([
+    'calendar',
+    'to-do-list',
+    'paint',
+    'music-player',
+    'nugget',
+    'pinball',
+    'solitaire',
+    'rc-travel',
+    'rc-typing',
+    'education',
+    'site-exporter',
+    'npc-studio'
+  ]);
+
+  var RULE_PRESETS = Object.freeze([
+    {
+      id: 'friendly-greeter',
+      title: 'Friendly Greeter',
+      description: 'Hops, plays idle, and says hi when clicked.',
+      rules: [
+        {
+          trigger: 'click',
+          triggerParam: '',
+          condition: { type: 'none', params: {} },
+          actions: [
+            { type: 'hop', params: {} },
+            { type: 'play_anim', params: { name: 'idle', loop: true } },
+            { type: 'say', params: { text: 'Hi there!', ms: 2600 } }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'app-reactor',
+      title: 'App Reactor',
+      description: 'Reacts with a hop and message when Calendar opens.',
+      rules: [
+        {
+          trigger: 'app:opened',
+          triggerParam: 'calendar',
+          condition: { type: 'none', params: {} },
+          actions: [
+            { type: 'hop', params: {} },
+            { type: 'say', params: { text: 'Checking the schedule!', ms: 3200 } }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'buddy-chat',
+      title: 'Buddy Chat',
+      description: 'Greets nearby NPCs and replies to hello messages.',
+      rules: [
+        {
+          trigger: 'npc:near',
+          triggerParam: '',
+          condition: { type: 'none', params: {} },
+          actions: [
+            { type: 'face', params: { target: 'right' } },
+            { type: 'hop', params: {} },
+            { type: 'npc_send', params: { toId: 'buddy', topic: 'hello', text: 'Hey!' } }
+          ]
+        },
+        {
+          trigger: 'npc:message',
+          triggerParam: 'hello',
+          condition: { type: 'none', params: {} },
+          actions: [
+            { type: 'say', params: { text: 'Hi back!', ms: 2600 } }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'timer-wave',
+      title: 'Timer Check-in',
+      description: 'Periodically hops and says hello using a timer.',
+      rules: [
+        {
+          trigger: 'spawn',
+          triggerParam: '',
+          condition: { type: 'none', params: {} },
+          actions: [
+            { type: 'wait_timer', params: { ms: 3000, name: 'wave_loop' } }
+          ]
+        },
+        {
+          trigger: 'timer',
+          triggerParam: 'wave_loop',
+          condition: { type: 'none', params: {} },
+          actions: [
+            { type: 'hop', params: {} },
+            { type: 'say', params: { text: 'Still here!', ms: 2500 } },
+            { type: 'wait_timer', params: { ms: 6000, name: 'wave_loop' } }
+          ]
+        }
+      ]
+    }
+  ]);
+
   var SNIPPETS = Object.freeze([
     {
       id: 'greeter',
@@ -339,10 +440,42 @@
     return { palette: next, key: key };
   }
 
+  function updatePaletteColor(palette, key, hex) {
+    if (key === '.') throw new Error('Cannot recolor the transparent pixel key.');
+    var valid = validateHexColor(hex);
+    if (!valid) throw new Error('Invalid hex color: ' + String(hex));
+    var next = Object.assign({}, palette);
+    if (!Object.prototype.hasOwnProperty.call(next, key)) {
+      throw new Error('Palette key not found: ' + String(key));
+    }
+    next[key] = valid;
+    return next;
+  }
+
   function removePaletteColor(palette, key) {
     if (key === '.') return Object.assign({}, palette);
     var next = Object.assign({}, palette);
     delete next[key];
+    return next;
+  }
+
+  function removePaletteColorFromNpc(def, key) {
+    if (!def || key === '.') return def ? JSON.parse(JSON.stringify(def)) : def;
+    var next = JSON.parse(JSON.stringify(def));
+    next.sprite.palette = removePaletteColor(next.sprite.palette, key);
+    var anims = next.sprite.animations || {};
+    var animNames = Object.keys(anims);
+    for (var i = 0; i < animNames.length; i++) {
+      var frames = anims[animNames[i]];
+      if (!Array.isArray(frames)) continue;
+      for (var f = 0; f < frames.length; f++) {
+        var fr = frames[f];
+        if (!Array.isArray(fr)) continue;
+        frames[f] = fr.map(function (row) {
+          return String(row).split(key).join('.');
+        });
+      }
+    }
     return next;
   }
 
@@ -383,6 +516,31 @@
     var next = JSON.parse(JSON.stringify(def));
     delete next.sprite.animations[animName];
     if (next.sprite.animationMeta) delete next.sprite.animationMeta[animName];
+    return next;
+  }
+
+  function addFrame(def, animName) {
+    var next = JSON.parse(JSON.stringify(def));
+    var frames = next.sprite.animations[animName];
+    if (!Array.isArray(frames) || frames.length >= 12) return next;
+    frames.push(createEmptyFrame(next.sprite.width, next.sprite.height));
+    var meta = ensureMeta(next, animName);
+    meta.offsets = meta.offsets.slice(0, frames.length);
+    next.schema = 'carnsi-npc-v2';
+    return next;
+  }
+
+  function deleteFrame(def, animName, frameIdx) {
+    var next = JSON.parse(JSON.stringify(def));
+    var frames = next.sprite.animations[animName];
+    if (!Array.isArray(frames) || frames.length <= 1) return next;
+    var idx = Math.max(0, Math.min(frames.length - 1, frameIdx));
+    frames.splice(idx, 1);
+    var meta = ensureMeta(next, animName);
+    if (idx < meta.offsets.length) meta.offsets.splice(idx, 1);
+    while (meta.offsets.length < frames.length) meta.offsets.push({ dx: 0, dy: 0 });
+    if (meta.offsets.length > frames.length) meta.offsets = meta.offsets.slice(0, frames.length);
+    next.schema = 'carnsi-npc-v2';
     return next;
   }
 
@@ -794,6 +952,8 @@
     TRIGGERS: TRIGGERS,
     CONDITIONS: CONDITIONS,
     ACTIONS: ACTIONS,
+    KNOWN_APPS: KNOWN_APPS,
+    RULE_PRESETS: RULE_PRESETS,
     SNIPPETS: SNIPPETS,
     createEmptyFrame: createEmptyFrame,
     getPixel: getPixel,
@@ -808,9 +968,13 @@
     validateHexColor: validateHexColor,
     findNextPaletteKey: findNextPaletteKey,
     addPaletteColor: addPaletteColor,
+    updatePaletteColor: updatePaletteColor,
     removePaletteColor: removePaletteColor,
+    removePaletteColorFromNpc: removePaletteColorFromNpc,
     addAnimation: addAnimation,
     deleteAnimation: deleteAnimation,
+    addFrame: addFrame,
+    deleteFrame: deleteFrame,
     duplicateFrame: duplicateFrame,
     reorderFrame: reorderFrame,
     setFrameOffset: setFrameOffset,

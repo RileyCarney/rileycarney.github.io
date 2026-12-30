@@ -29,7 +29,7 @@
         <a href="../index.html" class="app-back-link" aria-label="Back to Apps">&larr;</a>
         <div>
           <h1>NPC Studio</h1>
-          <p class="ns-subtitle">Create pixel sprites, animations, no-code rules, and sandboxed ES5 scripts</p>
+          <p class="ns-subtitle">No-code builder for pixel sprites, animations, and interactive desktop behaviours</p>
         </div>
       </div>
       <div class="ns-toolbar" role="toolbar" aria-label="NPC Studio actions">
@@ -85,6 +85,12 @@
               <button id="ns-shift-d-btn" type="button" class="ns-btn ns-btn-sm" aria-label="Shift down">&darr;</button>
             </div>
           </div>
+          <div class="ns-sprite-context-bar">
+            <label>Anim: <select id="ns-sprite-anim-select" class="ns-select" aria-label="Active animation"></select></label>
+            <label>Frame: <select id="ns-sprite-frame-select" class="ns-select" aria-label="Active frame"></select></label>
+            <button id="ns-sprite-add-frame-btn" type="button" class="ns-btn ns-btn-sm">+ Frame</button>
+            <label class="ns-check"><input id="ns-sprite-onion-skin" type="checkbox" /> Onion skin</label>
+          </div>
           <div class="ns-sprite-stage">
             <canvas id="ns-pixel-canvas" class="ns-pixel-canvas" width="384" height="384" aria-label="Pixel sprite editor canvas"></canvas>
           </div>
@@ -93,6 +99,8 @@
             <div class="ns-palette-add">
               <input id="ns-color-picker" type="color" value="#f5c542" aria-label="Pick new palette color" />
               <button id="ns-add-color-btn" type="button" class="ns-btn ns-btn-sm">+ Color</button>
+              <button id="ns-update-color-btn" type="button" class="ns-btn ns-btn-sm" title="Recolor selected swatch">Recolor</button>
+              <button id="ns-remove-color-btn" type="button" class="ns-btn ns-btn-sm ns-btn-danger" title="Remove selected swatch">Remove</button>
             </div>
           </div>
         </section>
@@ -136,8 +144,12 @@
               <button id="ns-view-rules-btn" type="button" class="ns-btn ns-btn-sm is-active">Rules View</button>
               <button id="ns-view-blocks-btn" type="button" class="ns-btn ns-btn-sm">Blocks View</button>
             </div>
+            <select id="ns-rule-preset-select" class="ns-select" aria-label="Add no-code behaviour preset">
+              <option value="">+ Add Preset…</option>
+            </select>
             <button id="ns-add-rule-btn" type="button" class="ns-btn ns-btn-sm ns-btn-primary">+ Add Rule</button>
           </div>
+          <datalist id="ns-app-slugs-list"></datalist>
           <div id="ns-rules-list" class="ns-rules-list"></div>
           <div id="ns-blocks-view" class="ns-blocks-view" hidden></div>
           <div class="ns-perm-summary">
@@ -154,6 +166,7 @@
             <button id="ns-test-open-cal-btn" type="button" class="ns-btn ns-btn-sm">Open Calendar</button>
             <button id="ns-test-close-cal-btn" type="button" class="ns-btn ns-btn-sm">Close Calendar</button>
             <button id="ns-test-cal-event-btn" type="button" class="ns-btn ns-btn-sm">Calendar Reminder</button>
+            <button id="ns-test-npc-near-btn" type="button" class="ns-btn ns-btn-sm">Buddy Nearby</button>
             <button id="ns-test-npc-msg-btn" type="button" class="ns-btn ns-btn-sm">Send Buddy Msg</button>
             <button id="ns-test-time-btn" type="button" class="ns-btn ns-btn-sm">Tick Hour</button>
           </div>
@@ -206,6 +219,7 @@
         <button id="ns-resize-btn" type="button" class="ns-btn ns-btn-sm">Resize Sprite</button>
         <label class="ns-field">Scale <input id="ns-prop-scale" type="number" min="0.5" max="2" step="0.1" class="ns-input" /></label>
         <label class="ns-check"><input id="ns-prop-enabled" type="checkbox" /> NPC Enabled</label>
+        <label class="ns-field">Click Dialog (1 per line) <textarea id="ns-prop-dialog" class="ns-input" rows="3" placeholder="Hello!&#10;Nice desktop!"></textarea></label>
         <div class="ns-features-wrap">
           <strong>Behavior Flags</strong>
           <div id="ns-features-list" class="ns-features-list"></div>

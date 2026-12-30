@@ -415,6 +415,7 @@
         worker = null;
       }
       inlineCtrl = null;
+      lastTickTime = 0;
     }
 
     function loadNpcDef(def) {
@@ -485,12 +486,19 @@
     function dispatchEvent(eventName, args, targetNpcId) {
       if (disposed || locked) return;
       var ev = String(eventName || '');
+      var dispatchArgs = Array.isArray(args) ? args : [];
       if (ev === 'tick') {
         var env = envProvider();
         var minGapMs = (env && env.reduced) ? 500 : 100;
         var now = nowFn();
         if (now - lastTickTime < minGapMs) return;
+        var prevTickTime = lastTickTime;
         lastTickTime = now;
+        var rawDt = dispatchArgs.length > 0 ? (Number(dispatchArgs[0]) || 0) : 0;
+        var effectiveDt = prevTickTime > 0
+          ? Math.min(1, Math.max(rawDt, (now - prevTickTime) / 1000))
+          : (rawDt || (minGapMs / 1000));
+        dispatchArgs = [effectiveDt];
       }
       if (!worker && !inlineCtrl) return;
       var list = targetNpcId ? [targetNpcId] : Object.keys(defsById);
@@ -502,7 +510,7 @@
           type: 'dispatch',
           npcId: id,
           event: ev,
-          args: Array.isArray(args) ? args : [],
+          args: dispatchArgs,
           state: buildActorState(id),
           snapshot: buildSnapshot(def)
         });
