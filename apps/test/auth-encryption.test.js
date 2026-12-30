@@ -1155,3 +1155,94 @@ test('RCSecureStore decrypts lazily on demand, wipes plaintext on closeAppScope,
   assert.deepEqual(merged, payload);
   RCSecureStore.lock();
 });
+
+test('storage-bridge.js forwards parentSession.subscribe auth transitions and unsubscribes on pagehide', () => {
+  const bridgeSrc = fs.readFileSync(path.join(__dirname, '../system/auth/storage-bridge.js'), 'utf8');
+
+  function runMode(mode) {
+    const dispatched = [];
+    const pagehideHandlers = [];
+    let activeSub = null;
+    let unsubCalls = 0;
+    const mockStore = {
+      localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      idb: { open: () => ({}), deleteDatabase: () => ({}) }
+    };
+    const mockSession = {
+      isAuthenticated: () => true,
+      getCurrentUser: () => ({ username: 'Alice' }),
+      subscribe(fn) {
+        activeSub = fn;
+        return function () {
+          unsubCalls += 1;
+          activeSub = null;
+        };
+      }
+    };
+    function MockCustomEvent(type, init) {
+      this.type = type;
+      this.detail = init ? init.detail : undefined;
+    }
+    function MockStorage() {}
+    const mockWin = {
+      localStorage: new MockStorage(),
+      indexedDB: { open: () => ({}), deleteDatabase: () => ({}) },
+      addEventListener(type, fn) {
+        if (type === 'pagehide') pagehideHandlers.push(fn);
+      },
+      dispatchEvent(ev) {
+        dispatched.push({ type: ev.type, detail: ev.detail });
+      }
+    };
+    if (mode === 'parent') {
+      mockWin.parent = { RCSecureStore: mockStore, RCSession: mockSession };
+    } else {
+      mockWin.parent = mockWin;
+      mockWin.opener = { RCSecureStore: mockStore, RCSession: mockSession };
+    }
+
+    const ctx = vm.createContext({ window: mockWin, Storage: MockStorage, CustomEvent: MockCustomEvent });
+    vm.runInContext(bridgeSrc, ctx);
+
+    assert.equal(typeof activeSub, 'function', `${mode}: must subscribe to parentSession`);
+    activeSub({ authenticated: true, user: { username: 'Alice' }, reason: 'login' });
+    activeSub({ authenticated: true, user: { username: 'Alice' }, reason: 'profile-updated' });
+    activeSub({ authenticated: false, user: null, reason: 'logout' });
+    assert.deepEqual(
+      dispatched.map((e) => [e.type, e.detail.authenticated, e.detail.reason]),
+      [
+        ['carnsi:auth-changed', true, 'login'],
+        ['carnsi:auth-changed', true, 'profile-updated'],
+        ['carnsi:auth-changed', false, 'logout']
+      ],
+      `${mode}: must forward login, profile-updated, and logout events`
+    );
+
+    assert.equal(pagehideHandlers.length, 1, `${mode}: must register pagehide cleanup`);
+    pagehideHandlers[0]();
+    assert.equal(unsubCalls, 1, `${mode}: must unsubscribe on pagehide`);
+  }
+
+  runMode('parent');
+  runMode('opener');
+});
+
+test('every non-archived apps/*/index.html includes storage-bridge.js', () => {
+  const appsDir = path.join(__dirname, '..');
+  const entries = fs.readdirSync(appsDir, { withFileTypes: true });
+  const checked = [];
+  const missing = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    if (entry.name.startsWith('.') || entry.name === 'system' || entry.name === 'test' || entry.name === 'previews') continue;
+    const indexPath = path.join(appsDir, entry.name, 'index.html');
+    if (!fs.existsSync(indexPath)) continue;
+    checked.push(entry.name);
+    const html = fs.readFileSync(indexPath, 'utf8');
+    if (!/<script\s+src="\.\.\/system\/auth\/storage-bridge\.js(?:\?[^"]*)?"><\/script>/.test(html)) {
+      missing.push(entry.name);
+    }
+  }
+  assert.ok(checked.length >= 20, `expected at least 20 app pages, found ${checked.length}`);
+  assert.deepEqual(missing, [], `apps missing storage-bridge.js: ${missing.join(', ')}`);
+});

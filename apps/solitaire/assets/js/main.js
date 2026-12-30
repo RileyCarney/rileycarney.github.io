@@ -251,6 +251,18 @@
         Render.updateTableauLayout(refs, state);
       }, 60);
     });
+
+    window.addEventListener('carnsi:auth-changed', function () {
+      stopTimer();
+      state = Storage.loadGame() || Game.createGame(1);
+      Render.hideWinModal(refs);
+      Render.renderBoard(refs, state);
+      if (Game.isWon(state)) {
+        Render.showWinModal(refs, state, { entry: Storage.loadStats()[state.drawCount === 3 ? 'draw3' : 'draw1'] });
+      } else if (state.moves > 0) {
+        startTimerIfNeeded();
+      }
+    });
   }
 
   if (document.readyState === 'loading') {

@@ -1,4 +1,4 @@
-import { FIXED_DT, GAME_STATES } from './config.js';
+import { FIXED_DT, GAME_STATES, STORAGE_KEYS } from './config.js';
 import { PinballAudio } from './audio.js';
 import { PinballGame } from './game.js';
 import { PinballRenderer } from './render.js';
@@ -185,5 +185,21 @@ function frame(now) {
     rafId = requestAnimationFrame(frame);
   }
 }
+
+window.addEventListener('carnsi:auth-changed', () => {
+  game.highScores = game._loadAllHighScores();
+  if (audio) {
+    try {
+      audio.muted = localStorage.getItem(STORAGE_KEYS.MUTE) === '1';
+    } catch {
+      audio.muted = false;
+    }
+    if (audio.master && audio.ctx) {
+      audio.master.gain.setTargetAtTime(audio.muted ? 0 : 0.22, audio.ctx.currentTime, 0.01);
+    }
+    ui.syncMute(audio.muted);
+  }
+  renderOnce();
+});
 
 syncLoop();
