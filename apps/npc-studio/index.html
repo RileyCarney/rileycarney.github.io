@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <title>NPC Studio</title>
+  <meta name="description" content="No-code visual editor for Custom NPC pixel sprites, frame animations, rule/block behaviours, and sandboxed ES5 scripts." />
+  <meta name="app-tags" content="Design, Utility, AI" />
+  <meta name="carnsi-app-slug" content="npc-studio" />
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM Context" />
+  <link rel="describedby" type="application/openapi+json" href="openapi.json" title="OpenAPI 3.1 Specification" />
+  <script src="../system/theme-sync.js?v=1"></script>
+  <script src="../system/no-zoom.js?v=1"></script>
+  <script src="../system/tooltips.js?v=1" defer></script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="../../css/loader.css" />
+</head>
+<body class="ns-body">
+  <div id="app-loader" class="app-loader" data-auto-loader="400" role="status" aria-live="polite" aria-label="Loading NPC Studio">
+    <div class="app-loader-ring"><div class="app-loader-logo"><img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" /></div></div>
+    <span class="app-loader-txt">Loading…</span>
+  </div>
+
+  <div class="ns-shell">
+    <header class="ns-header">
+      <div class="ns-heading">
+        <a href="../index.html" class="app-back-link" aria-label="Back to Apps">&larr;</a>
+        <div>
+          <h1>NPC Studio</h1>
+          <p class="ns-subtitle">Create pixel sprites, animations, no-code rules, and sandboxed ES5 scripts</p>
+        </div>
+      </div>
+      <div class="ns-toolbar" role="toolbar" aria-label="NPC Studio actions">
+        <button id="ns-new-btn" type="button" class="ns-btn">New</button>
+        <button id="ns-import-json-btn" type="button" class="ns-btn">Import JSON</button>
+        <input id="ns-import-json-input" type="file" accept=".json,application/json" hidden />
+        <button id="ns-undo-btn" type="button" class="ns-btn" title="Undo">Undo</button>
+        <button id="ns-redo-btn" type="button" class="ns-btn" title="Redo">Redo</button>
+        <button id="ns-preview-desktop-btn" type="button" class="ns-btn">Preview on Desktop</button>
+        <button id="ns-export-json-btn" type="button" class="ns-btn">Export JSON</button>
+        <button id="ns-export-js-btn" type="button" class="ns-btn">Export .js</button>
+        <button id="ns-save-btn" type="button" class="ns-btn ns-btn-primary">Save NPC</button>
+      </div>
+    </header>
+
+    <div id="ns-status" class="ns-status mono" aria-live="polite" hidden></div>
+
+    <div class="ns-layout">
+      <aside class="ns-sidebar" aria-label="Custom NPC list">
+        <div class="ns-side-head">
+          <strong>Custom NPCs</strong>
+          <button id="ns-delete-npc-btn" type="button" class="ns-btn ns-btn-sm ns-btn-danger" title="Delete selected NPC">Delete</button>
+        </div>
+        <div id="ns-npc-list" class="ns-npc-list" role="listbox" aria-label="Saved custom NPCs"></div>
+      </aside>
+
+      <main class="ns-workspace">
+        <nav class="ns-tabs" role="tablist" aria-label="Editor views">
+          <button id="ns-tab-sprite" type="button" class="ns-tab is-active" role="tab" aria-selected="true" data-tab="sprite">Sprite</button>
+          <button id="ns-tab-animations" type="button" class="ns-tab" role="tab" aria-selected="false" data-tab="animations">Animations</button>
+          <button id="ns-tab-behaviour" type="button" class="ns-tab" role="tab" aria-selected="false" data-tab="behaviour">Behaviour</button>
+          <button id="ns-tab-test" type="button" class="ns-tab" role="tab" aria-selected="false" data-tab="test">Test Console</button>
+          <button id="ns-tab-code" type="button" class="ns-tab" role="tab" aria-selected="false" data-tab="code">Code</button>
+        </nav>
+
+        <section id="ns-panel-sprite" class="ns-panel" role="tabpanel" aria-labelledby="ns-tab-sprite">
+          <div class="ns-tool-row">
+            <div class="ns-tool-group" role="group" aria-label="Drawing tools">
+              <button type="button" class="ns-btn ns-btn-sm is-active" data-tool="pencil">Pencil</button>
+              <button type="button" class="ns-btn ns-btn-sm" data-tool="eraser">Eraser</button>
+              <button type="button" class="ns-btn ns-btn-sm" data-tool="fill">Fill</button>
+              <button type="button" class="ns-btn ns-btn-sm" data-tool="line">Line</button>
+              <button type="button" class="ns-btn ns-btn-sm" data-tool="rect">Rect</button>
+              <button type="button" class="ns-btn ns-btn-sm" data-tool="eyedropper">Pick</button>
+            </div>
+            <label class="ns-check"><input id="ns-mirror-x" type="checkbox" /> Mirror X</label>
+            <div class="ns-tool-group" role="group" aria-label="Transforms">
+              <button id="ns-flip-h-btn" type="button" class="ns-btn ns-btn-sm">Flip H</button>
+              <button id="ns-flip-v-btn" type="button" class="ns-btn ns-btn-sm">Flip V</button>
+              <button id="ns-shift-l-btn" type="button" class="ns-btn ns-btn-sm" aria-label="Shift left">&larr;</button>
+              <button id="ns-shift-r-btn" type="button" class="ns-btn ns-btn-sm" aria-label="Shift right">&rarr;</button>
+              <button id="ns-shift-u-btn" type="button" class="ns-btn ns-btn-sm" aria-label="Shift up">&uarr;</button>
+              <button id="ns-shift-d-btn" type="button" class="ns-btn ns-btn-sm" aria-label="Shift down">&darr;</button>
+            </div>
+          </div>
+          <div class="ns-sprite-stage">
+            <canvas id="ns-pixel-canvas" class="ns-pixel-canvas" width="384" height="384" aria-label="Pixel sprite editor canvas"></canvas>
+          </div>
+          <div class="ns-palette-bar">
+            <div id="ns-palette-swatches" class="ns-palette-swatches" aria-label="Color palette"></div>
+            <div class="ns-palette-add">
+              <input id="ns-color-picker" type="color" value="#f5c542" aria-label="Pick new palette color" />
+              <button id="ns-add-color-btn" type="button" class="ns-btn ns-btn-sm">+ Color</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="ns-panel-animations" class="ns-panel" role="tabpanel" aria-labelledby="ns-tab-animations" hidden>
+          <div class="ns-anim-header">
+            <label>Animation:
+              <select id="ns-anim-select" class="ns-select"></select>
+            </label>
+            <input id="ns-new-anim-name" type="text" class="ns-input" placeholder="Custom name (e.g. wave)" aria-label="New animation name" />
+            <button id="ns-add-anim-btn" type="button" class="ns-btn ns-btn-sm">+ Anim</button>
+            <button id="ns-del-anim-btn" type="button" class="ns-btn ns-btn-sm ns-btn-danger">Delete Anim</button>
+          </div>
+          <div class="ns-anim-controls">
+            <label>FPS: <input id="ns-anim-fps" type="range" min="1" max="24" value="3" /> <span id="ns-anim-fps-val" class="mono">3</span></label>
+            <label class="ns-check"><input id="ns-anim-loop" type="checkbox" checked /> Loop</label>
+            <label class="ns-check"><input id="ns-onion-skin" type="checkbox" /> Onion skin</label>
+            <button id="ns-anim-play-btn" type="button" class="ns-btn ns-btn-sm">Play</button>
+          </div>
+          <div class="ns-anim-preview-row">
+            <canvas id="ns-anim-preview" width="144" height="144" aria-label="Animation preview"></canvas>
+            <div class="ns-offset-controls">
+              <strong>Selected Frame Offset</strong>
+              <label>dx: <input id="ns-frame-dx" type="number" min="-24" max="24" value="0" class="ns-input ns-input-num" /></label>
+              <label>dy: <input id="ns-frame-dy" type="number" min="-24" max="24" value="0" class="ns-input ns-input-num" /></label>
+            </div>
+          </div>
+          <div class="ns-frame-toolbar">
+            <button id="ns-add-frame-btn" type="button" class="ns-btn ns-btn-sm">+ Blank Frame</button>
+            <button id="ns-dup-frame-btn" type="button" class="ns-btn ns-btn-sm">Duplicate Frame</button>
+            <button id="ns-del-frame-btn" type="button" class="ns-btn ns-btn-sm ns-btn-danger">Delete Frame</button>
+            <button id="ns-move-frame-l-btn" type="button" class="ns-btn ns-btn-sm">Move Left</button>
+            <button id="ns-move-frame-r-btn" type="button" class="ns-btn ns-btn-sm">Move Right</button>
+          </div>
+          <div id="ns-frame-strip" class="ns-frame-strip" aria-label="Animation frames"></div>
+        </section>
+
+        <section id="ns-panel-behaviour" class="ns-panel" role="tabpanel" aria-labelledby="ns-tab-behaviour" hidden>
+          <div class="ns-behaviour-head">
+            <div class="ns-tool-group" role="group" aria-label="Behaviour editor view">
+              <button id="ns-view-rules-btn" type="button" class="ns-btn ns-btn-sm is-active">Rules View</button>
+              <button id="ns-view-blocks-btn" type="button" class="ns-btn ns-btn-sm">Blocks View</button>
+            </div>
+            <button id="ns-add-rule-btn" type="button" class="ns-btn ns-btn-sm ns-btn-primary">+ Add Rule</button>
+          </div>
+          <div id="ns-rules-list" class="ns-rules-list"></div>
+          <div id="ns-blocks-view" class="ns-blocks-view" hidden></div>
+          <div class="ns-perm-summary">
+            <strong>Derived Permissions:</strong>
+            <span id="ns-derived-perms" class="mono">none</span>
+            <label class="ns-check"><input id="ns-script-enabled-toggle" type="checkbox" checked /> Allow script to run</label>
+          </div>
+        </section>
+
+        <section id="ns-panel-test" class="ns-panel" role="tabpanel" aria-labelledby="ns-tab-test" hidden>
+          <div class="ns-test-controls">
+            <button id="ns-test-run-btn" type="button" class="ns-btn ns-btn-sm ns-btn-primary">Reload &amp; Run</button>
+            <button id="ns-test-click-btn" type="button" class="ns-btn ns-btn-sm">Click NPC</button>
+            <button id="ns-test-open-cal-btn" type="button" class="ns-btn ns-btn-sm">Open Calendar</button>
+            <button id="ns-test-close-cal-btn" type="button" class="ns-btn ns-btn-sm">Close Calendar</button>
+            <button id="ns-test-cal-event-btn" type="button" class="ns-btn ns-btn-sm">Calendar Reminder</button>
+            <button id="ns-test-npc-msg-btn" type="button" class="ns-btn ns-btn-sm">Send Buddy Msg</button>
+            <button id="ns-test-time-btn" type="button" class="ns-btn ns-btn-sm">Tick Hour</button>
+          </div>
+          <canvas id="ns-test-stage" class="ns-test-stage" width="600" height="180" aria-label="Test simulation stage"></canvas>
+          <div class="ns-test-logs">
+            <div>
+              <strong>Command &amp; Activity Log</strong>
+              <pre id="ns-test-log" class="ns-log mono"></pre>
+            </div>
+            <div>
+              <strong>Errors &amp; Step Budget</strong>
+              <div id="ns-test-budget" class="mono ns-budget">Steps: 0 / 20000</div>
+              <pre id="ns-test-errors" class="ns-log ns-log-err mono"></pre>
+            </div>
+          </div>
+        </section>
+
+        <section id="ns-panel-code" class="ns-panel" role="tabpanel" aria-labelledby="ns-tab-code" hidden>
+          <div class="ns-code-toolbar">
+            <span id="ns-code-mode-badge" class="ns-badge mono">Synced with Rules</span>
+            <button id="ns-detach-code-btn" type="button" class="ns-btn ns-btn-sm">Edit Raw JS</button>
+            <select id="ns-snippet-select" class="ns-select" aria-label="Insert code snippet">
+              <option value="">Insert snippet…</option>
+            </select>
+            <button id="ns-run-code-test-btn" type="button" class="ns-btn ns-btn-sm ns-btn-primary">Run in Test Stage</button>
+          </div>
+          <textarea id="ns-code-editor" class="ns-code-editor mono" spellcheck="false" readonly aria-label="NPC ES5 script editor"></textarea>
+          <div id="ns-code-lint" class="ns-lint mono">Syntax OK</div>
+          <div class="ns-perm-checks">
+            <strong>Script Permissions:</strong>
+            <label class="ns-check"><input type="checkbox" data-perm="apps:read" /> apps:read</label>
+            <label class="ns-check"><input type="checkbox" data-perm="apps:control" /> apps:control</label>
+            <label class="ns-check"><input type="checkbox" data-perm="npcs:read" /> npcs:read</label>
+            <label class="ns-check"><input type="checkbox" data-perm="npcs:message" /> npcs:message</label>
+            <input id="ns-perm-write-input" type="text" class="ns-input" placeholder="apps:write:slug (comma sep)" aria-label="Per-app write permissions" />
+          </div>
+        </section>
+      </main>
+
+      <aside class="ns-inspector" aria-label="NPC properties inspector">
+        <strong>Inspector</strong>
+        <label class="ns-field">Name <input id="ns-prop-name" type="text" class="ns-input" /></label>
+        <label class="ns-field">ID <input id="ns-prop-id" type="text" class="ns-input mono" /></label>
+        <label class="ns-field">Role <input id="ns-prop-role" type="text" class="ns-input" /></label>
+        <label class="ns-field">Description <textarea id="ns-prop-desc" class="ns-input" rows="2"></textarea></label>
+        <div class="ns-row-2">
+          <label class="ns-field">Width <input id="ns-prop-width" type="number" min="8" max="48" class="ns-input" /></label>
+          <label class="ns-field">Height <input id="ns-prop-height" type="number" min="8" max="48" class="ns-input" /></label>
+        </div>
+        <button id="ns-resize-btn" type="button" class="ns-btn ns-btn-sm">Resize Sprite</button>
+        <label class="ns-field">Scale <input id="ns-prop-scale" type="number" min="0.5" max="2" step="0.1" class="ns-input" /></label>
+        <label class="ns-check"><input id="ns-prop-enabled" type="checkbox" /> NPC Enabled</label>
+        <div class="ns-features-wrap">
+          <strong>Behavior Flags</strong>
+          <div id="ns-features-list" class="ns-features-list"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../system/mascot/ri-custom-npcs.js?v=2"></script>
+  <script src="../system/mascot/npc-script/interpreter.js?v=1"></script>
+  <script src="../system/mascot/npc-script/npc-script-worker.js?v=1"></script>
+  <script src="../system/mascot/ri-npc-runtime.js?v=1"></script>
+  <script src="../system/mascot/ri-app-client.js?v=2"></script>
+  <script src="../system/ai/ai-bridge.js" defer></script>
+  <script src="../system/ai/app-adapters.js" defer></script>
+  <script src="studio-engine.js"></script>
+  <script src="app.js"></script>
+  <script src="../../js/loader.js" defer></script>
+  <script src="../app-telemetry.js" defer></script>
+</body>
+</html>

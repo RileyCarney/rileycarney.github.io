@@ -1019,8 +1019,12 @@
               <div id="settings-npc-io-status" class="mono muted-note" aria-live="polite" hidden></div>
               <div class="settings-row">
                 <span id="settings-npc-count-label" class="mono muted-note">0 custom NPCs</span>
-                <button id="settings-npc-open-sheet-btn" class="retro-btn retro-btn-sm" type="button">Custom NPC List</button>
+                <div class="settings-npc-io-controls">
+                  <button id="settings-npc-open-studio-btn" class="retro-btn retro-btn-sm" type="button">NPC Studio</button>
+                  <button id="settings-npc-open-sheet-btn" class="retro-btn retro-btn-sm" type="button">Custom NPC List</button>
+                </div>
               </div>
+              <div id="settings-npc-script-status" class="mono muted-note" aria-live="polite" hidden></div>
             </div>
           </section>
           <section class="retro-inset settings-section" data-settings-section="appearance" aria-label="Appearance settings">
@@ -1205,8 +1209,11 @@
   <script src="system/mascot/memory-insights.js?v=1" defer></script>
   <script src="system/mascot/ri-memory.js?v=7" defer></script>
   <script src="system/mascot/ri-memory-chat.js?v=3" defer></script>
-  <script src="system/mascot/ri-custom-npcs.js?v=1" defer></script>
-  <script src="system/mascot/ri-director.js?v=66" defer></script>
+  <script src="system/mascot/ri-custom-npcs.js?v=2" defer></script>
+  <script src="system/mascot/npc-script/interpreter.js?v=1" defer></script>
+  <script src="system/mascot/npc-script/npc-script-worker.js?v=1" defer></script>
+  <script src="system/mascot/ri-npc-runtime.js?v=1" defer></script>
+  <script src="system/mascot/ri-director.js?v=67" defer></script>
   <script src="system/mascot/ri-helper.js?v=36" defer></script>
   <script src="system/achievements/achievements.js?v=2" defer></script>
   <script src="system/pointer-styles.js?v=2" defer></script>

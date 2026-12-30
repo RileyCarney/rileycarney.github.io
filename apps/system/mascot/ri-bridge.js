@@ -9,7 +9,26 @@
   var _impl = null;
   var _appCaps = new Map(); // slug -> Map(action -> { action, write, description })
   var _pending = new Map(); // reqId -> { resolve, timer }
+  var _shellListeners = new Set();
   var _seq = 1;
+
+  function onShellEvent(cb) {
+    if (typeof cb !== 'function') return function () {};
+    _shellListeners.add(cb);
+    return function () { _shellListeners.delete(cb); };
+  }
+
+  function emitShellEvent(eventName, payload) {
+    var name = String(eventName || '');
+    if (!name) return;
+    _shellListeners.forEach(function (fn) {
+      try { fn(name, payload); } catch (_e) { /* ignore */ }
+    });
+  }
+
+  function listOpenApps() {
+    return _impl && typeof _impl.listOpenApps === 'function' ? _impl.listOpenApps() : [];
+  }
 
   function registerShell(impl) {
     if (!impl || typeof impl !== 'object') return;
@@ -203,7 +222,10 @@
     hasCapability: hasCapability,
     handleAppResult: handleAppResult,
     sendToApp: sendToApp,
-    waitForCapability: waitForCapability
+    waitForCapability: waitForCapability,
+    onShellEvent: onShellEvent,
+    emitShellEvent: emitShellEvent,
+    listOpenApps: listOpenApps
   });
 
   if (typeof module !== 'undefined' && module.exports) {

@@ -24,6 +24,7 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 - [`local-media-studio/`](https://carn.si/apps/local-media-studio/) — Client-side video/audio trimmer, PII redaction studio (WebGPU with Canvas 2D fallback), and WebM/MP4/WAV/GIF converter with ephemeral OPFS scratch storage.
 - [`local-sql-bench/`](https://carn.si/apps/local-sql-bench/) — Zero-upload local SQL analytics and data profiling workbench for CSV, TSV, JSON, JSONL, and `.gz` files with pure-JS SQL engine, charts, and OPFS scratch storage.
 - [`music-player/`](https://carn.si/apps/music-player/) — Client-side audio player and folder organizer backed by the shared virtual `/data/` drive with default always-locked and org-admin locking support.
+- [`npc-studio/`](https://carn.si/apps/npc-studio/) — No-code visual editor for Custom NPC pixel sprites, frame animations, rule/block behaviours, and sandboxed ES5 scripts.
 - [`paint/`](https://carn.si/apps/paint/) — Client-side layered paint and image editor with brush, shapes, fill, text, 4K cap, `.paint.json` projects, and PNG/JPG/WebP export.
 - [`passkey-lab/`](https://carn.si/apps/passkey-lab/) — Ephemeral client-side debugger for WebAuthn Level 3 / Passkeys, JWT/JWK verification, and safe SAML/OIDC XML & DEFLATE decoding.
 - [`password-manager/`](https://carn.si/apps/password-manager/) — Encrypted client-side password manager with notes, groups, search, and CSPRNG password generation.

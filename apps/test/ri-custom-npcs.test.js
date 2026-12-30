@@ -318,6 +318,70 @@ test('buildExportableNpcItems and filterExportableNpcItems support dynamic Expor
   assert.ok(html.includes('role="listbox"'), 'export menu must expose listbox role');
 });
 
+test('v2 schema supports custom animations, animationMeta offsets, script, variables, and import disables scripts', () => {
+  const base = makeSampleNpc();
+  const v2 = CustomNpcs.validateNpcDefinition({
+    ...base,
+    schema: 'carnsi-npc-v2',
+    sprite: {
+      ...base.sprite,
+      animations: {
+        ...base.sprite.animations,
+        wave: [base.sprite.animations.idle[0], base.sprite.animations.idle[0]]
+      },
+      animationMeta: {
+        wave: { fps: 8, loop: false, offsets: [{ dx: 1, dy: -2 }, { dx: 0, dy: 0 }] }
+      }
+    },
+    script: {
+      language: 'js-es5',
+      source: 'on("click", function () { npc.play("wave"); });',
+      permissions: ['apps:read', 'npcs:message', 'apps:write:calendar'],
+      enabled: true,
+      visual: { graphVersion: 1, mode: 'rules', rules: [] }
+    },
+    variables: { mood: 'cheerful', count: 3 }
+  });
+
+  assert.equal(v2.schema, 'carnsi-npc-v2');
+  assert.equal(v2.sprite.animations.wave.length, 2);
+  assert.equal(v2.sprite.animationMeta.wave.fps, 8);
+  assert.equal(v2.sprite.animationMeta.wave.loop, false);
+  assert.deepEqual(v2.sprite.animationMeta.wave.offsets[0], { dx: 1, dy: -2 });
+  assert.deepEqual(v2.variables, { mood: 'cheerful', count: 3 });
+
+  // Forbidden keys and bad permissions rejected
+  assert.throws(() => CustomNpcs.validateNpcDefinition({ ...base, script: { source: '', permissions: ['root:all'] } }));
+  assert.throws(() => CustomNpcs.validateNpcDefinition({ ...base, variables: JSON.parse('{"__proto__":{"polluted":true}}') }));
+
+  // Oversized script rejected
+  assert.throws(() => CustomNpcs.validateNpcDefinition({
+    ...base,
+    script: { source: 'x'.repeat(CustomNpcs.MAX_SCRIPT_BYTES + 10), permissions: [], enabled: false }
+  }));
+
+  // Import safety: scripts MUST be disabled on import
+  const storage = makeMemoryStorage();
+  const imported = CustomNpcs.importCustomNpc(v2, storage);
+  assert.equal(imported.script.enabled, false);
+  const batch = CustomNpcs.importCustomNpcsBatch([v2], 2, storage);
+  assert.equal(batch.scriptsDisabledCount, 2);
+  assert.equal(batch.imported[0].script.enabled, false);
+
+  // Override layer moves actor and advances non-looping custom animation
+  const rt = CustomNpcs.createRuntimeState();
+  const actor = CustomNpcs.ensureActor(rt, v2, { scale: 3, vw: 800, vh: 600, floorY: 550 });
+  CustomNpcs.applyScriptCommand(actor, v2, { cmd: 'play', args: { name: 'wave', loop: false, then: 'idle' } }, { scale: 3, vw: 800 });
+  assert.equal(actor.scriptOverride.anim, 'wave');
+  CustomNpcs.stepCustomNpc(actor, v2, { scale: 3, vw: 800, vh: 600, floorY: 550 }, 0.05);
+  assert.equal(actor.scriptOverride.anim, 'wave');
+  // Advance past duration (2 frames / 8 fps = 0.25s)
+  for (let i = 0; i < 6; i++) {
+    CustomNpcs.stepCustomNpc(actor, v2, { scale: 3, vw: 800, vh: 600, floorY: 550 }, 0.05);
+  }
+  assert.equal(actor.scriptOverride.anim, null);
+});
+
 test('custom NPCs align on same floor baseline and always draw behind main NPCs', () => {
   const directorSrc = fs.readFileSync(path.join(REPO_ROOT, 'apps/system/mascot/ri-director.js'), 'utf8');
 

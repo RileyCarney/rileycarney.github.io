@@ -36,6 +36,7 @@
     'local-media-studio': 'Media Studio',
     'local-sql-bench': 'Local SQL Bench',
     'music-player': 'Music Player',
+    'npc-studio': 'NPC Studio',
     'nugget': 'Nugget',
     'paint': 'Paint',
     'passkey-lab': 'Passkey Lab',
@@ -65,6 +66,7 @@
     'local-media-studio': 'Trim, redact, edit audio, and convert local video/audio files in your browser.',
     'local-sql-bench': 'Query, profile, chart, and export CSV/TSV/JSON/JSONL files locally with SQL.',
     'music-player': 'Import and play local audio files organized into folders in the shared virtual /data/ drive.',
+    'npc-studio': 'No-code visual editor for Custom NPC pixel sprites, frame animations, rule/block behaviours, and sandboxed ES5 scripts.',
     'nugget': 'Every bite-sized nugget Ri can chat out on the desktop, with tracking for when each one was shown.',
     'paint': 'A client-side layered paint app for drawing and editing PNG, JPG, WebP, GIF, BMP, AVIF, and SVG images with .paint.json project saving.',
     'passkey-lab': 'Ephemeral local debugger for WebAuthn passkeys, JWT/JWK, and SAML assertions.',
@@ -94,6 +96,7 @@
     'local-media-studio': ['Media', 'Utility'],
     'local-sql-bench': ['Data Science', 'IT'],
     'music-player': ['Media'],
+    'npc-studio': ['Design', 'Utility', 'AI'],
     'nugget': ['Reading'],
     'paint': ['Design'],
     'passkey-lab': ['Security', 'IT'],
@@ -126,6 +129,7 @@
     { slug: 'local-media-studio', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'local-sql-bench', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'music-player', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'npc-studio', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'nugget', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'paint', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'passkey-lab', entry: 'index.html', source: 'FALLBACK' },
@@ -3879,6 +3883,17 @@
         svg.appendChild(createSvgEl('rect', { x: 8, y: 10, width: 1, height: 1, fill: '#15803d' }));
         svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 2, height: 1, fill: '#15803d' }));
         break;
+      case 'npc-studio':
+        // Pixel character sprite editor icon
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 14, height: 14, fill: '#1e1b2e' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 3, width: 8, height: 6, fill: '#4f86f7' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 5, width: 2, height: 2, fill: '#ffffff' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 5, width: 2, height: 2, fill: '#ffffff' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 9, width: 6, height: 3, fill: '#2d5ec4' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 12, width: 2, height: 2, fill: '#4f86f7' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 12, width: 2, height: 2, fill: '#4f86f7' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 2, width: 3, height: 3, fill: '#f5c542' }));
+        break;
       case 'sheet':
         // Spreadsheet / table graph pixel icon
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-text)' }));
@@ -4702,6 +4717,9 @@
     syncTaskbarWindows();
 
     const focusedWin = key && openAppWindows.has(key) ? openAppWindows.get(key) : null;
+    if (focusedWin && focusedWin.app && focusedWin.app.slug && window.RCRiBridge && typeof window.RCRiBridge.emitShellEvent === 'function') {
+      window.RCRiBridge.emitShellEvent('app:focused', { slug: focusedWin.app.slug });
+    }
     if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
       window.dispatchEvent(new CustomEvent('carnsi:window-focus-changed', {
         detail: {
@@ -5592,6 +5610,9 @@
       if (window.RCRiBridge && typeof window.RCRiBridge.unregisterCapabilities === 'function' && app && app.slug) {
         window.RCRiBridge.unregisterCapabilities(app.slug);
       }
+      if (window.RCRiBridge && typeof window.RCRiBridge.emitShellEvent === 'function' && app && app.slug) {
+        window.RCRiBridge.emitShellEvent('app:closed', { slug: app.slug });
+      }
       if (window.CarnSiHubAI && typeof window.CarnSiHubAI.handleAppClosed === 'function' && app && app.slug) {
         window.CarnSiHubAI.handleAppClosed(app.slug);
       }
@@ -5867,6 +5888,9 @@
     });
 
     openAppWindows.set(windowKey, winRecord);
+    if (window.RCRiBridge && typeof window.RCRiBridge.emitShellEvent === 'function' && app && app.slug) {
+      window.RCRiBridge.emitShellEvent('app:opened', { slug: app.slug });
+    }
     dom.desktopWindowsLayer.appendChild(frame);
     if (dom.taskbarWindows) {
       dom.taskbarWindows.appendChild(taskbarBtn);
@@ -6014,6 +6038,32 @@
         openAppWindow('nugget', { urlOverride: targetUrl });
       } else {
         openDesktopWindow({ slug: 'nugget', title: 'Nugget', url: baseUrl, entry: 'index.html' }, 'nugget', { urlOverride: targetUrl });
+      }
+    });
+  }
+
+  function openNpcStudioApp(npcId) {
+    promptAuthThen('npc-studio', 'NPC Studio', function () {
+      const validId = typeof npcId === 'string' ? npcId.trim() : '';
+      const existing = openAppWindows.get('npc-studio');
+      if (existing) {
+        if (existing.isMinimized) existing.setMinimized(false);
+        focusWindow('npc-studio');
+        if (validId && existing.iframe && existing.iframe.contentWindow) {
+          const targetOrigin = (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+          try {
+            existing.iframe.contentWindow.postMessage({ type: 'carnsi:npc-studio-open', npcId: validId }, targetOrigin);
+          } catch (_e) { /* ignore */ }
+        }
+        return;
+      }
+      const app = state.apps.find(function (a) { return a.slug === 'npc-studio'; });
+      const baseUrl = ((app && app.url) || './npc-studio/index.html').split('?')[0];
+      const targetUrl = validId ? (baseUrl + '?npc=' + encodeURIComponent(validId)) : baseUrl;
+      if (app) {
+        openAppWindow('npc-studio', { urlOverride: targetUrl });
+      } else {
+        openDesktopWindow({ slug: 'npc-studio', title: 'NPC Studio', url: baseUrl, entry: 'index.html' }, 'npc-studio', { urlOverride: targetUrl });
       }
     });
   }
@@ -17678,6 +17728,24 @@
         return;
       }
 
+      if (data.type === 'carnsi:ri-app-event' && window.RCRiBridge && typeof window.RCRiBridge.emitShellEvent === 'function') {
+        const evSlug = (sourceWin.app && sourceWin.app.slug) || '';
+        if (evSlug && typeof data.name === 'string' && data.name.trim()) {
+          window.RCRiBridge.emitShellEvent('app:event', { slug: evSlug, name: data.name.trim().slice(0, 48), data: data.data });
+        }
+        return;
+      }
+
+      if (data.type === 'carnsi:npc-studio-open-request') {
+        openNpcStudioApp(typeof data.npcId === 'string' ? data.npcId : '');
+        return;
+      }
+
+      if (data.type === 'carnsi:npc-studio-preview') {
+        window.dispatchEvent(new CustomEvent('carnsi:npc-studio-preview', { detail: data.detail || {} }));
+        return;
+      }
+
       if (data.type === 'carnsi:ai-ready' && window.CarnSiHubAI) {
         const aiSlug = (sourceWin.app && sourceWin.app.slug) || data.slug || '';
         if (aiSlug) {
@@ -18535,28 +18603,58 @@
         !e.metaKey &&
         !e.altKey &&
         !e.defaultPrevented &&
-        (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
+        (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
         dom.taskbarShellMenu &&
-        !dom.taskbarShellMenu.hidden &&
-        !(dom.leftAppsGroups && !dom.leftAppsGroups.hidden && dom.leftAppsGroups.contains(document.activeElement))
+        !dom.taskbarShellMenu.hidden
       ) {
         const items = Array.from(
-          dom.taskbarShellMenu.querySelectorAll('.menu-action:not([hidden]):not([disabled])')
+          dom.taskbarShellMenu.querySelectorAll(
+            '[role="menuitem"]:not([hidden]):not([disabled]), .menu-action:not([hidden]):not([disabled])'
+          )
         ).filter(function (el) {
-          return el.closest('[role="menu"]') === dom.taskbarShellMenu;
+          if (el.closest('[role="menu"]') !== dom.taskbarShellMenu) return false;
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
         });
         if (items.length > 0) {
           e.preventDefault();
           const currentIdx = items.indexOf(document.activeElement);
-          let nextIdx;
+          let nextIdx = currentIdx;
           if (currentIdx < 0) {
-            nextIdx = e.key === 'ArrowDown' ? 0 : items.length - 1;
-          } else if (e.key === 'ArrowDown') {
+            nextIdx = (e.key === 'ArrowUp' || e.key === 'ArrowLeft') ? items.length - 1 : 0;
+          } else if (e.key === 'ArrowRight') {
             nextIdx = (currentIdx + 1) % items.length;
-          } else {
+          } else if (e.key === 'ArrowLeft') {
             nextIdx = (currentIdx - 1 + items.length) % items.length;
+          } else {
+            nextIdx = findSpatialNeighborIndex(items, currentIdx, e.key);
+            if (nextIdx === currentIdx && items.length > 1) {
+              const curRect = items[currentIdx].getBoundingClientRect();
+              const curCx = curRect.left + curRect.width / 2;
+              const goingDown = e.key === 'ArrowDown';
+              let targetRowY = goingDown ? Infinity : -Infinity;
+              for (let i = 0; i < items.length; i++) {
+                const r = items[i].getBoundingClientRect();
+                const cy = r.top + r.height / 2;
+                if (goingDown ? cy < targetRowY : cy > targetRowY) {
+                  targetRowY = cy;
+                }
+              }
+              let bestDist = Infinity;
+              for (let i = 0; i < items.length; i++) {
+                const r = items[i].getBoundingClientRect();
+                const cy = r.top + r.height / 2;
+                if (Math.abs(cy - targetRowY) <= 8) {
+                  const dist = Math.abs((r.left + r.width / 2) - curCx);
+                  if (dist < bestDist) {
+                    bestDist = dist;
+                    nextIdx = i;
+                  }
+                }
+              }
+            }
           }
-          items[nextIdx].focus();
+          items[nextIdx].focus({ preventScroll: true });
           return;
         }
       }
@@ -20214,6 +20312,8 @@
     const npcIoStatus = document.getElementById('settings-npc-io-status');
     const npcCountLabel = document.getElementById('settings-npc-count-label');
     const npcOpenSheetBtn = document.getElementById('settings-npc-open-sheet-btn');
+    const npcOpenStudioBtn = document.getElementById('settings-npc-open-studio-btn');
+    const npcScriptStatus = document.getElementById('settings-npc-script-status');
 
     let selectedNpcExportValue = 'ri';
     let selectedNpcExportLabel = 'Ri (Mascot)';
@@ -20365,10 +20465,29 @@
     function renderCustomNpcSettingsList() {
       if (!npcCountLabel) return;
       const mod = window.RCRiCustomNpcs;
-      const count = (mod && typeof mod.loadCustomNpcs === 'function')
-        ? mod.loadCustomNpcs().length
-        : 0;
+      const list = (mod && typeof mod.loadCustomNpcs === 'function')
+        ? mod.loadCustomNpcs()
+        : [];
+      const count = list.length;
       npcCountLabel.textContent = count + (count === 1 ? ' custom NPC' : ' custom NPCs');
+      if (npcScriptStatus && mod && typeof mod.hasScript === 'function') {
+        const scripted = list.filter(function (n) { return mod.hasScript(n); });
+        const enabledScripts = scripted.filter(function (n) { return n.script && n.script.enabled; });
+        if (scripted.length > 0) {
+          npcScriptStatus.hidden = false;
+          npcScriptStatus.textContent = enabledScripts.length + '/' + scripted.length + ' NPC script(s) enabled';
+        } else {
+          npcScriptStatus.hidden = true;
+          npcScriptStatus.textContent = '';
+        }
+      }
+    }
+
+    if (npcOpenStudioBtn) {
+      npcOpenStudioBtn.addEventListener('click', function () {
+        closeSettingsModal();
+        openNpcStudioApp();
+      });
     }
 
     if (npcOpenSheetBtn) {
@@ -20459,6 +20578,9 @@
               : 'Imported ' + savedList.length + ' NPC(s) (' + result.total + '/' + mod.MAX_NPCS + ' total).';
             if (result.skipped > 0) {
               statusMsg += ' Skipped ' + result.skipped + ' (max ' + mod.MAX_NPCS + ').';
+            }
+            if (result.scriptsDisabledCount > 0) {
+              statusMsg += ' ' + result.scriptsDisabledCount + ' script(s) imported disabled — review & enable in NPC Studio.';
             }
             setNpcIoStatus(statusMsg, false);
             renderCustomNpcSettingsList();
@@ -20710,6 +20832,9 @@
               tags: Array.isArray(a.tags) ? a.tags.slice() : []
             };
           });
+        },
+        listOpenApps: function () {
+          return Array.from(openAppWindows.keys());
         },
         openApp: function (slug) { openAppWindow(slug); },
         focusApp: function (slug) {

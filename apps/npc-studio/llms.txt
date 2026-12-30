@@ -1,0 +1,19 @@
+# NPC Studio (`apps/npc-studio/`)
+
+No-code visual editor for carn.si Custom NPCs (`carnsi-npc-v1` / `carnsi-npc-v2`).
+
+## Capabilities
+- **Sprite Editor**: 8×8 to 48×48 pixel canvas with pencil, eraser, flood fill, line, rectangle, eyedropper, mirror-X, flip, shift, and up to 64 palette colors.
+- **Animation Timeline**: Built-in and custom-named animations (`<= 24` custom), up to 12 frames each, per-animation FPS & loop flag, onion-skinning, and per-frame `{ dx, dy }` offsets.
+- **No-Code Behaviour Builder**: Rules view (`WHEN / IF / THEN`) and Blocks view compiling deterministically to sandboxed ES5 JavaScript with auto-derived minimal permissions.
+- **Test Console**: Embedded stage running `RCRiNpcRuntime` with simulated apps and buddy NPCs, command log, errors, and step-budget meter.
+- **Code Tab**: Read-only generated ES5 view or detachable raw ES5 editor with snippet gallery and live syntax linting (`RCNpcScriptInterpreter.lint`).
+
+## AI API & Capabilities
+WebMCP / `RiApp` actions exposed by `npc-studio` (see `openapi.json`):
+- `list_npcs`: List saved custom NPCs.
+- `get_npc`: Return one custom NPC definition by `id`.
+- `create_npc` (write): Create a new custom NPC from template.
+- `set_animation` (write): Add or replace an animation on an NPC.
+- `set_script` (write): Attach ES5 script source and permissions to an NPC.
+- `run_test`: Run syntax lint and dry-run script loading for an NPC.

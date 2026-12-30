@@ -21,119 +21,259 @@
     }
   ],
   "tags": [
-    { "name": "Discovery", "description": "Static HTTPS endpoints for LLM context, manifests, and OpenAPI specs." },
-    { "name": "Auth", "description": "Logged-in user API key creation, listing, revocation, and deletion." },
-    { "name": "Hub", "description": "APPS.EXE desktop hub window management and cross-app RPC dispatch." },
-    { "name": "agent-context-studio", "description": "Authoring, linting, prompt-injection scanning, token budgeting, and WebMCP simulator." },
-    { "name": "amazon-returns", "description": "Local IndexedDB Amazon return item and order tracker." },
-    { "name": "c2pa-verifier", "description": "Ephemeral client-side C2PA Content Credentials verifier and metadata sanitizer." },
-    { "name": "calendar", "description": "Client-side calendar with shared event storage and Travel Planner integration." },
-    { "name": "design-explorers", "description": "Dashboard Design (100), Website Design (100), General Design, and Icon Design (200) SKILL.md explorers." },
-    { "name": "education", "description": "Dual-audience task playbooks teaching humans and AI agents across IT, Programming, Mathematics, Design, and Social Media." },
-    { "name": "har-analyzer", "description": "Ephemeral HTTP Archive (.har) analyzer, issue detector, and redactor." },
-    { "name": "local-media-studio", "description": "Ephemeral WebCodecs/WebGPU media trimmer, PII redactor, and converter." },
-    { "name": "local-sql-bench", "description": "Zero-upload pure-JS SQL analytics and data profiling workbench." },
-    { "name": "music-player", "description": "Client-side audio player and folder organizer backed by the shared virtual /data/ drive." },
-    { "name": "nugget", "description": "Bite-sized CS/engineering knowledge nuggets and wiki reader." },
-    { "name": "paint", "description": "Layered client-side paint and image editor." },
-    { "name": "passkey-lab", "description": "Ephemeral WebAuthn/Passkey, JWT/JWK, and SAML/OIDC debugger." },
-    { "name": "password-manager", "description": "Encrypted client-side password manager with notes and groups (metadata-only AI API)." },
-    { "name": "pinball", "description": "Retro 3-table pinball game." },
-    { "name": "rc-travel", "description": "Offline US, Canada, and Mexico travel planner with bundled maps." },
-    { "name": "rc-typing", "description": "Typing practice app with WPM history, encrypted vaults, and signed certificates." },
-    { "name": "site-exporter", "description": "Custom, blank, full, and GitHub repository .zip site archive exporter with per-file and per-app selection." },
-    { "name": "solitaire", "description": "Classic Klondike Solitaire (Draw 1/3, undo, auto-move)." },
-    { "name": "testing", "description": "Interactive tests across Mathematics, AI, IT Concepts, educational psychological screeners, and memory exercises with percentage grading." },
-    { "name": "to-do-list", "description": "Folder-organized to-do list with optional post-quantum ML-KEM-512 vault encryption." }
+    {
+      "name": "agent-context-studio",
+      "description": "Authoring, linting, prompt-injection scanning, token budgeting, and WebMCP simulator."
+    },
+    {
+      "name": "amazon-returns",
+      "description": "Local IndexedDB Amazon return item and order tracker."
+    },
+    {
+      "name": "Auth",
+      "description": "Logged-in user API key creation, listing, revocation, and deletion."
+    },
+    {
+      "name": "c2pa-verifier",
+      "description": "Ephemeral client-side C2PA Content Credentials verifier and metadata sanitizer."
+    },
+    {
+      "name": "calendar",
+      "description": "Client-side calendar with shared event storage and Travel Planner integration."
+    },
+    {
+      "name": "design-explorers",
+      "description": "Dashboard Design (100), Website Design (100), General Design, and Icon Design (200) SKILL.md explorers."
+    },
+    {
+      "name": "Discovery",
+      "description": "Static HTTPS endpoints for LLM context, manifests, and OpenAPI specs."
+    },
+    {
+      "name": "education",
+      "description": "Dual-audience task playbooks teaching humans and AI agents across IT, Programming, Mathematics, Design, and Social Media."
+    },
+    {
+      "name": "har-analyzer",
+      "description": "Ephemeral HTTP Archive (.har) analyzer, issue detector, and redactor."
+    },
+    {
+      "name": "Hub",
+      "description": "APPS.EXE desktop hub window management and cross-app RPC dispatch."
+    },
+    {
+      "name": "local-media-studio",
+      "description": "Ephemeral WebCodecs/WebGPU media trimmer, PII redactor, and converter."
+    },
+    {
+      "name": "local-sql-bench",
+      "description": "Zero-upload pure-JS SQL analytics and data profiling workbench."
+    },
+    {
+      "name": "music-player",
+      "description": "Client-side audio player and folder organizer backed by the shared virtual /data/ drive."
+    },
+    {
+      "name": "npc-studio",
+      "description": "No-code Custom NPC editor & sandboxed ES5 script studio"
+    },
+    {
+      "name": "nugget",
+      "description": "Bite-sized CS/engineering knowledge nuggets and wiki reader."
+    },
+    {
+      "name": "paint",
+      "description": "Layered client-side paint and image editor."
+    },
+    {
+      "name": "passkey-lab",
+      "description": "Ephemeral WebAuthn/Passkey, JWT/JWK, and SAML/OIDC debugger."
+    },
+    {
+      "name": "password-manager",
+      "description": "Encrypted client-side password manager with notes and groups (metadata-only AI API)."
+    },
+    {
+      "name": "pinball",
+      "description": "Retro 3-table pinball game."
+    },
+    {
+      "name": "rc-travel",
+      "description": "Offline US, Canada, and Mexico travel planner with bundled maps."
+    },
+    {
+      "name": "rc-typing",
+      "description": "Typing practice app with WPM history, encrypted vaults, and signed certificates."
+    },
+    {
+      "name": "site-exporter",
+      "description": "Custom, blank, full, and GitHub repository .zip site archive exporter with per-file and per-app selection."
+    },
+    {
+      "name": "solitaire",
+      "description": "Classic Klondike Solitaire (Draw 1/3, undo, auto-move)."
+    },
+    {
+      "name": "testing",
+      "description": "Interactive tests across Mathematics, AI, IT Concepts, educational psychological screeners, and memory exercises with percentage grading."
+    },
+    {
+      "name": "to-do-list",
+      "description": "Folder-organized to-do list with optional post-quantum ML-KEM-512 vault encryption."
+    }
   ],
   "paths": {
     "/llms.txt": {
       "get": {
-        "tags": ["Discovery"],
+        "tags": [
+          "Discovery"
+        ],
         "operationId": "getRootLlmsTxt",
         "summary": "Get site-wide LLM overview",
         "responses": {
           "200": {
             "description": "Markdown LLM context for carn.si",
-            "content": { "text/plain": { "schema": { "type": "string" } } }
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
     },
     "/llms-full.txt": {
       "get": {
-        "tags": ["Discovery"],
+        "tags": [
+          "Discovery"
+        ],
         "operationId": "getFullLlmsTxt",
         "summary": "Get concatenated LLM context for the entire site and all apps",
         "responses": {
           "200": {
             "description": "Full concatenated Markdown LLM context",
-            "content": { "text/plain": { "schema": { "type": "string" } } }
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
     },
     "/openapi.json": {
       "get": {
-        "tags": ["Discovery"],
+        "tags": [
+          "Discovery"
+        ],
         "operationId": "getOpenApiSpec",
         "summary": "Get master OpenAPI 3.1.0 specification",
         "responses": {
           "200": {
             "description": "OpenAPI 3.1.0 JSON document",
-            "content": { "application/openapi+json": { "schema": { "type": "object" } } }
+            "content": {
+              "application/openapi+json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           }
         }
       }
     },
     "/.well-known/ai-manifest.json": {
       "get": {
-        "tags": ["Discovery"],
+        "tags": [
+          "Discovery"
+        ],
         "operationId": "getAiManifest",
         "summary": "Get compact AI discovery manifest indexing specs and apps",
         "responses": {
           "200": {
             "description": "AI discovery manifest JSON",
-            "content": { "application/json": { "schema": { "type": "object" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           }
         }
       }
     },
     "/apps/{slug}/llms.txt": {
       "get": {
-        "tags": ["Discovery"],
+        "tags": [
+          "Discovery"
+        ],
         "operationId": "getAppLlmsTxt",
         "summary": "Get LLM context and API guide for a specific app",
         "parameters": [
-          { "name": "slug", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/AppSlug" } }
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AppSlug"
+            }
+          }
         ],
         "responses": {
           "200": {
             "description": "App-specific Markdown LLM context",
-            "content": { "text/plain": { "schema": { "type": "string" } } }
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       }
     },
     "/apps/{slug}/openapi.json": {
       "get": {
-        "tags": ["Discovery"],
+        "tags": [
+          "Discovery"
+        ],
         "operationId": "getAppOpenApiSpec",
         "summary": "Get sliced OpenAPI 3.1.0 specification for a single app",
         "parameters": [
-          { "name": "slug", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/AppSlug" } }
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AppSlug"
+            }
+          }
         ],
         "responses": {
           "200": {
             "description": "App-scoped OpenAPI 3.1.0 JSON document",
-            "content": { "application/openapi+json": { "schema": { "type": "object" } } }
+            "content": {
+              "application/openapi+json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/v1/auth/api-keys": {
       "get": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "operationId": "listApiKeys",
         "summary": "List API key metadata records for the signed-in user",
         "x-transport": "client-bridge",
@@ -146,11 +286,18 @@
               "application/json": {
                 "schema": {
                   "allOf": [
-                    { "$ref": "#/components/schemas/ApiEnvelope" },
+                    {
+                      "$ref": "#/components/schemas/ApiEnvelope"
+                    },
                     {
                       "type": "object",
                       "properties": {
-                        "data": { "type": "array", "items": { "$ref": "#/components/schemas/ApiKeyRecord" } }
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ApiKeyRecord"
+                          }
+                        }
                       }
                     }
                   ]
@@ -158,11 +305,15 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       },
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "operationId": "createApiKey",
         "summary": "Generate a new scoped API key for the signed-in user (plaintext secret returned once)",
         "x-transport": "client-bridge",
@@ -174,59 +325,117 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["label"],
+                "required": [
+                  "label"
+                ],
                 "properties": {
-                  "label": { "type": "string", "minLength": 1, "maxLength": 80 },
-                  "scopes": { "type": "array", "items": { "type": "string" }, "default": ["*"] },
-                  "permissions": { "type": "array", "items": { "type": "string", "enum": ["read", "write"] }, "default": ["read"] }
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "default": [
+                      "*"
+                    ]
+                  },
+                  "permissions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "read",
+                        "write"
+                      ]
+                    },
+                    "default": [
+                      "read"
+                    ]
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "201": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "201": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/auth/api-keys/{keyId}/revoke": {
       "post": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "operationId": "revokeApiKey",
         "summary": "Revoke an API key by ID",
         "x-transport": "client-bridge",
         "x-requires-auth": true,
         "x-read-only": false,
         "parameters": [
-          { "name": "keyId", "in": "path", "required": true, "schema": { "type": "string" } }
+          {
+            "name": "keyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/auth/api-keys/{keyId}": {
       "delete": {
-        "tags": ["Auth"],
+        "tags": [
+          "Auth"
+        ],
         "operationId": "deleteApiKey",
         "summary": "Permanently delete an API key record by ID",
         "x-transport": "client-bridge",
         "x-requires-auth": true,
         "x-read-only": false,
         "parameters": [
-          { "name": "keyId", "in": "path", "required": true, "schema": { "type": "string" } }
+          {
+            "name": "keyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/hub/apps": {
       "get": {
-        "tags": ["Hub"],
+        "tags": [
+          "Hub"
+        ],
         "operationId": "hubListApps",
         "summary": "List all discovered and installed apps",
         "x-transport": "client-bridge",
@@ -239,11 +448,18 @@
               "application/json": {
                 "schema": {
                   "allOf": [
-                    { "$ref": "#/components/schemas/ApiEnvelope" },
+                    {
+                      "$ref": "#/components/schemas/ApiEnvelope"
+                    },
                     {
                       "type": "object",
                       "properties": {
-                        "data": { "type": "array", "items": { "$ref": "#/components/schemas/AppMetadata" } }
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/AppMetadata"
+                          }
+                        }
                       }
                     }
                   ]
@@ -256,15 +472,29 @@
     },
     "/api/v1/hub/apps/{slug}/open": {
       "post": {
-        "tags": ["Hub"],
+        "tags": [
+          "Hub"
+        ],
         "operationId": "hubOpenApp",
         "summary": "Open or focus an app window inside APPS.EXE",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_hub_open_app",
         "x-read-only": false,
-        "security": [{}, { "CarnSiApiKey": [] }],
+        "security": [
+          {},
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "parameters": [
-          { "name": "slug", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/AppSlug" } }
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AppSlug"
+            }
+          }
         ],
         "requestBody": {
           "required": false,
@@ -273,29 +503,52 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "query": { "type": "object", "additionalProperties": { "type": "string" } }
+                  "query": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/hub/apps/{slug}/call": {
       "post": {
-        "tags": ["Hub"],
+        "tags": [
+          "Hub"
+        ],
         "operationId": "hubCallApp",
         "summary": "Dispatch an action to an app via the Hub postMessage bridge",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_hub_call_app",
         "x-read-only": false,
-        "security": [{}, { "CarnSiApiKey": [] }],
+        "security": [
+          {},
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "parameters": [
-          { "name": "slug", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/AppSlug" } }
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AppSlug"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -303,27 +556,47 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["action"],
+                "required": [
+                  "action"
+                ],
                 "properties": {
-                  "action": { "type": "string" },
-                  "params": { "type": "object", "additionalProperties": true },
-                  "apiKey": { "type": "string" },
-                  "autoOpen": { "type": "boolean", "default": true }
+                  "action": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "apiKey": {
+                    "type": "string"
+                  },
+                  "autoOpen": {
+                    "type": "boolean",
+                    "default": true
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" },
-          "408": { "$ref": "#/components/responses/BridgeTimeout" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          },
+          "408": {
+            "$ref": "#/components/responses/BridgeTimeout"
+          }
         }
       }
     },
     "/api/v1/hub/apps/{slug}/install": {
       "post": {
-        "tags": ["Hub"],
+        "tags": [
+          "Hub"
+        ],
         "operationId": "hubInstallApp",
         "summary": "Install (re-enable) a built-in app in APPS.EXE",
         "x-transport": "client-bridge",
@@ -331,9 +604,20 @@
         "x-requires-auth": true,
         "x-requires-confirmation": true,
         "x-read-only": false,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "parameters": [
-          { "name": "slug", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/AppSlug" } }
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AppSlug"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -341,23 +625,33 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["confirm"],
+                "required": [
+                  "confirm"
+                ],
                 "properties": {
-                  "confirm": { "type": "boolean" }
+                  "confirm": {
+                    "type": "boolean"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/hub/apps/{slug}/uninstall": {
       "post": {
-        "tags": ["Hub"],
+        "tags": [
+          "Hub"
+        ],
         "operationId": "hubUninstallApp",
         "summary": "Uninstall an app from APPS.EXE (deletes custom apps, disables built-in apps)",
         "x-transport": "client-bridge",
@@ -365,9 +659,20 @@
         "x-requires-auth": true,
         "x-requires-confirmation": true,
         "x-read-only": false,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "parameters": [
-          { "name": "slug", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/AppSlug" } }
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AppSlug"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -375,30 +680,44 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["confirm"],
+                "required": [
+                  "confirm"
+                ],
                 "properties": {
-                  "confirm": { "type": "boolean" }
+                  "confirm": {
+                    "type": "boolean"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/hub/org/export": {
       "post": {
-        "tags": ["Hub"],
+        "tags": [
+          "Hub"
+        ],
         "operationId": "hubExportOrg",
         "summary": "Export the active organization as an Org-mode (.org) document",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_hub_export_org",
         "x-requires-auth": true,
         "x-read-only": true,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "requestBody": {
           "required": false,
           "content": {
@@ -406,32 +725,60 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "orgId": { "type": "string" },
-                  "usernames": { "type": "array", "items": { "type": "string" } },
-                  "groupIds": { "type": "array", "items": { "type": "string" } },
-                  "includeData": { "type": "boolean", "default": false },
-                  "withoutAdmin": { "type": "boolean", "default": false }
+                  "orgId": {
+                    "type": "string"
+                  },
+                  "usernames": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "groupIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "includeData": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "withoutAdmin": {
+                    "type": "boolean",
+                    "default": false
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/hub/org/export-locked": {
       "post": {
-        "tags": ["Hub"],
+        "tags": [
+          "Hub"
+        ],
         "operationId": "hubExportLockedOrg",
         "summary": "Export the active organization as a locked Org-mode (.org) document without admin accounts",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_hub_export_locked_org",
         "x-requires-auth": true,
         "x-read-only": true,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "requestBody": {
           "required": false,
           "content": {
@@ -439,137 +786,270 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "orgId": { "type": "string" },
-                  "usernames": { "type": "array", "items": { "type": "string" } },
-                  "groupIds": { "type": "array", "items": { "type": "string" } },
-                  "includeData": { "type": "boolean", "default": false },
-                  "withoutAdmin": { "type": "boolean", "default": true }
+                  "orgId": {
+                    "type": "string"
+                  },
+                  "usernames": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "groupIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "includeData": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "withoutAdmin": {
+                    "type": "boolean",
+                    "default": true
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/apps/agent-context-studio/lintDocument": {
       "post": {
-        "tags": ["agent-context-studio"],
+        "tags": [
+          "agent-context-studio"
+        ],
         "operationId": "agentContextLintDocument",
         "summary": "Lint AGENTS.md, SKILL.md, llms.txt, or MCP JSON Schema and scan for prompt injection",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_agent_context_studio_lint_document",
         "x-read-only": true,
-        "security": [{}, { "CarnSiApiKey": [] }],
+        "security": [
+          {},
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["kind", "content"],
+                "required": [
+                  "kind",
+                  "content"
+                ],
                 "properties": {
-                  "kind": { "type": "string", "enum": ["agents-md", "skill-md", "llms-txt", "mcp-schema"] },
-                  "content": { "type": "string" },
-                  "includeTokenEstimate": { "type": "boolean", "default": true }
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agents-md",
+                      "skill-md",
+                      "llms-txt",
+                      "mcp-schema"
+                    ]
+                  },
+                  "content": {
+                    "type": "string"
+                  },
+                  "includeTokenEstimate": {
+                    "type": "boolean",
+                    "default": true
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/agent-context-studio/simulateWebMcpTool": {
       "post": {
-        "tags": ["agent-context-studio"],
+        "tags": [
+          "agent-context-studio"
+        ],
         "operationId": "agentContextSimulateWebMcp",
         "summary": "Validate and simulate a WebMCP tool call against a schema",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_agent_context_studio_simulate_webmcp",
         "x-read-only": true,
-        "security": [{}, { "CarnSiApiKey": [] }],
+        "security": [
+          {},
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["toolName", "inputSchema", "args"],
+                "required": [
+                  "toolName",
+                  "inputSchema",
+                  "args"
+                ],
                 "properties": {
-                  "toolName": { "type": "string" },
-                  "preset": { "type": "string", "enum": ["search-docs", "todo-list", "status-check", "calculator", "custom"] },
-                  "inputSchema": { "type": "object" },
-                  "args": { "type": "object" }
+                  "toolName": {
+                    "type": "string"
+                  },
+                  "preset": {
+                    "type": "string",
+                    "enum": [
+                      "search-docs",
+                      "todo-list",
+                      "status-check",
+                      "calculator",
+                      "custom"
+                    ]
+                  },
+                  "inputSchema": {
+                    "type": "object"
+                  },
+                  "args": {
+                    "type": "object"
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/amazon-returns/listReturns": {
       "get": {
-        "tags": ["amazon-returns"],
+        "tags": [
+          "amazon-returns"
+        ],
         "operationId": "amazonReturnsList",
         "summary": "List tracked Amazon return items (excludes raw QR image blobs by default)",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_amazon_returns_list_returns",
         "x-requires-auth": true,
         "x-read-only": true,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "parameters": [
-          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["pending", "dropped-off", "refunded", "all"], "default": "all" } }
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "dropped-off",
+                "refunded",
+                "all"
+              ],
+              "default": "all"
+            }
+          }
         ],
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/apps/amazon-returns/addReturn": {
       "post": {
-        "tags": ["amazon-returns"],
+        "tags": [
+          "amazon-returns"
+        ],
         "operationId": "amazonReturnsAdd",
         "summary": "Add a new Amazon return item",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_amazon_returns_add_return",
         "x-requires-auth": true,
         "x-read-only": false,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["title", "returnType"],
+                "required": [
+                  "title",
+                  "returnType"
+                ],
                 "properties": {
-                  "title": { "type": "string" },
-                  "orderId": { "type": "string" },
-                  "returnType": { "type": "string" },
-                  "labelRequired": { "type": "boolean", "default": false },
-                  "dueDate": { "type": "string", "format": "date" },
-                  "notes": { "type": "string" },
-                  "confirm": { "type": "boolean" }
+                  "title": {
+                    "type": "string"
+                  },
+                  "orderId": {
+                    "type": "string"
+                  },
+                  "returnType": {
+                    "type": "string"
+                  },
+                  "labelRequired": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "dueDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "notes": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/apps/c2pa-verifier/inspectPayload": {
       "post": {
-        "tags": ["c2pa-verifier"],
+        "tags": [
+          "c2pa-verifier"
+        ],
         "operationId": "c2paInspectPayload",
         "summary": "Verify C2PA JUMBF/COSE manifests and extract EXIF/XMP/GPS metadata from a base64 media payload",
         "x-transport": "client-bridge",
@@ -581,22 +1061,46 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["filename", "mimeType", "base64Data"],
+                "required": [
+                  "filename",
+                  "mimeType",
+                  "base64Data"
+                ],
                 "properties": {
-                  "filename": { "type": "string" },
-                  "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime"] },
-                  "base64Data": { "type": "string", "format": "byte" }
+                  "filename": {
+                    "type": "string"
+                  },
+                  "mimeType": {
+                    "type": "string",
+                    "enum": [
+                      "image/jpeg",
+                      "image/png",
+                      "image/webp",
+                      "video/mp4",
+                      "video/quicktime"
+                    ]
+                  },
+                  "base64Data": {
+                    "type": "string",
+                    "format": "byte"
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/c2pa-verifier/sanitizeMedia": {
       "post": {
-        "tags": ["c2pa-verifier"],
+        "tags": [
+          "c2pa-verifier"
+        ],
         "operationId": "c2paSanitizeMedia",
         "summary": "Losslessly strip EXIF/XMP/GPS/C2PA metadata segments from a media file",
         "x-transport": "client-bridge",
@@ -608,24 +1112,47 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["filename", "mimeType", "base64Data"],
+                "required": [
+                  "filename",
+                  "mimeType",
+                  "base64Data"
+                ],
                 "properties": {
-                  "filename": { "type": "string" },
-                  "mimeType": { "type": "string" },
-                  "base64Data": { "type": "string", "format": "byte" },
-                  "stripC2pa": { "type": "boolean", "default": true },
-                  "stripExif": { "type": "boolean", "default": true }
+                  "filename": {
+                    "type": "string"
+                  },
+                  "mimeType": {
+                    "type": "string"
+                  },
+                  "base64Data": {
+                    "type": "string",
+                    "format": "byte"
+                  },
+                  "stripC2pa": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "stripExif": {
+                    "type": "boolean",
+                    "default": true
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/calendar/listEvents": {
       "get": {
-        "tags": ["calendar"],
+        "tags": [
+          "calendar"
+        ],
         "operationId": "calendarListEvents",
         "summary": "List calendar events for a specific date or range",
         "x-transport": "client-bridge",
@@ -633,55 +1160,101 @@
         "x-ri-action": "calendar.listEvents",
         "x-requires-auth": true,
         "x-read-only": true,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "parameters": [
-          { "name": "date", "in": "query", "schema": { "type": "string", "format": "date" } }
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
         ],
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/apps/calendar/createEvent": {
       "post": {
-        "tags": ["calendar"],
+        "tags": [
+          "calendar"
+        ],
         "operationId": "calendarCreateEvent",
         "summary": "Create a calendar event",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_calendar_create_event",
         "x-requires-auth": true,
         "x-read-only": false,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["date", "title"],
+                "required": [
+                  "date",
+                  "title"
+                ],
                 "properties": {
-                  "date": { "type": "string", "format": "date" },
-                  "title": { "type": "string" },
-                  "startTime": { "type": "string" },
-                  "endTime": { "type": "string" },
-                  "allDay": { "type": "boolean", "default": false },
-                  "location": { "type": "string" },
-                  "confirm": { "type": "boolean" }
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "startTime": {
+                    "type": "string"
+                  },
+                  "endTime": {
+                    "type": "string"
+                  },
+                  "allDay": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "location": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/apps/calendar/gotoDate": {
       "post": {
-        "tags": ["calendar"],
+        "tags": [
+          "calendar"
+        ],
         "operationId": "calendarGotoDate",
         "summary": "Navigate the Calendar UI to a specific date",
         "x-transport": "client-bridge",
@@ -694,56 +1267,139 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["date"],
-                "properties": { "date": { "type": "string", "format": "date" } }
+                "required": [
+                  "date"
+                ],
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/{designApp}/listStyles": {
       "get": {
-        "tags": ["design-explorers"],
+        "tags": [
+          "design-explorers"
+        ],
         "operationId": "designListStyles",
         "summary": "List available design styles/philosophies with IDs, categories, and tags",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_design_list_styles",
         "x-read-only": true,
         "parameters": [
-          { "name": "designApp", "in": "path", "required": true, "schema": { "type": "string", "enum": ["dashboard-design", "website-design", "general-design", "icon-design"] } },
-          { "name": "category", "in": "query", "schema": { "type": "string" } },
-          { "name": "query", "in": "query", "schema": { "type": "string" } }
+          {
+            "name": "designApp",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dashboard-design",
+                "website-design",
+                "general-design",
+                "icon-design"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/{designApp}/exportSkillMd": {
       "get": {
-        "tags": ["design-explorers"],
+        "tags": [
+          "design-explorers"
+        ],
         "operationId": "designExportSkillMd",
         "summary": "Export the complete SKILL.md specification for a design style so an AI agent can reproduce it",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_design_export_skill_md",
         "x-read-only": true,
         "parameters": [
-          { "name": "designApp", "in": "path", "required": true, "schema": { "type": "string", "enum": ["dashboard-design", "website-design", "general-design", "icon-design"] } },
-          { "name": "styleId", "in": "query", "required": true, "schema": { "type": "string" } }
+          {
+            "name": "designApp",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dashboard-design",
+                "website-design",
+                "general-design",
+                "icon-design"
+              ]
+            }
+          },
+          {
+            "name": "styleId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/{designApp}/selectStyle": {
       "post": {
-        "tags": ["design-explorers"],
+        "tags": [
+          "design-explorers"
+        ],
         "operationId": "designSelectStyle",
         "summary": "Switch the live preview in the explorer to a specific style (and optional subject for icon-design)",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_design_select_style",
         "x-read-only": true,
         "parameters": [
-          { "name": "designApp", "in": "path", "required": true, "schema": { "type": "string", "enum": ["dashboard-design", "website-design", "general-design", "icon-design"] } }
+          {
+            "name": "designApp",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dashboard-design",
+                "website-design",
+                "general-design",
+                "icon-design"
+              ]
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -751,18 +1407,33 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["styleId"],
-                "properties": { "styleId": { "type": "string" }, "subject": { "type": "string" } }
+                "required": [
+                  "styleId"
+                ],
+                "properties": {
+                  "styleId": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/har-analyzer/analyzeHar": {
       "post": {
-        "tags": ["har-analyzer"],
+        "tags": [
+          "har-analyzer"
+        ],
         "operationId": "harAnalyze",
         "summary": "Parse a .har JSON payload and return status distributions, slow requests, top hosts, and detected issues",
         "x-transport": "client-bridge",
@@ -772,16 +1443,32 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "type": "object", "required": ["har"], "properties": { "har": { "type": "object" } } }
+              "schema": {
+                "type": "object",
+                "required": [
+                  "har"
+                ],
+                "properties": {
+                  "har": {
+                    "type": "object"
+                  }
+                }
+              }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/har-analyzer/sanitizeHar": {
       "post": {
-        "tags": ["har-analyzer"],
+        "tags": [
+          "har-analyzer"
+        ],
         "operationId": "harSanitize",
         "summary": "Redact tokens, cookies, Authorization headers, and PII from a .har payload",
         "x-transport": "client-bridge",
@@ -793,15 +1480,28 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["har"],
+                "required": [
+                  "har"
+                ],
                 "properties": {
-                  "har": { "type": "object" },
+                  "har": {
+                    "type": "object"
+                  },
                   "rules": {
                     "type": "object",
                     "properties": {
-                      "redactCookies": { "type": "boolean", "default": true },
-                      "redactAuthHeaders": { "type": "boolean", "default": true },
-                      "redactQueryTokens": { "type": "boolean", "default": true }
+                      "redactCookies": {
+                        "type": "boolean",
+                        "default": true
+                      },
+                      "redactAuthHeaders": {
+                        "type": "boolean",
+                        "default": true
+                      },
+                      "redactQueryTokens": {
+                        "type": "boolean",
+                        "default": true
+                      }
                     }
                   }
                 }
@@ -809,23 +1509,35 @@
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/local-media-studio/probeCapabilities": {
       "get": {
-        "tags": ["local-media-studio"],
+        "tags": [
+          "local-media-studio"
+        ],
         "operationId": "mediaProbeCapabilities",
         "summary": "Report browser support for WebCodecs, WebGPU, Canvas 2D fallback, and OPFS",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_local_media_studio_probe_capabilities",
         "x-read-only": true,
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/local-media-studio/addRedactionRegion": {
       "post": {
-        "tags": ["local-media-studio"],
+        "tags": [
+          "local-media-studio"
+        ],
         "operationId": "mediaAddRedactionRegion",
         "summary": "Add a timed PII redaction box (solid-black, pixelate, or blur) to the active media timeline",
         "x-transport": "client-bridge",
@@ -837,101 +1549,223 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["x", "y", "width", "height", "startSec", "endSec", "mode"],
+                "required": [
+                  "x",
+                  "y",
+                  "width",
+                  "height",
+                  "startSec",
+                  "endSec",
+                  "mode"
+                ],
                 "properties": {
-                  "x": { "type": "number", "minimum": 0, "maximum": 1 },
-                  "y": { "type": "number", "minimum": 0, "maximum": 1 },
-                  "width": { "type": "number", "minimum": 0, "maximum": 1 },
-                  "height": { "type": "number", "minimum": 0, "maximum": 1 },
-                  "startSec": { "type": "number", "minimum": 0 },
-                  "endSec": { "type": "number", "minimum": 0 },
-                  "mode": { "type": "string", "enum": ["solid-black", "pixelate", "blur"] }
+                  "x": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "width": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "height": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "startSec": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "endSec": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "solid-black",
+                      "pixelate",
+                      "blur"
+                    ]
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/local-sql-bench/listTables": {
       "get": {
-        "tags": ["local-sql-bench"],
+        "tags": [
+          "local-sql-bench"
+        ],
         "operationId": "sqlBenchListTables",
         "summary": "List loaded in-memory/OPFS tables with row counts and column schemas",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_local_sql_bench_list_tables",
         "x-requires-auth": true,
         "x-read-only": true,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/apps/local-sql-bench/runQuery": {
       "post": {
-        "tags": ["local-sql-bench"],
+        "tags": [
+          "local-sql-bench"
+        ],
         "operationId": "sqlBenchRunQuery",
         "summary": "Execute a read-only SQL query in the pure-JS SQL Worker and return rows + profiling metrics",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_local_sql_bench_run_query",
         "x-requires-auth": true,
         "x-read-only": true,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["sql"],
+                "required": [
+                  "sql"
+                ],
                 "properties": {
-                  "sql": { "type": "string" },
-                  "maxRows": { "type": "integer", "minimum": 1, "maximum": 5000, "default": 200 }
+                  "sql": {
+                    "type": "string"
+                  },
+                  "maxRows": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5000,
+                    "default": 200
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/apps/education/listSubjects": {
       "get": {
-        "tags": ["education"],
+        "tags": [
+          "education"
+        ],
         "operationId": "educationListSubjects",
         "summary": "List the five focus subjects (IT, Programming, Mathematics, Design, Social Media) with subcategories and completion counts",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_education_list_subjects",
         "x-read-only": true,
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/education/listLessons": {
       "get": {
-        "tags": ["education"],
+        "tags": [
+          "education"
+        ],
         "operationId": "educationListLessons",
         "summary": "List dual-audience task playbooks with optional subject, subcategory, difficulty, or query filters",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_education_list_lessons",
         "x-read-only": true,
         "parameters": [
-          { "name": "subject", "in": "query", "schema": { "type": "string", "enum": ["all", "it", "programming", "mathematics", "design", "social-media"] } },
-          { "name": "subcategory", "in": "query", "schema": { "type": "string" } },
-          { "name": "difficulty", "in": "query", "schema": { "type": "string", "enum": ["all", "Beginner", "Intermediate", "Advanced"] } },
-          { "name": "query", "in": "query", "schema": { "type": "string" } }
+          {
+            "name": "subject",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "it",
+                "programming",
+                "mathematics",
+                "design",
+                "social-media"
+              ]
+            }
+          },
+          {
+            "name": "subcategory",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "difficulty",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "Beginner",
+                "Intermediate",
+                "Advanced"
+              ]
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/education/getLesson": {
       "post": {
-        "tags": ["education"],
+        "tags": [
+          "education"
+        ],
         "operationId": "educationGetLesson",
         "summary": "Retrieve the full Human Guide and AI Playbook for a task by ID",
         "x-transport": "client-bridge",
@@ -943,21 +1777,33 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["id"],
+                "required": [
+                  "id"
+                ],
                 "properties": {
-                  "id": { "type": "string" },
-                  "focus": { "type": "boolean" }
+                  "id": {
+                    "type": "string"
+                  },
+                  "focus": {
+                    "type": "boolean"
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/education/exportSkillMd": {
       "post": {
-        "tags": ["education"],
+        "tags": [
+          "education"
+        ],
         "operationId": "educationExportSkillMd",
         "summary": "Export a task playbook as AI-ready SKILL.md, JSON, system prompt, or WebMCP snippet",
         "x-transport": "client-bridge",
@@ -969,21 +1815,39 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["id"],
+                "required": [
+                  "id"
+                ],
                 "properties": {
-                  "id": { "type": "string" },
-                  "format": { "type": "string", "enum": ["skill_md", "json", "system_prompt", "webmcp"] }
+                  "id": {
+                    "type": "string"
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "skill_md",
+                      "json",
+                      "system_prompt",
+                      "webmcp"
+                    ]
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/education/verifyPractice": {
       "post": {
-        "tags": ["education"],
+        "tags": [
+          "education"
+        ],
         "operationId": "educationVerifyPractice",
         "summary": "Deterministically verify a practice answer for a task playbook",
         "x-transport": "client-bridge",
@@ -995,43 +1859,68 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["id", "answer"],
+                "required": [
+                  "id",
+                  "answer"
+                ],
                 "properties": {
-                  "id": { "type": "string" },
-                  "answer": { "type": "string" }
+                  "id": {
+                    "type": "string"
+                  },
+                  "answer": {
+                    "type": "string"
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/education/getProgress": {
       "get": {
-        "tags": ["education"],
+        "tags": [
+          "education"
+        ],
         "operationId": "educationGetProgress",
         "summary": "Return overall and per-subject completion statistics",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_education_get_progress",
         "x-read-only": true,
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/music-player/listLibrary": {
       "get": {
-        "tags": ["music-player"],
+        "tags": [
+          "music-player"
+        ],
         "operationId": "musicPlayerListLibrary",
         "summary": "List folders and imported audio files in the shared virtual /data/ drive",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_music_player_list_library",
         "x-read-only": true,
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/music-player/createFolder": {
       "post": {
-        "tags": ["music-player"],
+        "tags": [
+          "music-player"
+        ],
         "operationId": "musicPlayerCreateFolder",
         "summary": "Create a folder under /data/ for organizing audio files",
         "x-transport": "client-bridge",
@@ -1043,35 +1932,64 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["path"],
+                "required": [
+                  "path"
+                ],
                 "properties": {
-                  "path": { "type": "string", "minLength": 1 }
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/nugget/listNuggets": {
       "get": {
-        "tags": ["nugget"],
+        "tags": [
+          "nugget"
+        ],
         "operationId": "nuggetList",
         "summary": "List CS/engineering knowledge nuggets with optional category/search filter",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_nugget_list_nuggets",
         "x-read-only": true,
         "parameters": [
-          { "name": "category", "in": "query", "schema": { "type": "string" } },
-          { "name": "query", "in": "query", "schema": { "type": "string" } }
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/nugget/focusNugget": {
       "post": {
-        "tags": ["nugget"],
+        "tags": [
+          "nugget"
+        ],
         "operationId": "nuggetFocus",
         "summary": "Scroll to and expand a specific nugget by ID",
         "x-transport": "client-bridge",
@@ -1082,39 +2000,69 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } }
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                }
+              }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/paint/getCanvasInfo": {
       "get": {
-        "tags": ["paint"],
+        "tags": [
+          "paint"
+        ],
         "operationId": "paintGetCanvasInfo",
         "summary": "Get active canvas dimensions, layer list, and active tool metadata",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_paint_get_canvas_info",
         "x-requires-auth": true,
         "x-read-only": true,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/apps/paint/exportImage": {
       "post": {
-        "tags": ["paint"],
+        "tags": [
+          "paint"
+        ],
         "operationId": "paintExportImage",
         "summary": "Export the composited canvas as a data URL (PNG, JPEG, or WebP)",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_paint_export_image",
         "x-requires-auth": true,
         "x-read-only": true,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "requestBody": {
           "required": false,
           "content": {
@@ -1122,19 +2070,38 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "format": { "type": "string", "enum": ["image/png", "image/jpeg", "image/webp"], "default": "image/png" },
-                  "quality": { "type": "number", "minimum": 0.1, "maximum": 1.0, "default": 0.92 }
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "image/png",
+                      "image/jpeg",
+                      "image/webp"
+                    ],
+                    "default": "image/png"
+                  },
+                  "quality": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 1,
+                    "default": 0.92
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/passkey-lab/decodeJwt": {
       "post": {
-        "tags": ["passkey-lab"],
+        "tags": [
+          "passkey-lab"
+        ],
         "operationId": "passkeyDecodeJwt",
         "summary": "Decode a JWT, run security lints (alg:none, key confusion), and optionally verify against a JWK",
         "x-transport": "client-bridge",
@@ -1146,18 +2113,33 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["token"],
-                "properties": { "token": { "type": "string" }, "jwk": { "type": "object" } }
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "jwk": {
+                    "type": "object"
+                  }
+                }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/passkey-lab/decodeSaml": {
       "post": {
-        "tags": ["passkey-lab"],
+        "tags": [
+          "passkey-lab"
+        ],
         "operationId": "passkeyDecodeSaml",
         "summary": "Safely decode a SAML XML assertion or HTTP-Redirect DEFLATE payload",
         "x-transport": "client-bridge",
@@ -1169,21 +2151,40 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["payload"],
+                "required": [
+                  "payload"
+                ],
                 "properties": {
-                  "payload": { "type": "string" },
-                  "binding": { "type": "string", "enum": ["auto", "xml", "http-post", "http-redirect"], "default": "auto" }
+                  "payload": {
+                    "type": "string"
+                  },
+                  "binding": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "xml",
+                      "http-post",
+                      "http-redirect"
+                    ],
+                    "default": "auto"
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/password-manager/getVaultStatus": {
       "get": {
-        "tags": ["password-manager"],
+        "tags": [
+          "password-manager"
+        ],
         "operationId": "passwordManagerGetVaultStatus",
         "summary": "Get Password Manager vault lock state and counts (no secrets)",
         "x-transport": "client-bridge",
@@ -1191,14 +2192,20 @@
         "x-requires-auth": true,
         "x-read-only": true,
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/apps/password-manager/listGroups": {
       "get": {
-        "tags": ["password-manager"],
+        "tags": [
+          "password-manager"
+        ],
         "operationId": "passwordManagerListGroups",
         "summary": "List password group metadata when unlocked",
         "x-transport": "client-bridge",
@@ -1206,15 +2213,23 @@
         "x-requires-auth": true,
         "x-read-only": true,
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" },
-          "423": { "$ref": "#/components/responses/VaultLocked" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          },
+          "423": {
+            "$ref": "#/components/responses/VaultLocked"
+          }
         }
       }
     },
     "/api/v1/apps/password-manager/listEntries": {
       "get": {
-        "tags": ["password-manager"],
+        "tags": [
+          "password-manager"
+        ],
         "operationId": "passwordManagerListEntries",
         "summary": "List redacted password entry metadata (never returns passwords or notes)",
         "x-transport": "client-bridge",
@@ -1222,30 +2237,56 @@
         "x-requires-auth": true,
         "x-read-only": true,
         "parameters": [
-          { "name": "groupId", "in": "query", "schema": { "type": "string" } },
-          { "name": "query", "in": "query", "schema": { "type": "string" } }
+          {
+            "name": "groupId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" },
-          "423": { "$ref": "#/components/responses/VaultLocked" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          },
+          "423": {
+            "$ref": "#/components/responses/VaultLocked"
+          }
         }
       }
     },
     "/api/v1/apps/pinball/getState": {
       "get": {
-        "tags": ["pinball"],
+        "tags": [
+          "pinball"
+        ],
         "operationId": "pinballGetState",
         "summary": "Get current table, score, ball count, mission status, and local high scores",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_pinball_get_state",
         "x-read-only": true,
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/pinball/selectTable": {
       "post": {
-        "tags": ["pinball"],
+        "tags": [
+          "pinball"
+        ],
         "operationId": "pinballSelectTable",
         "summary": "Switch between Cosmic Cadet, Wild West Saloon, and Haunted Manor tables",
         "x-transport": "client-bridge",
@@ -1257,90 +2298,188 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["table"],
-                "properties": { "table": { "type": "string", "enum": ["cosmic", "saloon", "manor"] } }
-              }
-            }
-          }
-        },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
-      }
-    },
-    "/api/v1/apps/rc-travel/listPlaces": {
-      "get": {
-        "tags": ["rc-travel"],
-        "operationId": "travelListPlaces",
-        "summary": "List visited and planned travel places across US, Canada, and Mexico",
-        "x-transport": "client-bridge",
-        "x-webmcp-tool": "carnsi_rc_travel_list_places",
-        "x-requires-auth": true,
-        "x-read-only": true,
-        "security": [{ "CarnSiApiKey": [] }],
-        "parameters": [
-          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["visited", "planned", "all"], "default": "all" } },
-          { "name": "country", "in": "query", "schema": { "type": "string", "enum": ["US", "CA", "MX"] } }
-        ],
-        "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
-        }
-      }
-    },
-    "/api/v1/apps/rc-travel/addPlace": {
-      "post": {
-        "tags": ["rc-travel"],
-        "operationId": "travelAddPlace",
-        "summary": "Add a visited or planned place to the Travel Planner",
-        "x-transport": "client-bridge",
-        "x-webmcp-tool": "carnsi_rc_travel_add_place",
-        "x-requires-auth": true,
-        "x-read-only": false,
-        "security": [{ "CarnSiApiKey": [] }],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["name", "country", "status"],
+                "required": [
+                  "table"
+                ],
                 "properties": {
-                  "name": { "type": "string" },
-                  "country": { "type": "string", "enum": ["US", "CA", "MX"] },
-                  "region": { "type": "string" },
-                  "status": { "type": "string", "enum": ["visited", "planned"] },
-                  "date": { "type": "string", "format": "date" },
-                  "confirm": { "type": "boolean" }
+                  "table": {
+                    "type": "string",
+                    "enum": [
+                      "cosmic",
+                      "saloon",
+                      "manor"
+                    ]
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/rc-travel/listPlaces": {
+      "get": {
+        "tags": [
+          "rc-travel"
+        ],
+        "operationId": "travelListPlaces",
+        "summary": "List visited and planned travel places across US, Canada, and Mexico",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_rc_travel_list_places",
+        "x-requires-auth": true,
+        "x-read-only": true,
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "visited",
+                "planned",
+                "all"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "US",
+                "CA",
+                "MX"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/rc-travel/addPlace": {
+      "post": {
+        "tags": [
+          "rc-travel"
+        ],
+        "operationId": "travelAddPlace",
+        "summary": "Add a visited or planned place to the Travel Planner",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_rc_travel_add_place",
+        "x-requires-auth": true,
+        "x-read-only": false,
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "country",
+                  "status"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string",
+                    "enum": [
+                      "US",
+                      "CA",
+                      "MX"
+                    ]
+                  },
+                  "region": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "visited",
+                      "planned"
+                    ]
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
         }
       }
     },
     "/api/v1/apps/rc-typing/getStats": {
       "get": {
-        "tags": ["rc-typing"],
+        "tags": [
+          "rc-typing"
+        ],
         "operationId": "typingGetStats",
         "summary": "Get WPM history, accuracy trends, and certificate count (returns 423 if vault-only and locked)",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_rc_typing_get_stats",
         "x-requires-auth": true,
         "x-read-only": true,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" },
-          "423": { "$ref": "#/components/responses/VaultLocked" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          },
+          "423": {
+            "$ref": "#/components/responses/VaultLocked"
+          }
         }
       }
     },
     "/api/v1/apps/rc-typing/verifyCertificate": {
       "post": {
-        "tags": ["rc-typing"],
+        "tags": [
+          "rc-typing"
+        ],
         "operationId": "typingVerifyCertificate",
         "summary": "Cryptographically verify a rc-typing .json certificate",
         "x-transport": "client-bridge",
@@ -1350,27 +2489,49 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "type": "object", "required": ["certificate"], "properties": { "certificate": { "type": "object" } } }
+              "schema": {
+                "type": "object",
+                "required": [
+                  "certificate"
+                ],
+                "properties": {
+                  "certificate": {
+                    "type": "object"
+                  }
+                }
+              }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/site-exporter/getState": {
       "get": {
-        "tags": ["site-exporter"],
+        "tags": [
+          "site-exporter"
+        ],
         "operationId": "siteExporterGetState",
         "summary": "Return current Site Exporter state, selection counts, options, and section summary",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_site_exporter_get_state",
         "x-read-only": true,
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/site-exporter/listCatalog": {
       "post": {
-        "tags": ["site-exporter"],
+        "tags": [
+          "site-exporter"
+        ],
         "operationId": "siteExporterListCatalog",
         "summary": "List exportable site files and component groups, optionally filtered by query, section, app slug, or selection",
         "x-transport": "client-bridge",
@@ -1383,22 +2544,38 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "query": { "type": "string" },
-                  "sectionId": { "type": "string" },
-                  "appSlug": { "type": "string" },
-                  "selectedOnly": { "type": "boolean" },
-                  "files": { "type": "array" }
+                  "query": {
+                    "type": "string"
+                  },
+                  "sectionId": {
+                    "type": "string"
+                  },
+                  "appSlug": {
+                    "type": "string"
+                  },
+                  "selectedOnly": {
+                    "type": "boolean"
+                  },
+                  "files": {
+                    "type": "array"
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/site-exporter/getRepoArchiveUrl": {
       "post": {
-        "tags": ["site-exporter"],
+        "tags": [
+          "site-exporter"
+        ],
         "operationId": "siteExporterGetRepoArchiveUrl",
         "summary": "Resolve the GitHub repository .zip archive ref, URL, and filename",
         "x-transport": "client-bridge",
@@ -1411,20 +2588,32 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "version": { "type": "object" },
-                  "branch": { "type": "string" },
-                  "commit": { "type": "string" }
+                  "version": {
+                    "type": "object"
+                  },
+                  "branch": {
+                    "type": "string"
+                  },
+                  "commit": {
+                    "type": "string"
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/site-exporter/exportProfile": {
       "post": {
-        "tags": ["site-exporter"],
+        "tags": [
+          "site-exporter"
+        ],
         "operationId": "siteExporterExportProfile",
         "summary": "Serialize the current or provided Site Exporter selection profile as JSON",
         "x-transport": "client-bridge",
@@ -1437,24 +2626,50 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "preset": { "type": "string" },
-                  "includeDbSnapshot": { "type": "boolean" },
-                  "includeNpcs": { "type": "boolean" },
-                  "injectSiteConfig": { "type": "boolean" },
-                  "allowedStyles": { "type": "array", "items": { "type": "string" } },
-                  "filename": { "type": "string" },
-                  "selectedPaths": { "type": "array", "items": { "type": "string" } }
+                  "preset": {
+                    "type": "string"
+                  },
+                  "includeDbSnapshot": {
+                    "type": "boolean"
+                  },
+                  "includeNpcs": {
+                    "type": "boolean"
+                  },
+                  "injectSiteConfig": {
+                    "type": "boolean"
+                  },
+                  "allowedStyles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "filename": {
+                    "type": "string"
+                  },
+                  "selectedPaths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/site-exporter/applyPreset": {
       "post": {
-        "tags": ["site-exporter"],
+        "tags": [
+          "site-exporter"
+        ],
         "operationId": "siteExporterApplyPreset",
         "summary": "Apply an export preset (full, blank, minimal-hub, or custom) to Site Exporter",
         "x-transport": "client-bridge",
@@ -1466,22 +2681,42 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["preset"],
+                "required": [
+                  "preset"
+                ],
                 "properties": {
-                  "preset": { "type": "string", "enum": ["full", "blank", "minimal-hub", "custom"] },
-                  "files": { "type": "array" },
-                  "confirm": { "type": "boolean" }
+                  "preset": {
+                    "type": "string",
+                    "enum": [
+                      "full",
+                      "blank",
+                      "minimal-hub",
+                      "custom"
+                    ]
+                  },
+                  "files": {
+                    "type": "array"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/site-exporter/configureExport": {
       "post": {
-        "tags": ["site-exporter"],
+        "tags": [
+          "site-exporter"
+        ],
         "operationId": "siteExporterConfigureExport",
         "summary": "Configure Site Exporter options, file/app selections, or load a selection profile JSON",
         "x-transport": "client-bridge",
@@ -1494,27 +2729,65 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "includeDbSnapshot": { "type": "boolean" },
-                  "includeNpcs": { "type": "boolean" },
-                  "injectSiteConfig": { "type": "boolean" },
-                  "allowedStyles": { "type": "array", "items": { "type": "string" } },
-                  "filename": { "type": "string" },
-                  "selectedPaths": { "type": "array", "items": { "type": "string" } },
-                  "includeApps": { "type": "array", "items": { "type": "string" } },
-                  "excludeApps": { "type": "array", "items": { "type": "string" } },
-                  "profileJson": { "type": "string" },
-                  "confirm": { "type": "boolean" }
+                  "includeDbSnapshot": {
+                    "type": "boolean"
+                  },
+                  "includeNpcs": {
+                    "type": "boolean"
+                  },
+                  "injectSiteConfig": {
+                    "type": "boolean"
+                  },
+                  "allowedStyles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "filename": {
+                    "type": "string"
+                  },
+                  "selectedPaths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "includeApps": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "excludeApps": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "profileJson": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/site-exporter/exportSiteZip": {
       "post": {
-        "tags": ["site-exporter"],
+        "tags": [
+          "site-exporter"
+        ],
         "operationId": "siteExporterExportZip",
         "summary": "Trigger building and downloading the configured custom Site Exporter .zip archive",
         "x-transport": "client-bridge",
@@ -1527,29 +2800,43 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "confirm": { "type": "boolean" }
+                  "confirm": {
+                    "type": "boolean"
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/solitaire/getGameState": {
       "get": {
-        "tags": ["solitaire"],
+        "tags": [
+          "solitaire"
+        ],
         "operationId": "solitaireGetState",
         "summary": "Return current Klondike board state (stock, waste, foundations, tableau, score, draw mode)",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_solitaire_get_game_state",
         "x-read-only": true,
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/solitaire/newGame": {
       "post": {
-        "tags": ["solitaire"],
+        "tags": [
+          "solitaire"
+        ],
         "operationId": "solitaireNewGame",
         "summary": "Deal a new Klondike Solitaire game",
         "x-transport": "client-bridge",
@@ -1561,45 +2848,116 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": { "drawCount": { "type": "integer", "enum": [1, 3], "default": 1 } }
+                "properties": {
+                  "drawCount": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      3
+                    ],
+                    "default": 1
+                  }
+                }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/testing/listAreas": {
       "get": {
-        "tags": ["testing"],
+        "tags": [
+          "testing"
+        ],
         "operationId": "testingListAreas",
         "summary": "List all five testing areas with completion counts and grades",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_testing_list_areas",
         "x-read-only": true,
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/testing/listTests": {
       "get": {
-        "tags": ["testing"],
+        "tags": [
+          "testing"
+        ],
         "operationId": "testingListTests",
         "summary": "List built-in tests filtered by area, difficulty, status, or query",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_testing_list_tests",
         "x-read-only": true,
         "parameters": [
-          { "name": "area", "in": "query", "schema": { "type": "string", "enum": ["all", "mathematics", "ai", "it", "psychology", "memory"] } },
-          { "name": "difficulty", "in": "query", "schema": { "type": "string", "enum": ["all", "Beginner", "Intermediate", "Advanced"] } },
-          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["all", "not_started", "in_progress", "completed"] } },
-          { "name": "query", "in": "query", "schema": { "type": "string" } }
+          {
+            "name": "area",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "mathematics",
+                "ai",
+                "it",
+                "psychology",
+                "memory"
+              ]
+            }
+          },
+          {
+            "name": "difficulty",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "Beginner",
+                "Intermediate",
+                "Advanced"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "not_started",
+                "in_progress",
+                "completed"
+              ]
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/testing/getTest": {
       "post": {
-        "tags": ["testing"],
+        "tags": [
+          "testing"
+        ],
         "operationId": "testingGetTest",
         "summary": "Retrieve full test definition by ID",
         "x-transport": "client-bridge",
@@ -1611,21 +2969,33 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["id"],
+                "required": [
+                  "id"
+                ],
                 "properties": {
-                  "id": { "type": "string" },
-                  "focus": { "type": "boolean" }
+                  "id": {
+                    "type": "string"
+                  },
+                  "focus": {
+                    "type": "boolean"
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/testing/gradeTest": {
       "post": {
-        "tags": ["testing"],
+        "tags": [
+          "testing"
+        ],
         "operationId": "testingGradeTest",
         "summary": "Deterministically grade answers, psychological responses, or memory metrics for a test",
         "x-transport": "client-bridge",
@@ -1637,81 +3007,236 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["id"],
+                "required": [
+                  "id"
+                ],
                 "properties": {
-                  "id": { "type": "string" },
-                  "answers": { "type": "object" },
-                  "metrics": { "type": "object" }
+                  "id": {
+                    "type": "string"
+                  },
+                  "answers": {
+                    "type": "object"
+                  },
+                  "metrics": {
+                    "type": "object"
+                  }
                 }
               }
             }
           }
         },
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/testing/getGradeSummary": {
       "get": {
-        "tags": ["testing"],
+        "tags": [
+          "testing"
+        ],
         "operationId": "testingGetGradeSummary",
         "summary": "Return overall completion percentage across total tests, letter grades, and per-area breakdowns",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_testing_get_grade_summary",
         "x-read-only": true,
-        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
       }
     },
     "/api/v1/apps/to-do-list/listTasks": {
       "get": {
-        "tags": ["to-do-list"],
+        "tags": [
+          "to-do-list"
+        ],
         "operationId": "todoListTasks",
         "summary": "List tasks and folders (returns 423 if encrypted vault is locked)",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_to_do_list_list_tasks",
         "x-requires-auth": true,
         "x-read-only": true,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "parameters": [
-          { "name": "folderId", "in": "query", "schema": { "type": "string" } },
-          { "name": "includeCompleted", "in": "query", "schema": { "type": "boolean", "default": true } }
+          {
+            "name": "folderId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeCompleted",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
         ],
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" },
-          "423": { "$ref": "#/components/responses/VaultLocked" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          },
+          "423": {
+            "$ref": "#/components/responses/VaultLocked"
+          }
         }
       }
     },
     "/api/v1/apps/to-do-list/createTask": {
       "post": {
-        "tags": ["to-do-list"],
+        "tags": [
+          "to-do-list"
+        ],
         "operationId": "todoCreateTask",
         "summary": "Create a new task in a folder",
         "x-transport": "client-bridge",
         "x-webmcp-tool": "carnsi_to_do_list_create_task",
         "x-requires-auth": true,
         "x-read-only": false,
-        "security": [{ "CarnSiApiKey": [] }],
+        "security": [
+          {
+            "CarnSiApiKey": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["title"],
+                "required": [
+                  "title"
+                ],
                 "properties": {
-                  "title": { "type": "string", "minLength": 1 },
-                  "folderId": { "type": "string", "default": "/" },
-                  "confirm": { "type": "boolean" }
+                  "title": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "folderId": {
+                    "type": "string",
+                    "default": "/"
+                  },
+                  "confirm": {
+                    "type": "boolean"
+                  }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "$ref": "#/components/responses/GenericSuccess" },
-          "401": { "$ref": "#/components/responses/AuthRequired" },
-          "423": { "$ref": "#/components/responses/VaultLocked" }
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          },
+          "423": {
+            "$ref": "#/components/responses/VaultLocked"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/npc-studio/list_npcs": {
+      "get": {
+        "tags": [
+          "npc-studio"
+        ],
+        "operationId": "npcStudioListNpcs",
+        "summary": "List saved custom NPCs",
+        "x-carnsi-write": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/npc-studio/get_npc": {
+      "get": {
+        "tags": [
+          "npc-studio"
+        ],
+        "operationId": "npcStudioGetNpc",
+        "summary": "Get a custom NPC definition by id",
+        "x-carnsi-write": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/npc-studio/create_npc": {
+      "post": {
+        "tags": [
+          "npc-studio"
+        ],
+        "operationId": "npcStudioCreateNpc",
+        "summary": "Create a new custom NPC from template",
+        "x-carnsi-write": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/npc-studio/set_animation": {
+      "post": {
+        "tags": [
+          "npc-studio"
+        ],
+        "operationId": "npcStudioSetAnimation",
+        "summary": "Add or replace an animation frame set on an NPC",
+        "x-carnsi-write": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/npc-studio/set_script": {
+      "post": {
+        "tags": [
+          "npc-studio"
+        ],
+        "operationId": "npcStudioSetScript",
+        "summary": "Attach ES5 script source and permissions to an NPC",
+        "x-carnsi-write": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/npc-studio/run_test": {
+      "post": {
+        "tags": [
+          "npc-studio"
+        ],
+        "operationId": "npcStudioRunTest",
+        "summary": "Lint and validate an NPC script without saving",
+        "x-carnsi-write": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
         }
       }
     }
@@ -1741,6 +3266,7 @@
           "local-media-studio",
           "local-sql-bench",
           "music-player",
+          "npc-studio",
           "nugget",
           "paint",
           "passkey-lab",
@@ -1748,6 +3274,7 @@
           "pinball",
           "rc-travel",
           "rc-typing",
+          "sheet",
           "site-exporter",
           "solitaire",
           "testing",
@@ -1757,42 +3284,128 @@
       },
       "ApiKeyRecord": {
         "type": "object",
-        "required": ["id", "label", "prefix", "scopes", "permissions", "createdAt"],
+        "required": [
+          "id",
+          "label",
+          "prefix",
+          "scopes",
+          "permissions",
+          "createdAt"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "label": { "type": "string" },
-          "prefix": { "type": "string" },
-          "scopes": { "type": "array", "items": { "type": "string" } },
-          "permissions": { "type": "array", "items": { "type": "string", "enum": ["read", "write"] } },
-          "createdAt": { "type": "string", "format": "date-time" },
-          "lastUsedAt": { "type": ["string", "null"], "format": "date-time" },
-          "revokedAt": { "type": ["string", "null"], "format": "date-time" }
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write"
+              ]
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
         }
       },
       "AppMetadata": {
         "type": "object",
-        "required": ["slug", "title", "url", "protected", "ephemeral", "llmsTxtUrl", "openApiUrl"],
+        "required": [
+          "slug",
+          "title",
+          "url",
+          "protected",
+          "ephemeral",
+          "llmsTxtUrl",
+          "openApiUrl"
+        ],
         "properties": {
-          "slug": { "$ref": "#/components/schemas/AppSlug" },
-          "title": { "type": "string" },
-          "description": { "type": "string" },
-          "tags": { "type": "array", "items": { "type": "string" } },
-          "url": { "type": "string", "format": "uri" },
-          "llmsTxtUrl": { "type": "string", "format": "uri" },
-          "openApiUrl": { "type": "string", "format": "uri" },
-          "protected": { "type": "boolean" },
-          "ephemeral": { "type": "boolean" },
-          "installed": { "type": "boolean" },
-          "isOpen": { "type": "boolean" }
+          "slug": {
+            "$ref": "#/components/schemas/AppSlug"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "llmsTxtUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "openApiUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "protected": {
+            "type": "boolean"
+          },
+          "ephemeral": {
+            "type": "boolean"
+          },
+          "installed": {
+            "type": "boolean"
+          },
+          "isOpen": {
+            "type": "boolean"
+          }
         }
       },
       "ApiEnvelope": {
         "type": "object",
-        "required": ["ok"],
+        "required": [
+          "ok"
+        ],
         "properties": {
-          "ok": { "type": "boolean" },
-          "app": { "type": "string" },
-          "action": { "type": "string" },
+          "ok": {
+            "type": "boolean"
+          },
+          "app": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
           "data": {},
           "error": {
             "type": "object",
@@ -1813,14 +3426,26 @@
                   "INTERNAL_ERROR"
                 ]
               },
-              "message": { "type": "string" }
+              "message": {
+                "type": "string"
+              }
             }
           },
           "meta": {
             "type": "object",
             "properties": {
-              "durationMs": { "type": "number" },
-              "transport": { "type": "string", "enum": ["client-bridge", "webmcp", "postmessage", "url-intent"] }
+              "durationMs": {
+                "type": "number"
+              },
+              "transport": {
+                "type": "string",
+                "enum": [
+                  "client-bridge",
+                  "webmcp",
+                  "postmessage",
+                  "url-intent"
+                ]
+              }
             }
           }
         }
@@ -1829,19 +3454,43 @@
     "responses": {
       "GenericSuccess": {
         "description": "Action completed successfully",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiEnvelope" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiEnvelope"
+            }
+          }
+        }
       },
       "AuthRequired": {
         "description": "User profile is signed out or locked (RCSecureStore)",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiEnvelope" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiEnvelope"
+            }
+          }
+        }
       },
       "VaultLocked": {
         "description": "App-level passphrase vault is locked; user must unlock it in the UI",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiEnvelope" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiEnvelope"
+            }
+          }
+        }
       },
       "BridgeTimeout": {
         "description": "App iframe did not respond within 4000 ms",
-        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiEnvelope" } } }
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiEnvelope"
+            }
+          }
+        }
       }
     }
   }
