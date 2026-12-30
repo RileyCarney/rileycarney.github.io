@@ -84,6 +84,12 @@
           "app": "Tokenizer",
           "detail": "Shows exact tokens for OpenAI models so you can calibrate the estimate.",
           "url": "https://platform.openai.com/tokenizer"
+        },
+        {
+          "company": "Anthropic",
+          "app": "Token counting",
+          "detail": "Documents counting tokens before sending a request to predict cost.",
+          "url": "https://docs.claude.com/en/docs/build-with-claude/token-counting"
         }
       ],
       "selector": "#card-estimator, #est-text, #est-apply",
@@ -127,6 +133,12 @@
           "app": "Model marketplace",
           "detail": "Passes host prices through, so enter its listed price as a custom model.",
           "url": "https://openrouter.ai"
+        },
+        {
+          "company": "Together AI",
+          "app": "Serverless open models",
+          "detail": "Prices Llama-family models per million tokens, entered here as ordinary rows.",
+          "url": "https://www.together.ai/pricing"
         }
       ],
       "selector": "#card-models, #providers, #custom-wrap",
@@ -170,6 +182,12 @@
           "app": "Gemini API pricing",
           "detail": "Lists batch discounts and cached-token prices alongside standard rates.",
           "url": "https://ai.google.dev/gemini-api/docs/pricing"
+        },
+        {
+          "company": "OpenAI",
+          "app": "API pricing",
+          "detail": "Separates input, cached input and output rates, plus a 50% batch discount.",
+          "url": "https://openai.com/api/pricing"
         }
       ],
       "selector": "#card-results, #results-table, #chart",
@@ -213,6 +231,12 @@
           "app": "Exchange rates API",
           "detail": "Free ECB-based rates with no API key and CORS enabled.",
           "url": "https://frankfurter.dev"
+        },
+        {
+          "company": "European Central Bank",
+          "app": "Euro foreign exchange reference rates",
+          "detail": "The daily rate source behind Frankfurter.",
+          "url": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html"
         }
       ],
       "selector": "#card-currency, #currency, #fx-refresh, #card-subs",
@@ -256,6 +280,12 @@
           "app": "CSV injection",
           "detail": "Documents why exported spreadsheet cells starting with = + - @ must be neutralised.",
           "url": "https://owasp.org/www-community/attacks/CSV_Injection"
+        },
+        {
+          "company": "Mozilla",
+          "app": "MDN Blob and downloads",
+          "detail": "Explains how browsers create local file downloads without any upload.",
+          "url": "https://developer.mozilla.org/docs/Web/API/Blob"
         }
       ],
       "selector": ".actions, #btn-csv, #btn-share",
