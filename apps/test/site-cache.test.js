@@ -244,12 +244,17 @@ test('apps/index.html exposes pixel-icon settings grid directly in bottom-left t
     );
   }
 
-  for (const key of ['account', 'org', 'npc', 'appearance', 'version']) {
+  for (const key of ['account', 'org', 'npc', 'version']) {
     assert.ok(
       html.includes(`data-settings-section="${key}"`),
       `missing settings section: ${key}`
     );
   }
+  assert.equal(
+    html.includes('data-settings-section="appearance"'),
+    false,
+    'appearance popup section should be removed (Style icon opens Manager on styles tab)'
+  );
 
   const css = fs.readFileSync(path.join(REPO_ROOT, 'apps/apps.css'), 'utf8');
   assert.ok(

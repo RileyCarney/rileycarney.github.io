@@ -69,9 +69,30 @@ h2 {
 
 .aic-header-actions {
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+}
+
+.aic-header-selects {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+
+.aic-header-buttons {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.aic-header-buttons .aic-icon-btn {
+  flex-shrink: 0;
 }
 
 .aic-icon-btn {

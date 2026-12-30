@@ -22,11 +22,14 @@
   <div class="aic-app" id="aic-app">
     <header class="aic-header">
       <div class="aic-header-actions">
-        <select id="aic-provider-select" aria-label="AI Provider"></select>
-        <select id="aic-model-select" aria-label="AI Model">
-          <option value="">Select model...</option>
-        </select>
-        <button type="button" id="aic-refresh-models-btn" class="aic-icon-btn" title="Refresh Models" aria-label="Refresh Models">
+        <div class="aic-header-selects">
+          <select id="aic-provider-select" aria-label="AI Provider"></select>
+          <select id="aic-model-select" aria-label="AI Model">
+            <option value="">Select model...</option>
+          </select>
+        </div>
+        <div class="aic-header-buttons">
+          <button type="button" id="aic-refresh-models-btn" class="aic-icon-btn" title="Refresh Models" aria-label="Refresh Models">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
             <path d="M21 12a9 9 0 1 1-2.64-6.36" />
             <polyline points="21 3 21 9 15 9" />
@@ -143,6 +146,7 @@
             <rect x="4" y="9" width="1" height="2" fill="rgba(255, 255, 255, 0.55)" />
           </svg>
         </button>
+        </div>
       </div>
     </header>
 
