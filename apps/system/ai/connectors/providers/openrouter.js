@@ -270,10 +270,22 @@
       .filter(function (m) { return m && typeof m.id === 'string'; })
       .sort(function (a, b) { return String(a.id).localeCompare(String(b.id)); })
       .map(function (m) {
+        let pricing = null;
+        if (m.pricing && typeof m.pricing === 'object') {
+          const inPerTok = Number(m.pricing.prompt);
+          const outPerTok = Number(m.pricing.completion);
+          if (isFinite(inPerTok) && isFinite(outPerTok) && inPerTok >= 0 && outPerTok >= 0) {
+            pricing = {
+              inputPerMillion: inPerTok * 1e6,
+              outputPerMillion: outPerTok * 1e6
+            };
+          }
+        }
         return {
           id: m.id,
           label: String(m.name || m.id),
-          description: String(m.description || '')
+          description: String(m.description || ''),
+          pricing: pricing
         };
       });
   }

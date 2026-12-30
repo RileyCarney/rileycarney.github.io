@@ -137,7 +137,7 @@
       systemPrompt: String(o.systemPrompt || ''),
       createdAt: now,
       updatedAt: now,
-      usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+      usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, byModel: {} },
       messages: []
     };
     const all = readAll();
@@ -351,9 +351,33 @@
         }
 
         if (turnUsage) {
-          conv.usage.inputTokens += Number(turnUsage.inputTokens) || 0;
-          conv.usage.outputTokens += Number(turnUsage.outputTokens) || 0;
+          if (!conv.usage || typeof conv.usage !== 'object') {
+            conv.usage = { inputTokens: 0, outputTokens: 0, totalTokens: 0, byModel: {} };
+          }
+          if (!conv.usage.byModel || typeof conv.usage.byModel !== 'object') {
+            conv.usage.byModel = {};
+          }
+          const inTok = Number(turnUsage.inputTokens) || 0;
+          const outTok = Number(turnUsage.outputTokens) || 0;
+          conv.usage.inputTokens = (Number(conv.usage.inputTokens) || 0) + inTok;
+          conv.usage.outputTokens = (Number(conv.usage.outputTokens) || 0) + outTok;
           conv.usage.totalTokens = conv.usage.inputTokens + conv.usage.outputTokens;
+          const modelId = conv.model || 'unknown';
+          const usageKey = providerId + '::' + modelId;
+          if (!conv.usage.byModel[usageKey]) {
+            conv.usage.byModel[usageKey] = {
+              provider: providerId,
+              model: modelId,
+              inputTokens: 0,
+              outputTokens: 0,
+              totalTokens: 0
+            };
+          }
+          conv.usage.byModel[usageKey].inputTokens += inTok;
+          conv.usage.byModel[usageKey].outputTokens += outTok;
+          conv.usage.byModel[usageKey].totalTokens =
+            conv.usage.byModel[usageKey].inputTokens + conv.usage.byModel[usageKey].outputTokens;
+          saveConversation(conv);
         }
 
         if (turnText || turnToolCalls.length > 0) {
@@ -453,7 +477,9 @@
     return {
       conversation: conv,
       text: finalText,
-      usage: Object.assign({}, conv.usage),
+      usage: Object.assign({}, conv.usage, {
+        byModel: conv.usage.byModel ? JSON.parse(JSON.stringify(conv.usage.byModel)) : {}
+      }),
       error: lastError,
       toolDepth: depth
     };

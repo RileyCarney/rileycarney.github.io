@@ -118,24 +118,29 @@
             <rect x="1" y="12" width="3" height="3" fill="currentColor" />
           </svg>
         </button>
-        <button type="button" id="aic-kill-btn" class="aic-icon-btn" title="Kill Switch — Abort all running requests and tool calls" aria-label="Kill Switch">
-          <svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-            <!-- Spark & fuse -->
-            <rect x="11" y="1" width="1" height="1" fill="currentColor" />
-            <rect x="13" y="1" width="1" height="1" fill="currentColor" />
-            <rect x="12" y="2" width="1" height="1" fill="currentColor" />
-            <rect x="10" y="3" width="2" height="1" fill="currentColor" />
-            <rect x="9" y="4" width="2" height="1" fill="currentColor" />
+        <button type="button" id="aic-kill-btn" class="aic-icon-btn aic-kill-btn" title="Kill Switch — Abort all running requests and tool calls" aria-label="Kill Switch">
+          <svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <!-- White fuse & spark -->
+            <rect x="11" y="0" width="1" height="1" fill="#ffffff" />
+            <rect x="13" y="0" width="1" height="1" fill="#ffffff" />
+            <rect x="12" y="1" width="1" height="1" fill="#ffffff" />
+            <rect x="13" y="2" width="1" height="1" fill="#ffffff" />
+            <rect x="10" y="2" width="2" height="1" fill="#ffffff" />
+            <rect x="8" y="3" width="2" height="1" fill="#ffffff" />
+            <rect x="7" y="4" width="1" height="1" fill="#ffffff" />
             <!-- Neck -->
-            <rect x="6" y="4" width="3" height="2" fill="currentColor" />
-            <!-- Bomb body -->
-            <rect x="4" y="6" width="7" height="1" fill="currentColor" />
-            <rect x="3" y="7" width="9" height="5" fill="currentColor" />
-            <rect x="4" y="12" width="7" height="2" fill="currentColor" />
-            <rect x="5" y="14" width="5" height="1" fill="currentColor" />
+            <rect x="6" y="5" width="2" height="1" fill="currentColor" />
+            <!-- Pixel circle bomb body (10x10) -->
+            <rect x="5" y="6" width="4" height="1" fill="currentColor" />
+            <rect x="4" y="7" width="6" height="1" fill="currentColor" />
+            <rect x="3" y="8" width="8" height="1" fill="currentColor" />
+            <rect x="2" y="9" width="10" height="4" fill="currentColor" />
+            <rect x="3" y="13" width="8" height="1" fill="currentColor" />
+            <rect x="4" y="14" width="6" height="1" fill="currentColor" />
+            <rect x="5" y="15" width="4" height="1" fill="currentColor" />
             <!-- Highlight glint -->
-            <rect x="5" y="8" width="2" height="1" fill="var(--d-surface2)" />
-            <rect x="4" y="9" width="1" height="2" fill="var(--d-surface2)" />
+            <rect x="5" y="8" width="2" height="1" fill="rgba(255, 255, 255, 0.55)" />
+            <rect x="4" y="9" width="1" height="2" fill="rgba(255, 255, 255, 0.55)" />
           </svg>
         </button>
       </div>
@@ -190,7 +195,23 @@
 
         <div class="aic-status-bar">
           <span id="aic-status-text">Ready.</span>
-          <span id="aic-usage-text">Tokens: 0 in / 0 out (0 total)</span>
+          <button type="button" id="aic-usage-btn" class="aic-icon-btn" title="Token Usage &amp; Estimated Cost" aria-label="Token Usage &amp; Estimated Cost">
+            <svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <!-- Top token disc -->
+              <rect x="4" y="1" width="8" height="1" fill="currentColor" />
+              <rect x="2" y="2" width="12" height="3" fill="currentColor" />
+              <rect x="4" y="5" width="8" height="1" fill="currentColor" />
+              <rect x="4" y="3" width="8" height="1" fill="var(--d-surface2)" />
+              <!-- Middle token layer -->
+              <rect x="2" y="6" width="2" height="3" fill="currentColor" />
+              <rect x="12" y="6" width="2" height="3" fill="currentColor" />
+              <rect x="4" y="8" width="8" height="2" fill="currentColor" />
+              <!-- Bottom token layer -->
+              <rect x="2" y="10" width="2" height="3" fill="currentColor" />
+              <rect x="12" y="10" width="2" height="3" fill="currentColor" />
+              <rect x="4" y="12" width="8" height="2" fill="currentColor" />
+            </svg>
+          </button>
         </div>
 
         <form id="aic-composer" class="aic-composer">
@@ -374,6 +395,21 @@
           <button type="button" id="aic-approve-session-btn">Allow for Session</button>
           <button type="button" id="aic-approve-deny-btn" class="aic-danger-btn">Deny</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Token Usage & Estimated Cost Dialog -->
+  <div id="aic-usage-modal" class="aic-modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Token Usage and Estimated Cost">
+    <div class="aic-modal aic-modal-wide">
+      <div class="aic-modal-header">
+        <h2>Token Usage &amp; Estimated Cost</h2>
+        <button type="button" id="aic-usage-close" aria-label="Close">X</button>
+      </div>
+      <div class="aic-modal-body">
+        <div id="aic-usage-table-wrap" class="aic-usage-table-wrap"></div>
+        <div id="aic-usage-summary" class="aic-usage-summary"></div>
+        <p class="aic-hint">Costs are estimates based on standard public per-token rates (or live OpenRouter pricing when models are loaded).</p>
       </div>
     </div>
   </div>
