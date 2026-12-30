@@ -127,7 +127,7 @@ The Log app is the hub log in `apps/apps.js`: `addLog(message)` appends timestam
    - Written by the connector runtime on every turn, independent of the profile log, so user deletion does not affect it.
    - **Readable only by administrators** (`manageOrg`). Enforced in the code path that serves the file (IAM check on every read/list), hidden from the normal Files view for non-admins, and encrypted at rest through the encrypted virtual-files layer under the org/device key.
    - **Not writable or deletable by regular users.** Append-only API from the connector; admins can export and, if desired, clear it explicitly (clearing is itself logged). A chained hash (each line includes the hash of the previous line) makes tampering detectable.
-   - Users are told in the AI Connect UI that conversations are logged centrally for the organization.
+   - Users are told in the Connect.AI UI that conversations are logged centrally for the organization.
 3. **Event lines in the hub log.** Short `addLog` entries (`AI session start/end`, `message sent` with counts only, `tool call`, `policy denial`, `conversation deleted`) so activity also appears in the live Log app. No message content.
 4. **Log app UI.** Expose a small hook from `apps.js` (e.g. `window.CarnSiHubLog.append(line)`, `listAiConversationLogs()`). Add an "AI Conversations" section in the Log client (`log-client-section`):
    - Regular users: list/open/export/delete **their own profile** transcripts only.

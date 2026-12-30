@@ -25,6 +25,7 @@
   // Optional display name overrides per application slug
   const APP_TITLES = {
     'agent-context-studio': 'Agent Context Studio',
+    'ai-connect': 'Connect.AI',
     'amazon-returns': 'Amazon Returns',
     'c2pa-verifier': 'C2PA Verifier',
     'calendar': 'Calendar',
@@ -19260,10 +19261,15 @@
       const card = e.target.closest('.app-card[data-slug]');
       if (!card) return;
       e.preventDefault();
-      state.selectedSlug = card.getAttribute('data-slug');
+      const slug = card.getAttribute('data-slug');
+      state.selectedSlug = slug;
       renderTable();
       renderInspector();
       renderSteppedTelemetryChart();
+      if (e.key === 'Enter' && slug) {
+        e.stopPropagation();
+        openAppWindow(slug);
+      }
     });
 
     // Runner bar buttons
@@ -19654,6 +19660,7 @@
           tag === 'TEXTAREA' ||
           tag === 'SELECT' ||
           Boolean(activeEl && activeEl.isContentEditable);
+        const insideWin = Boolean(activeEl && activeEl.closest && activeEl.closest('.retro-win-frame:not(.is-closed)'));
         const modalOpen =
           (dom.aboutPanel && !dom.aboutPanel.hidden) ||
           (dom.palettePanel && !dom.palettePanel.hidden);
@@ -19662,7 +19669,7 @@
           document.querySelector('.menu-dropdown:not([hidden])')
         );
 
-        if (!isMobile && !isTypingField && !modalOpen && !hasOpenMenu) {
+        if (!isMobile && !isTypingField && !insideWin && !modalOpen && !hasOpenMenu && !e.defaultPrevented) {
           e.preventDefault();
           openSelectedDesktopIcons();
           return;

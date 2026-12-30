@@ -2190,7 +2190,7 @@
       case 'ai-connect':
         return {
           slug: 'ai-connect',
-          title: 'AI Connect',
+          title: 'Connect.AI',
           requiresAuth: true,
           actions: {
             list_providers: {
@@ -2221,7 +2221,7 @@
               handler: async function (params) {
                 const cs = env && env.CarnSiAiChatSession;
                 if (!cs || typeof cs.sendMessage !== 'function') {
-                  throw new Error('AI Connect runtime is unavailable.');
+                  throw new Error('Connect.AI runtime is unavailable.');
                 }
                 const conv = cs.createConversation({ provider: params.provider || 'gemini', model: params.model || '' });
                 const res = await cs.sendMessage(conv.id, String(params.message || ''), { provider: params.provider, model: params.model });
