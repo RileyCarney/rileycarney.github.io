@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; frame-src 'self' https: http: blob:; object-src 'none'; base-uri 'self'; form-action 'none';"
+  />
+  <meta name="referrer" content="no-referrer" />
+  <title>Browser</title>
+  <meta name="description" content="Tabbed client-side web browser with bookmarks, history, omnibox search, and external site fallback." />
+  <meta name="app-tags" content="Utility, IT, Web" />
+  <meta name="carnsi-app-slug" content="browser" />
+  <script src="../system/auth/storage-bridge.js"></script>
+  <script src="../system/theme-sync.js?v=1"></script>
+  <script src="../system/no-zoom.js?v=1"></script>
+  <script src="../system/tooltips.js?v=1" defer></script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="../../css/loader.css" />
+</head>
+<body class="br-body">
+  <div id="app-loader" class="app-loader" data-auto-loader="300" role="status" aria-live="polite" aria-label="Loading Browser">
+    <div class="app-loader-ring"><div class="app-loader-logo"><img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" /></div></div>
+    <span class="app-loader-txt">Loading…</span>
+  </div>
+
+  <div class="br-shell">
+    <!-- Tab strip -->
+    <div class="br-tabbar" role="tablist" aria-label="Browser tabs">
+      <a href="../index.html" class="br-back-hub" aria-label="Back to Apps" title="Back to Apps">&larr;</a>
+      <div id="br-tabs" class="br-tabs"></div>
+      <button id="br-new-tab-btn" type="button" class="br-icon-btn br-new-tab" title="New tab (Ctrl+T)" aria-label="New tab">+</button>
+    </div>
+
+    <!-- Navigation toolbar -->
+    <header class="br-toolbar" aria-label="Browser navigation">
+      <div class="br-nav-btns">
+        <button id="br-back-btn" type="button" class="br-icon-btn" title="Back (Alt+Left)" aria-label="Back" disabled>&larr;</button>
+        <button id="br-forward-btn" type="button" class="br-icon-btn" title="Forward (Alt+Right)" aria-label="Forward" disabled>&rarr;</button>
+        <button id="br-reload-btn" type="button" class="br-icon-btn" title="Reload" aria-label="Reload">&#8635;</button>
+        <button id="br-home-btn" type="button" class="br-icon-btn" title="Start Page" aria-label="Start Page">&#8962;</button>
+      </div>
+
+      <form id="br-omnibox-form" class="br-omnibox" autocomplete="off">
+        <span id="br-sec-badge" class="br-sec-badge" data-level="home" title="Start Page">HOME</span>
+        <input
+          id="br-url-input"
+          type="text"
+          class="br-url-input"
+          placeholder="Enter URL (e.g. wikipedia.org) or search…"
+          aria-label="Address or search bar"
+          spellcheck="false"
+          autocapitalize="none"
+          autocorrect="off"
+        />
+        <button id="br-bookmark-btn" type="button" class="br-omni-btn" title="Bookmark this page" aria-label="Toggle bookmark" disabled>&#9734;</button>
+        <button id="br-go-btn" type="submit" class="br-omni-btn br-go-btn" title="Go">Go</button>
+      </form>
+
+      <div class="br-tool-btns">
+        <a
+          id="br-open-ext-link"
+          class="br-icon-btn br-ext-link is-disabled"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Open current site in a new browser tab"
+          aria-label="Open in new browser tab"
+          aria-disabled="true"
+        >&#8599;</a>
+        <button id="br-history-btn" type="button" class="br-icon-btn" title="History &amp; Bookmarks" aria-label="History and bookmarks" aria-expanded="false">&#9776;</button>
+      </div>
+    </header>
+
+    <!-- Bookmarks strip -->
+    <nav id="br-bookmarks-bar" class="br-bookmarks-bar" aria-label="Bookmarks"></nav>
+
+    <!-- Embed notice banner (shown for external http/https pages) -->
+    <div id="br-embed-banner" class="br-embed-banner" hidden>
+      <span id="br-embed-msg" class="br-embed-msg">
+        Some websites block embedded frames (<code>X-Frame-Options</code> / <code>frame-ancestors</code>). If the page stays blank or refuses to connect, open it externally.
+      </span>
+      <div class="br-embed-actions">
+        <a id="br-banner-ext-link" class="br-btn br-btn-primary" href="#" target="_blank" rel="noopener noreferrer">Open in New Tab &#8599;</a>
+        <button id="br-banner-dismiss" type="button" class="br-btn" aria-label="Dismiss notice">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- Error bar -->
+    <div id="br-error-bar" class="br-error-bar" role="alert" hidden>
+      <span id="br-error-msg"></span>
+      <button id="br-error-dismiss" type="button" class="br-btn">Dismiss</button>
+    </div>
+
+    <!-- Main viewport -->
+    <main class="br-main">
+      <!-- Start Page (about:home) -->
+      <section id="br-home-view" class="br-home-view" aria-label="Browser Start Page">
+        <div class="br-home-card">
+          <div class="br-home-brand">
+            <h1 class="br-home-title">Browser</h1>
+            <p class="br-home-sub">Browse internet sites and local <code>carn.si</code> pages in tabs right from the hub.</p>
+          </div>
+
+          <form id="br-home-form" class="br-home-search" autocomplete="off">
+            <input
+              id="br-home-input"
+              type="text"
+              class="br-input br-home-input"
+              placeholder="Search the web or type a URL (e.g. en.wikipedia.org)…"
+              aria-label="Search or enter website address"
+              spellcheck="false"
+            />
+            <select id="br-engine-select" class="br-select" aria-label="Search engine">
+              <option value="wikipedia">Wikipedia</option>
+              <option value="duckduckgo">DuckDuckGo</option>
+              <option value="brave">Brave Search</option>
+              <option value="google">Google</option>
+              <option value="bing">Bing</option>
+            </select>
+            <button type="submit" class="br-btn br-btn-primary">Go</button>
+          </form>
+
+          <div class="br-home-section">
+            <div class="br-section-head">
+              <h2>Bookmarks</h2>
+              <button id="br-add-bm-btn" type="button" class="br-btn br-btn-sm">+ Add Bookmark</button>
+            </div>
+            <div id="br-speed-dial" class="br-speed-dial"></div>
+          </div>
+
+          <div class="br-home-section">
+            <div class="br-section-head">
+              <h2>Recent History</h2>
+              <button id="br-home-clear-history" type="button" class="br-btn br-btn-sm">Clear</button>
+            </div>
+            <div id="br-home-history" class="br-home-history"></div>
+          </div>
+
+          <p class="br-home-note">
+            <strong>Heads up:</strong> Because <code>carn.si</code> runs 100% client-side with no proxy server, sites that send
+            <code>X-Frame-Options: DENY/SAMEORIGIN</code> or strict <code>frame-ancestors</code> headers cannot render inside an iframe.
+            Use the <strong>&#8599;</strong> button anytime to pop a site open in a regular browser tab.
+          </p>
+        </div>
+      </section>
+
+      <!-- Embedded web frame -->
+      <div id="br-frame-wrap" class="br-frame-wrap" hidden>
+        <div id="br-loading-bar" class="br-loading-bar" hidden></div>
+        <iframe
+          id="br-viewport"
+          class="br-viewport"
+          title="Web Browser Viewport"
+          referrerpolicy="no-referrer"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-pointer-lock allow-presentation"
+        ></iframe>
+      </div>
+
+      <!-- Slide-over History & Bookmarks drawer -->
+      <aside id="br-drawer" class="br-drawer" aria-label="History and Bookmarks" hidden>
+        <div class="br-drawer-head">
+          <div class="br-drawer-tabs" role="tablist">
+            <button id="br-drawer-tab-history" type="button" class="br-tab-btn is-active" role="tab" aria-selected="true">History</button>
+            <button id="br-drawer-tab-bookmarks" type="button" class="br-tab-btn" role="tab" aria-selected="false">Bookmarks</button>
+          </div>
+          <button id="br-drawer-close" type="button" class="br-icon-btn" aria-label="Close panel">&times;</button>
+        </div>
+
+        <div id="br-drawer-history-pane" class="br-drawer-pane">
+          <div class="br-drawer-controls">
+            <input id="br-history-search" type="search" class="br-input" placeholder="Filter history…" aria-label="Filter history" />
+            <button id="br-history-clear-btn" type="button" class="br-btn br-btn-danger">Clear</button>
+          </div>
+          <div id="br-history-list" class="br-list"></div>
+        </div>
+
+        <div id="br-drawer-bookmarks-pane" class="br-drawer-pane" hidden>
+          <form id="br-bm-add-form" class="br-bm-form">
+            <input id="br-bm-title" type="text" class="br-input" placeholder="Bookmark title" aria-label="Bookmark title" required />
+            <input id="br-bm-url" type="text" class="br-input" placeholder="https://example.com" aria-label="Bookmark URL" required />
+            <button type="submit" class="br-btn br-btn-primary">Save</button>
+          </form>
+          <div id="br-bm-list" class="br-list"></div>
+          <button id="br-bm-reset-btn" type="button" class="br-btn br-btn-sm br-bm-reset">Reset Default Bookmarks</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Status bar -->
+    <footer class="br-statusbar" aria-live="polite">
+      <span id="br-status-text" class="br-status-text">Ready</span>
+      <span id="br-status-url" class="br-status-url">about:home</span>
+    </footer>
+  </div>
+
+  <script src="browser-core.js"></script>
+  <script src="app.js"></script>
+  <script src="../../js/loader.js" defer></script>
+  <script src="../app-telemetry.js" defer></script>
+</body>
+</html>
