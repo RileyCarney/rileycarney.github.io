@@ -194,6 +194,7 @@
       el.loadingBar.hidden = false;
       el.statusText.textContent = 'Loading ' + Core.extractDisplayHost(tab.url) + '…';
       state.lastMountedUrl = tab.url;
+      el.viewport.setAttribute('sandbox', 'allow-scripts allow-forms allow-downloads allow-pointer-lock allow-presentation');
       el.viewport.src = tab.url;
       // Clear spinner if iframe stalls (common when X-Frame-Options blocks it)
       state.loadTimer = setTimeout(function () {

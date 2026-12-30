@@ -11478,7 +11478,10 @@
       const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
       const inOrg = isUserInOrganization(user);
       if (simAuthStatusEl) simAuthStatusEl.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
-      if (simAuthAccountBtn) simAuthAccountBtn.hidden = !user || inOrg;
+      if (simAuthAccountBtn) {
+        simAuthAccountBtn.hidden = false;
+        simAuthAccountBtn.textContent = inOrg ? 'Org Settings' : 'Account Settings';
+      }
       if (simAuthSignInBtn) simAuthSignInBtn.hidden = Boolean(user);
       if (simAuthLogoutBtn) simAuthLogoutBtn.hidden = !user;
     };
@@ -11953,7 +11956,7 @@
             simSettingsMenu.hidden = true;
             simSettingsBtn.setAttribute('aria-expanded', 'false');
             closeAllMenus();
-            openSettingsModal('account');
+            openSettingsModal('org');
           });
           simSettingsMenu.appendChild(simAuthAccountBtn);
 
@@ -20911,25 +20914,36 @@
       return Boolean(ctx && ctx.org);
     }
 
+    function syncSettingsOrgButton(btn, inOrg) {
+      if (!btn) return;
+      const title = inOrg ? 'Organization Settings' : 'Account Settings';
+      btn.title = title;
+      btn.setAttribute('aria-label', title);
+      const labelEl = btn.querySelector('.taskbar-settings-icon-label');
+      if (labelEl) labelEl.textContent = inOrg ? 'Org' : 'Account';
+      const useEl = btn.querySelector('use');
+      if (useEl) useEl.setAttribute('href', inOrg ? '#icon-settings-org' : '#icon-settings-account');
+    }
+
     function syncAuthMenuUI() {
       const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
       const inOrg = isUserInOrganization(user);
       const statusEl = document.getElementById('taskbar-auth-status');
       const tbSignIn = document.getElementById('taskbar-auth-signin');
-      const tbSettingsAccount = document.getElementById('taskbar-settings-account');
+      const tbSettingsOrg = document.getElementById('taskbar-settings-org');
       const tbLogout = document.getElementById('taskbar-auth-logout');
       const mbStatusEl = document.getElementById('mobile-auth-status');
-      const mbSettingsAccount = document.getElementById('mobile-settings-account');
+      const mbSettingsOrg = document.getElementById('mobile-settings-org');
       const mbSettings = document.getElementById('mobile-auth-settings');
       const mbSignIn = document.getElementById('mobile-auth-signin');
       const mbLock = document.getElementById('mobile-auth-lock');
       const mbLogout = document.getElementById('mobile-auth-logout');
       if (statusEl) statusEl.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
-      if (tbSettingsAccount) tbSettingsAccount.hidden = !user || inOrg;
+      syncSettingsOrgButton(tbSettingsOrg, inOrg);
       if (tbSignIn) tbSignIn.hidden = Boolean(user);
       if (tbLogout) tbLogout.hidden = !user;
       if (mbStatusEl) mbStatusEl.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
-      if (mbSettingsAccount) mbSettingsAccount.hidden = !user || inOrg;
+      syncSettingsOrgButton(mbSettingsOrg, inOrg);
       if (mbSettings) mbSettings.hidden = false;
       if (mbSignIn) mbSignIn.hidden = Boolean(user);
       if (mbLock) mbLock.hidden = !user;
@@ -21127,6 +21141,48 @@
       }
     }
 
+    function syncSettingsOrgModalState(sectionKey) {
+      if (!settingsPanel) return;
+      const key = typeof sectionKey === 'string' ? sectionKey : activeSettingsKey;
+      const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
+      const inOrg = isUserInOrganization(user);
+      const isAccountOrOrg = key === 'org' || key === 'account';
+      const titleEl = document.getElementById('settings-dialog-title');
+      if (titleEl) {
+        if (isAccountOrOrg) {
+          titleEl.textContent = inOrg ? SETTINGS_TITLES.org : SETTINGS_TITLES.account;
+        } else {
+          titleEl.textContent = key ? SETTINGS_TITLES[key] : 'Settings';
+        }
+      }
+      syncSettingsTitleLockIcon(key);
+      const sections = settingsPanel.querySelectorAll('[data-settings-section]');
+      for (let i = 0; i < sections.length; i++) {
+        const sec = sections[i];
+        const secKey = sec.getAttribute('data-settings-section');
+        if (isAccountOrOrg) {
+          if (inOrg) {
+            sec.hidden = secKey !== 'org';
+          } else if (user) {
+            sec.hidden = secKey !== 'account';
+          } else {
+            sec.hidden = secKey !== 'org';
+          }
+          sec.style.order = '';
+        } else if (key) {
+          sec.hidden = secKey !== key;
+          sec.style.order = '';
+        } else {
+          sec.hidden = (secKey === 'account' && !user) || (secKey === 'org' && user && !inOrg);
+          sec.style.order = '';
+        }
+      }
+      const accountSecEl = document.getElementById('settings-account-section');
+      if (accountSecEl) {
+        accountSecEl.classList.toggle('is-org-compact', isAccountOrOrg && Boolean(user && !inOrg));
+      }
+    }
+
     function openSettingsModal(sectionKey, opts) {
       if (sectionKey === 'appearance') {
         closeSettingsModal();
@@ -21145,29 +21201,7 @@
       syncIamSettingsUI();
       populatePointerStyleSelect();
       updatePointerPreviewUI();
-      const titleEl = document.getElementById('settings-dialog-title');
-      if (titleEl) {
-        titleEl.textContent = key ? SETTINGS_TITLES[key] : 'Settings';
-      }
-      syncSettingsTitleLockIcon(key);
-      const sections = settingsPanel.querySelectorAll('[data-settings-section]');
-      for (let i = 0; i < sections.length; i++) {
-        const sec = sections[i];
-        const secKey = sec.getAttribute('data-settings-section');
-        if (key === 'org' && inOrg) {
-          sec.hidden = secKey !== 'org';
-          sec.style.order = '';
-        } else if ((key === 'org' || key === 'account') && user && !inOrg) {
-          sec.hidden = secKey !== 'account';
-          sec.style.order = '';
-        } else if (key) {
-          sec.hidden = secKey !== key;
-          sec.style.order = '';
-        } else {
-          sec.hidden = (secKey === 'account' && !user) || (secKey === 'org' && user && !inOrg);
-          sec.style.order = '';
-        }
-      }
+      syncSettingsOrgModalState(key);
       if (settingsWinFrame) {
         settingsWinFrame.classList.toggle('is-single-setting', Boolean(key));
         settingsWinFrame.classList.toggle('is-wide-settings', !key || key === 'version' || key === 'account' || key === 'org');
@@ -21866,6 +21900,7 @@
       syncAuthMenuUI();
       if (settingsPanel && !settingsPanel.hidden) {
         syncIamSettingsUI();
+        syncSettingsOrgModalState(key);
       }
     });
     syncAuthMenuUI();

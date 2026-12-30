@@ -807,6 +807,25 @@
     }
 
     var isCleartextHttp = /^http:\/\//i.test(url);
+    var isLoopback = false;
+    try {
+      var parsedUrl = new URL(url);
+      isLoopback = /^(?:localhost|127\.0\.0\.1|\[::1\])$/i.test(parsedUrl.hostname);
+    } catch (_err) {
+      isLoopback = false;
+    }
+    var hasCustomHeaders = Object.keys(headers).length > 0;
+    if (isCleartextHttp && !isLoopback && hasCustomHeaders && typeof window.confirm === 'function') {
+      var proceed = window.confirm(
+        'Security warning: You are about to send custom HTTP headers over cleartext HTTP to ' + url + '.\n\n' +
+        'Headers (including any API keys, tokens, or credentials) can be intercepted on the network.\n\n' +
+        'Continue?'
+      );
+      if (!proceed) {
+        els.runMeta.textContent = 'Request cancelled (cleartext HTTP)';
+        return;
+      }
+    }
     els.runMeta.textContent = 'Sending ' + method + ' ' + url + (isCleartextHttp ? ' (cleartext HTTP)' : '') + '…';
     els.runOutput.textContent = '';
     var t0 = performance.now();

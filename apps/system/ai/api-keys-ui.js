@@ -24,6 +24,7 @@
   let _triggerEl = null;
   let _panelCleanup = null;
   let _triggerListenersBound = false;
+  let _panelInstanceCounter = 0;
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -135,8 +136,17 @@
       ? options.appSlugs
       : (keysApi && Array.isArray(keysApi.DEFAULT_APP_SLUGS) ? keysApi.DEFAULT_APP_SLUGS : []);
 
+    const scopeOptions = [{ value: '*', label: 'All apps (*)' }].concat(
+      appSlugs.map(function (slug) {
+        return { value: slug, label: slug };
+      })
+    );
+    let selectedScope = defaultScope === '*' || appSlugs.includes(defaultScope) ? defaultScope : '*';
+    let scopeQuery = '';
+    const scopeSearchId = 'csai-scope-search-' + (++_panelInstanceCounter);
+
     let revealedKey = '';
-    let revealedSlug = defaultScope;
+    let revealedSlug = selectedScope;
     let statusMsg = '';
     let statusKind = 'info';
     let destroyed = false;
@@ -217,22 +227,96 @@
       labelInput.required = true;
       labelField.appendChild(labelInput);
 
-      const scopeField = el('label', 'csai-field');
-      scopeField.appendChild(el('span', 'csai-field-label', 'Scope'));
-      const scopeSelect = document.createElement('select');
-      scopeSelect.className = 'csai-select';
-      const allOpt = document.createElement('option');
-      allOpt.value = '*';
-      allOpt.textContent = 'All apps (*)';
-      scopeSelect.appendChild(allOpt);
-      appSlugs.forEach(function (slug) {
-        const opt = document.createElement('option');
-        opt.value = slug;
-        opt.textContent = slug;
-        scopeSelect.appendChild(opt);
+      const scopeField = el('div', 'csai-field');
+      const scopeLabel = el('label', 'csai-field-label', 'Scope');
+      scopeLabel.htmlFor = scopeSearchId;
+      scopeField.appendChild(scopeLabel);
+
+      const scopePicker = el('div', 'csai-scope-picker');
+      const scopeSearch = document.createElement('input');
+      scopeSearch.type = 'search';
+      scopeSearch.id = scopeSearchId;
+      scopeSearch.className = 'csai-input csai-scope-search';
+      scopeSearch.placeholder = 'Search scopes...';
+      scopeSearch.setAttribute('aria-label', 'Search scopes');
+      scopeSearch.setAttribute('autocomplete', 'off');
+      scopeSearch.value = scopeQuery;
+      scopePicker.appendChild(scopeSearch);
+
+      const scopeList = el('div', 'csai-scope-list');
+      scopeList.setAttribute('role', 'listbox');
+      scopeList.setAttribute('aria-label', 'Scope');
+      scopePicker.appendChild(scopeList);
+
+      function renderScopeOptions() {
+        clearNode(scopeList);
+        const q = String(scopeQuery || '').trim().toLowerCase();
+        const filtered = q
+          ? scopeOptions.filter(function (opt) {
+              return opt.label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q);
+            })
+          : scopeOptions;
+        if (!filtered.length) {
+          scopeList.appendChild(el('div', 'csai-scope-empty', 'No matching scopes'));
+          return;
+        }
+        filtered.forEach(function (opt) {
+          const isSelected = opt.value === selectedScope;
+          const item = el(
+            'button',
+            'csai-scope-option' + (isSelected ? ' is-selected' : ''),
+            opt.label
+          );
+          item.type = 'button';
+          item.setAttribute('role', 'option');
+          item.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+          item.setAttribute('data-scope-value', opt.value);
+          item.addEventListener('click', function () {
+            selectedScope = opt.value;
+            const allItems = scopeList.querySelectorAll('.csai-scope-option');
+            for (let i = 0; i < allItems.length; i += 1) {
+              const btn = allItems[i];
+              const active = btn.getAttribute('data-scope-value') === selectedScope;
+              btn.classList.toggle('is-selected', active);
+              btn.setAttribute('aria-selected', active ? 'true' : 'false');
+            }
+          });
+          item.addEventListener('keydown', function (ev) {
+            if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+              const buttons = scopeList.querySelectorAll('.csai-scope-option');
+              const list = [];
+              for (let i = 0; i < buttons.length; i += 1) list.push(buttons[i]);
+              const idx = list.indexOf(item);
+              if (idx === -1) return;
+              ev.preventDefault();
+              const nextIdx = ev.key === 'ArrowDown'
+                ? Math.min(list.length - 1, idx + 1)
+                : Math.max(0, idx - 1);
+              if (list[nextIdx] && typeof list[nextIdx].focus === 'function') {
+                list[nextIdx].focus();
+              }
+            }
+          });
+          scopeList.appendChild(item);
+        });
+      }
+
+      scopeSearch.addEventListener('input', function () {
+        scopeQuery = scopeSearch.value;
+        renderScopeOptions();
       });
-      scopeSelect.value = defaultScope === '*' || appSlugs.includes(defaultScope) ? defaultScope : '*';
-      scopeField.appendChild(scopeSelect);
+      scopeSearch.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowDown') {
+          const first = scopeList.querySelector('.csai-scope-option');
+          if (first && typeof first.focus === 'function') {
+            ev.preventDefault();
+            first.focus();
+          }
+        }
+      });
+
+      renderScopeOptions();
+      scopeField.appendChild(scopePicker);
 
       const permField = el('label', 'csai-field');
       permField.appendChild(el('span', 'csai-field-label', 'Permissions'));
@@ -265,17 +349,17 @@
           render();
           return;
         }
-        const selectedScope = scopeSelect.value || '*';
+        const chosenScope = selectedScope || '*';
         const perms = permSelect.value === 'read,write' ? ['read', 'write'] : ['read'];
         submitBtn.disabled = true;
         try {
           const created = await keysApi.createKey({
             label: label,
-            scopes: [selectedScope],
+            scopes: [chosenScope],
             permissions: perms
           });
           revealedKey = created.rawKey;
-          revealedSlug = selectedScope;
+          revealedSlug = chosenScope;
           setStatus('API key generated. Copy it now — it will not be shown again.', 'ok');
           render();
         } catch (err) {

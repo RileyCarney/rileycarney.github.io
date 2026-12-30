@@ -137,3 +137,29 @@ test('every non-archived .html file enforces hardened CSP directives and avoids 
 
   assert.deepEqual(violations, [], `CSP / inline-JS violations:\n${violations.join('\n')}`);
 });
+
+test('no non-archived .html file has an iframe combining allow-scripts and allow-same-origin', () => {
+  const htmlFiles = collectHtmlFiles(REPO_ROOT);
+  const iframeRe = /<iframe\b[^>]*>/gi;
+  const sandboxRe = /\bsandbox\s*=\s*["']([^"']*)["']/i;
+  const violations = [];
+
+  for (const filePath of htmlFiles) {
+    const rel = path.relative(REPO_ROOT, filePath).replace(/\\/g, '/');
+    const html = fs.readFileSync(filePath, 'utf8');
+    let match;
+    while ((match = iframeRe.exec(html)) !== null) {
+      const sbMatch = sandboxRe.exec(match[0]);
+      if (!sbMatch) {
+        violations.push(`${rel}: iframe missing sandbox attribute`);
+        continue;
+      }
+      const tokens = sbMatch[1].trim().split(/\s+/);
+      if (tokens.includes('allow-scripts') && tokens.includes('allow-same-origin')) {
+        violations.push(`${rel}: iframe combines allow-scripts and allow-same-origin (${sbMatch[1]})`);
+      }
+    }
+  }
+
+  assert.deepEqual(violations, [], `Unsafe iframe sandbox violations:\n${violations.join('\n')}`);
+});
