@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' http: https:; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Server Manager</title>
+  <meta name="description" content="Manage server profiles, live endpoint health checks, service ports, webhook actions, and deployment configs." />
+  <meta name="app-tags" content="IT, Utility, Plugin" />
+  <meta name="carnsi-app-slug" content="server" />
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM Context" />
+  <script src="../apps/system/auth/storage-bridge.js"></script>
+  <script src="../apps/system/theme-sync.js?v=1"></script>
+  <script src="../apps/system/no-zoom.js?v=1"></script>
+  <script src="../apps/system/tooltips.js?v=1" defer></script>
+  <link rel="stylesheet" href="../css/loader.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="app.js" defer></script>
+</head>
+<body class="sm-body">
+  <div id="app-loader" class="app-loader" data-auto-loader="400" role="status" aria-live="polite" aria-label="Loading Server Manager">
+    <div class="app-loader-ring"><div class="app-loader-logo"><img src="../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" /></div></div>
+    <span class="app-loader-txt">Loading…</span>
+  </div>
+
+  <div class="sm-shell">
+    <header class="sm-header">
+      <div class="sm-heading">
+        <a href="../apps/index.html" class="app-back-link" aria-label="Back to Apps">&larr;</a>
+        <div>
+          <div class="sm-title-row">
+            <h1>Server Manager</h1>
+            <span class="sm-plugin-badge">PLUGIN</span>
+          </div>
+          <p class="sm-subtitle">Root-level app plugin (<code>/server/</code>) for health checks, services, webhooks, and deployment configs</p>
+        </div>
+      </div>
+
+      <div class="sm-stats" aria-live="polite">
+        <div class="sm-stat-box">
+          <span class="sm-stat-label">Servers</span>
+          <strong id="sm-stat-total">0</strong>
+        </div>
+        <div class="sm-stat-box">
+          <span class="sm-stat-label">Online</span>
+          <strong id="sm-stat-online" class="is-online">0</strong>
+        </div>
+        <div class="sm-stat-box">
+          <span class="sm-stat-label">Issues</span>
+          <strong id="sm-stat-issues" class="is-offline">0</strong>
+        </div>
+        <div class="sm-stat-box">
+          <span class="sm-stat-label">Avg Latency</span>
+          <strong id="sm-stat-latency">—</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="sm-toolbar" aria-label="Server controls and filters">
+      <div class="sm-toolbar-actions">
+        <button id="sm-btn-add" type="button" class="sm-btn sm-btn-primary">+ Add Server</button>
+        <button id="sm-btn-check-all" type="button" class="sm-btn">Check All</button>
+        <button id="sm-btn-export" type="button" class="sm-btn">Export</button>
+        <button id="sm-btn-import" type="button" class="sm-btn">Import</button>
+        <input id="sm-import-file" type="file" accept=".json,application/json" hidden />
+      </div>
+
+      <div class="sm-toolbar-filters">
+        <input id="sm-search" type="search" class="sm-input" placeholder="Search servers, hosts, tags…" aria-label="Search servers" />
+        <select id="sm-filter-env" class="sm-select" aria-label="Filter by environment">
+          <option value="all">Env: All</option>
+          <option value="Production">Production</option>
+          <option value="Staging">Staging</option>
+          <option value="Development">Development</option>
+          <option value="Local">Local</option>
+        </select>
+        <select id="sm-filter-status" class="sm-select" aria-label="Filter by status">
+          <option value="all">Status: All</option>
+          <option value="online">Online</option>
+          <option value="offline">Offline</option>
+          <option value="unknown">Unknown</option>
+        </select>
+      </div>
+    </section>
+
+    <div id="sm-notice" class="sm-notice" role="status" aria-live="polite" hidden></div>
+
+    <main class="sm-workspace">
+      <aside class="sm-list-pane" aria-label="Server list">
+        <div class="sm-pane-head">
+          <span>Inventory</span>
+          <span id="sm-list-count" class="sm-muted">0 shown</span>
+        </div>
+        <div id="sm-server-list" class="sm-server-list" role="listbox" aria-label="Configured servers"></div>
+      </aside>
+
+      <section class="sm-inspector-pane" aria-label="Selected server details">
+        <div id="sm-empty-inspector" class="sm-empty-state" hidden>
+          <h2>No server selected</h2>
+          <p>Select a server from the inventory or add a new server profile to inspect health, services, webhooks, and config snippets.</p>
+          <button id="sm-btn-empty-add" type="button" class="sm-btn sm-btn-primary">+ Add Server</button>
+        </div>
+
+        <div id="sm-inspector" class="sm-inspector" hidden>
+          <div class="sm-inspector-head">
+            <div class="sm-inspector-title-wrap">
+              <div class="sm-inspector-title-row">
+                <span id="sm-insp-dot" class="sm-status-dot" aria-hidden="true"></span>
+                <h2 id="sm-insp-name">Server</h2>
+                <span id="sm-insp-env" class="sm-badge">Local</span>
+                <span id="sm-insp-status-label" class="sm-status-text">Unknown</span>
+              </div>
+              <p id="sm-insp-url" class="sm-mono sm-muted">http://localhost:8000/</p>
+            </div>
+            <div class="sm-inspector-actions">
+              <button id="sm-insp-probe" type="button" class="sm-btn sm-btn-primary">Probe Now</button>
+              <button id="sm-insp-edit" type="button" class="sm-btn">Edit</button>
+              <button id="sm-insp-delete" type="button" class="sm-btn sm-btn-danger">Delete</button>
+            </div>
+          </div>
+
+          <div class="sm-tabs" role="tablist" aria-label="Server inspector tabs">
+            <button type="button" role="tab" class="sm-tab is-active" data-tab="overview" aria-selected="true">Overview &amp; Health</button>
+            <button type="button" role="tab" class="sm-tab" data-tab="services" aria-selected="false">Services &amp; Ports</button>
+            <button type="button" role="tab" class="sm-tab" data-tab="runner" aria-selected="false">API / Webhook Runner</button>
+            <button type="button" role="tab" class="sm-tab" data-tab="configs" aria-selected="false">Config Snippets</button>
+          </div>
+
+          <div id="sm-tab-overview" class="sm-tab-panel" role="tabpanel">
+            <div class="sm-overview-grid">
+              <div class="sm-kv-card">
+                <span class="sm-kv-label">Last Status</span>
+                <strong id="sm-ov-status">Unknown</strong>
+              </div>
+              <div class="sm-kv-card">
+                <span class="sm-kv-label">HTTP Code</span>
+                <strong id="sm-ov-code">—</strong>
+              </div>
+              <div class="sm-kv-card">
+                <span class="sm-kv-label">Last Latency</span>
+                <strong id="sm-ov-latency">—</strong>
+              </div>
+              <div class="sm-kv-card">
+                <span class="sm-kv-label">Last Checked</span>
+                <strong id="sm-ov-checked">Never</strong>
+              </div>
+            </div>
+
+            <div class="sm-poll-bar">
+              <label for="sm-poll-select" class="sm-label-inline">Auto-Poll</label>
+              <select id="sm-poll-select" class="sm-select">
+                <option value="0">Off</option>
+                <option value="15000">Every 15s</option>
+                <option value="30000">Every 30s</option>
+                <option value="60000">Every 60s</option>
+              </select>
+              <span id="sm-ov-tags" class="sm-tags-wrap"></span>
+            </div>
+
+            <div class="sm-notes-box">
+              <h3>Notes</h3>
+              <p id="sm-ov-notes" class="sm-muted">No notes configured.</p>
+            </div>
+
+            <div class="sm-table-section">
+              <div class="sm-section-head">
+                <h3>Recent Health Checks</h3>
+                <button id="sm-btn-clear-history" type="button" class="sm-btn sm-btn-sm">Clear</button>
+              </div>
+              <div class="sm-table-wrap">
+                <table class="sm-table">
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Status</th>
+                      <th>HTTP</th>
+                      <th>Latency</th>
+                      <th>Detail</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sm-history-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="sm-tab-services" class="sm-tab-panel" role="tabpanel" hidden>
+            <form id="sm-service-form" class="sm-inline-form">
+              <input id="sm-svc-name" type="text" class="sm-input" placeholder="Service name (e.g. API)" required />
+              <input id="sm-svc-port" type="number" class="sm-input sm-input-num" placeholder="Port" min="1" max="65535" required />
+              <select id="sm-svc-proto" class="sm-select" aria-label="Protocol">
+                <option value="TCP">TCP</option>
+                <option value="HTTP">HTTP</option>
+                <option value="HTTPS">HTTPS</option>
+                <option value="UDP">UDP</option>
+                <option value="WS">WS</option>
+              </select>
+              <input id="sm-svc-cmd" type="text" class="sm-input" placeholder="Start command (optional)" />
+              <button type="submit" class="sm-btn sm-btn-primary">Add Service</button>
+            </form>
+
+            <div class="sm-table-wrap">
+              <table class="sm-table">
+                <thead>
+                  <tr>
+                    <th>Service</th>
+                    <th>Port</th>
+                    <th>Protocol</th>
+                    <th>Status</th>
+                    <th>Command</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="sm-services-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="sm-tab-runner" class="sm-tab-panel" role="tabpanel" hidden>
+            <form id="sm-runner-form" class="sm-runner-form">
+              <div class="sm-runner-row">
+                <select id="sm-run-method" class="sm-select" aria-label="HTTP method">
+                  <option value="GET">GET</option>
+                  <option value="POST">POST</option>
+                  <option value="PUT">PUT</option>
+                  <option value="DELETE">DELETE</option>
+                  <option value="HEAD">HEAD</option>
+                </select>
+                <input id="sm-run-target" type="text" class="sm-input sm-mono" placeholder="/health or https://example.com/hook" aria-label="Request path or URL" required />
+                <button id="sm-run-send" type="submit" class="sm-btn sm-btn-primary">Send</button>
+              </div>
+              <div class="sm-runner-grid">
+                <label class="sm-field">
+                  <span>Headers (JSON)</span>
+                  <textarea id="sm-run-headers" class="sm-textarea sm-mono" rows="5" placeholder="{&#10;  &quot;Content-Type&quot;: &quot;application/json&quot;&#10;}"></textarea>
+                </label>
+                <label class="sm-field">
+                  <span>Body</span>
+                  <textarea id="sm-run-body" class="sm-textarea sm-mono" rows="5" placeholder="{&quot;ping&quot;: true}"></textarea>
+                </label>
+              </div>
+            </form>
+
+            <div class="sm-response-box">
+              <div class="sm-section-head">
+                <h3>Response</h3>
+                <span id="sm-run-meta" class="sm-mono sm-muted">No request sent yet</span>
+              </div>
+              <pre id="sm-run-output" class="sm-pre sm-mono">Configure a request above and click Send.</pre>
+            </div>
+          </div>
+
+          <div id="sm-tab-configs" class="sm-tab-panel" role="tabpanel" hidden>
+            <div class="sm-snippet-grid">
+              <article class="sm-snippet-card">
+                <div class="sm-section-head">
+                  <h3>nginx reverse proxy</h3>
+                  <button type="button" class="sm-btn sm-btn-sm" data-copy-snippet="nginx">Copy</button>
+                </div>
+                <pre id="sm-snip-nginx" class="sm-pre sm-mono"></pre>
+              </article>
+
+              <article class="sm-snippet-card">
+                <div class="sm-section-head">
+                  <h3>systemd unit</h3>
+                  <button type="button" class="sm-btn sm-btn-sm" data-copy-snippet="systemd">Copy</button>
+                </div>
+                <pre id="sm-snip-systemd" class="sm-pre sm-mono"></pre>
+              </article>
+
+              <article class="sm-snippet-card">
+                <div class="sm-section-head">
+                  <h3>docker-compose.yml</h3>
+                  <button type="button" class="sm-btn sm-btn-sm" data-copy-snippet="docker">Copy</button>
+                </div>
+                <pre id="sm-snip-docker" class="sm-pre sm-mono"></pre>
+              </article>
+
+              <article class="sm-snippet-card">
+                <div class="sm-section-head">
+                  <h3>curl health check</h3>
+                  <button type="button" class="sm-btn sm-btn-sm" data-copy-snippet="curl">Copy</button>
+                </div>
+                <pre id="sm-snip-curl" class="sm-pre sm-mono"></pre>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="sm-modal-backdrop" class="sm-modal-backdrop" hidden>
+    <div id="sm-modal" class="sm-modal" role="dialog" aria-modal="true" aria-labelledby="sm-modal-title">
+      <div class="sm-modal-head">
+        <h2 id="sm-modal-title">Add Server</h2>
+        <button id="sm-modal-close" type="button" class="sm-btn sm-btn-sm" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="sm-server-form" class="sm-modal-body">
+        <div class="sm-form-grid">
+          <label class="sm-field">
+            <span>Server Name *</span>
+            <input id="sm-f-name" type="text" class="sm-input" required placeholder="e.g. Production API" />
+          </label>
+          <label class="sm-field">
+            <span>Environment</span>
+            <select id="sm-f-env" class="sm-select">
+              <option value="Production">Production</option>
+              <option value="Staging">Staging</option>
+              <option value="Development">Development</option>
+              <option value="Local">Local</option>
+            </select>
+          </label>
+          <label class="sm-field">
+            <span>Protocol</span>
+            <select id="sm-f-protocol" class="sm-select">
+              <option value="https">https</option>
+              <option value="http">http</option>
+            </select>
+          </label>
+          <label class="sm-field">
+            <span>Host *</span>
+            <input id="sm-f-host" type="text" class="sm-input sm-mono" required placeholder="localhost or api.example.com" />
+          </label>
+          <label class="sm-field">
+            <span>Port</span>
+            <input id="sm-f-port" type="number" class="sm-input sm-mono" min="1" max="65535" placeholder="Optional (e.g. 8000)" />
+          </label>
+          <label class="sm-field">
+            <span>Health Path</span>
+            <input id="sm-f-health" type="text" class="sm-input sm-mono" placeholder="/ or /health" value="/" />
+          </label>
+        </div>
+        <label class="sm-field">
+          <span>Tags (comma-separated)</span>
+          <input id="sm-f-tags" type="text" class="sm-input" placeholder="web, primary, api" />
+        </label>
+        <label class="sm-field">
+          <span>Notes</span>
+          <textarea id="sm-f-notes" class="sm-textarea" rows="3" placeholder="Deployment notes, owner, runbook link…"></textarea>
+        </label>
+        <div class="sm-modal-foot">
+          <button id="sm-modal-cancel" type="button" class="sm-btn">Cancel</button>
+          <button type="submit" class="sm-btn sm-btn-primary">Save Server</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

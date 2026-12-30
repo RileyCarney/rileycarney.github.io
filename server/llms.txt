@@ -1,0 +1,9 @@
+# Server Manager (`/server/`)
+
+Root-level app plugin outside `/apps/` for managing server profiles, running live HTTP health checks, tracking services and ports, sending API/webhook requests, and generating deployment config snippets.
+
+## Files
+- `index.html`: Accessible app shell with strict CSP, no-referrer policy, server inventory, 4-tab inspector, and add/edit modal.
+- `style.css`: Sharp `--d-*` theme-aligned stylesheet.
+- `app.js`: Zero-dependency vanilla JS state, localStorage persistence (`carnsi_server_manager_v1`), health probes with CORS opaque fallback, services CRUD, webhook runner, config snippet generator, and JSON export/import.
+- `app.json`: Root plugin manifest declaring `plugin: true`, `slug: "server"`, and `url: "../server/index.html"`.

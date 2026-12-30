@@ -6,7 +6,7 @@
   var REPO_NAME = 'rileycarney.github.io';
   var REPO_SLUG = REPO_OWNER + '/' + REPO_NAME;
   var DEFAULT_BRANCH = 'main';
-  var SHELL_CACHE_NAME = 'carnsi-shell-v2';
+  var SHELL_CACHE_NAME = 'carnsi-shell-v3';
   var SITE_CACHE_PREFIX = 'carnsi-site-';
   var DB_NAME = 'carnsi-site-cache';
   var DB_VERSION = 1;
@@ -139,6 +139,17 @@
       }
     }
     return candidates;
+  }
+
+  function isRootPath(pathname) {
+    return typeof pathname === 'string' && (pathname === '/' || pathname === '/index.html');
+  }
+
+  function stripVersionManagerFromHtml(html) {
+    if (typeof html !== 'string' || !html) return html;
+    return html
+      .replace(/[ \t]*<link\b[^>]*href\s*=\s*["'][^"']*site-cache\.css[^"']*["'][^>]*\/?>[ \t]*\r?\n?/gi, '')
+      .replace(/[ \t]*<script\b[^>]*src\s*=\s*["'][^"']*site-cache\.js[^"']*["'][^>]*>\s*<\/script>[ \t]*\r?\n?/gi, '');
   }
 
   function injectVersionManagerIntoHtml(html) {
@@ -482,6 +493,8 @@
       shouldCacheRepoPath: shouldCacheRepoPath,
       normalizeRequestPath: normalizeRequestPath,
       injectVersionManagerIntoHtml: injectVersionManagerIntoHtml,
+      stripVersionManagerFromHtml: stripVersionManagerFromHtml,
+      isRootPath: isRootPath,
       isAppsPath: isAppsPath,
       compareVersions: compareVersions,
       isMajorVersionBranch: isMajorVersionBranch,
@@ -1621,7 +1634,7 @@
         return caches.keys().then(function (keys) {
           return Promise.all(
             keys.map(function (key) {
-              if (key.indexOf(SITE_CACHE_PREFIX) === 0 && !keep[key]) {
+              if ((key.indexOf(SITE_CACHE_PREFIX) === 0 || key.indexOf('carnsi-shell-') === 0) && !keep[key]) {
                 return caches.delete(key);
               }
               return null;
@@ -1656,11 +1669,24 @@
   }
 
   function maybeInjectHtml(response, pathname) {
-    if (!isAppsPath(pathname)) {
-      return Promise.resolve(response);
-    }
     var contentType = (response.headers.get('content-type') || '').toLowerCase();
     if (contentType.indexOf('text/html') === -1) {
+      return Promise.resolve(response);
+    }
+    if (isRootPath(pathname)) {
+      return response.text().then(function (text) {
+        var stripped = stripVersionManagerFromHtml(text);
+        var headers = new Headers(response.headers);
+        headers.delete('content-length');
+        headers.set('content-type', 'text/html; charset=utf-8');
+        return new Response(stripped, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: headers,
+        });
+      });
+    }
+    if (!isAppsPath(pathname)) {
       return Promise.resolve(response);
     }
     return response.text().then(function (text) {

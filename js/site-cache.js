@@ -7,6 +7,15 @@
     return;
   }
 
+  function isRootPagePath(pathname) {
+    var p = String(pathname || '');
+    return p === '/' || p === '/index.html';
+  }
+
+  if (isRootPagePath(window.location && window.location.pathname)) {
+    return;
+  }
+
   var canUseServiceWorker = Boolean(
     window.location.protocol !== 'file:' &&
     'serviceWorker' in navigator &&
@@ -262,6 +271,8 @@
   function ensureOverlayUi() {
     if (silentMode || ui) return ui;
     if (!document.body) return null;
+    if (isRootPagePath(window.location && window.location.pathname)) return null;
+    if (document.querySelector('.landing-nav')) return null;
 
     var root = el('div', 'sc-root');
     root.id = 'sc-root';
@@ -792,6 +803,10 @@
 
   function renderPill() {
     if (!ui) return;
+    if (document.querySelector('.landing-nav')) {
+      ui.pill.hidden = true;
+      return;
+    }
     var active = state.activeVersion;
     var hasSettingsMount = Boolean(ensureSettingsMount());
 
