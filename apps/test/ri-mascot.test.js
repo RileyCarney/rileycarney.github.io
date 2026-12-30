@@ -3322,3 +3322,110 @@ test('tutorial exit restores window perch cleanly and prevents background blur d
   assert.match(finishCloseMatch[0], /RCRiBridge\.focusApp\(closingSlug\)/, 'finishClose must re-focus an inactive host window via RCRiBridge.focusApp');
   assert.match(finishCloseMatch[0], /RCRiDirector\.restoreWindowPerch\(closingFrame,\s*closingSlug,\s*closingTitle\)/, 'finishClose must hand off to RCRiDirector.restoreWindowPerch');
 });
+
+test('RCRiTutorial.computeTrainingWindowPosition places window left or right of Ri without blocking target or Ri', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  assert.equal(typeof RiTutorial.computeTrainingWindowPosition, 'function');
+
+  // 1. Target on left + Ri on right -> window appears to the right of Ri
+  const rightPos = RiTutorial.computeTrainingWindowPosition({
+    viewportW: 1280,
+    viewportH: 800,
+    popW: 320,
+    popH: 220,
+    mascotRect: { x: 420, y: 260, w: 72, h: 96 },
+    targetRect: { x: 120, y: 220, w: 260, h: 160 }
+  });
+  assert.equal(rightPos.side, 'right');
+  assert.ok(rightPos.x >= 420 + 72, `expected window right of Ri, got x=${rightPos.x}`);
+  assert.equal(rightPos.targetOverlap, 0);
+  assert.equal(rightPos.mascotOverlap, 0);
+
+  // 2. Target on right + Ri on left -> window appears to the left of Ri
+  const leftPos = RiTutorial.computeTrainingWindowPosition({
+    viewportW: 1280,
+    viewportH: 800,
+    popW: 320,
+    popH: 220,
+    mascotRect: { x: 620, y: 260, w: 72, h: 96 },
+    targetRect: { x: 740, y: 220, w: 300, h: 160 }
+  });
+  assert.equal(leftPos.side, 'left');
+  assert.ok(leftPos.x + leftPos.w <= 620, `expected window left of Ri, got x=${leftPos.x}, w=${leftPos.w}`);
+  assert.equal(leftPos.targetOverlap, 0);
+  assert.equal(leftPos.mascotOverlap, 0);
+
+  // 3. Tight right clearance (220 <= avail < 320) -> shrinks width to fit cleanly beside Ri
+  const shrinkPos = RiTutorial.computeTrainingWindowPosition({
+    viewportW: 800,
+    viewportH: 600,
+    popW: 320,
+    minPopW: 220,
+    popH: 200,
+    mascotRect: { x: 440, y: 200, w: 72, h: 96 },
+    targetRect: { x: 120, y: 160, w: 290, h: 180 },
+    gap: 12,
+    pad: 8
+  });
+  assert.equal(shrinkPos.side, 'right');
+  assert.ok(shrinkPos.w >= 220 && shrinkPos.w < 320, `expected shrunk width in [220, 320), got ${shrinkPos.w}`);
+  assert.ok(shrinkPos.x >= 440 + 72);
+  assert.ok(shrinkPos.x + shrinkPos.w <= 800 - 8);
+  assert.equal(shrinkPos.targetOverlap, 0);
+  assert.equal(shrinkPos.mascotOverlap, 0);
+
+  // 4. Ri standing above or below a wide target -> places window left or right of Ri with zero overlap
+  const wideAbovePos = RiTutorial.computeTrainingWindowPosition({
+    viewportW: 1280,
+    viewportH: 800,
+    popW: 320,
+    popH: 200,
+    mascotRect: { x: 600, y: 120, w: 72, h: 96 },
+    targetRect: { x: 300, y: 280, w: 680, h: 140 }
+  });
+  assert.ok(wideAbovePos.side === 'left' || wideAbovePos.side === 'right');
+  assert.equal(wideAbovePos.targetOverlap, 0);
+  assert.equal(wideAbovePos.mascotOverlap, 0);
+  if (wideAbovePos.side === 'right') {
+    assert.ok(wideAbovePos.x >= 600 + 72);
+  } else {
+    assert.ok(wideAbovePos.x + wideAbovePos.w <= 600);
+  }
+
+  // 5. Controls bar reserve keeps bottom of popover + navReserve inside viewport
+  const bottomPos = RiTutorial.computeTrainingWindowPosition({
+    viewportW: 1280,
+    viewportH: 480,
+    popW: 320,
+    popH: 240,
+    navReserve: 38,
+    mascotRect: { x: 500, y: 340, w: 72, h: 96 },
+    targetRect: { x: 100, y: 280, w: 320, h: 160 },
+    pad: 8
+  });
+  assert.ok(bottomPos.y + 240 + 38 <= 480 - 8, `expected navReserve to stay in viewport, got y=${bottomPos.y}`);
+  assert.equal(bottomPos.targetOverlap, 0);
+  assert.equal(bottomPos.mascotOverlap, 0);
+
+  // 6. Narrow viewport fallback still picks left or right minimizing target overlap
+  const narrowPos = RiTutorial.computeTrainingWindowPosition({
+    viewportW: 380,
+    viewportH: 600,
+    popW: 320,
+    minPopW: 220,
+    popH: 180,
+    mascotRect: { x: 260, y: 220, w: 48, h: 64 },
+    targetRect: { x: 10, y: 200, w: 230, h: 140 }
+  });
+  assert.ok(narrowPos.side === 'left' || narrowPos.side === 'right');
+  assert.ok(narrowPos.x >= 8 && narrowPos.x + narrowPos.w <= 380 - 8);
+
+  // 7. Static wiring checks: zero innerHTML, toggle listeners reposition bubble, and data-side attribute set
+  const tutorialJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-tutorial.js'), 'utf8');
+  assert.equal(/\.innerHTML\b/.test(tutorialJs), false, 'ri-tutorial.js must not use innerHTML');
+  assert.match(tutorialJs, /archDetails\.addEventListener\('toggle'[\s\S]*?positionHighlightAndBubble\(\)/);
+  assert.match(tutorialJs, /compDetails\.addEventListener\('toggle'[\s\S]*?positionHighlightAndBubble\(\)/);
+  assert.match(tutorialJs, /setAttribute\('data-side',\s*pos\.side\)/);
+});
