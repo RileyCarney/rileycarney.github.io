@@ -20,6 +20,7 @@
   --d-radius: 0px;
   --d-shadow: none;
   --aic-danger: #990000;
+  --aic-success: #0b6b3a;
 }
 
 *,
@@ -153,6 +154,18 @@ button:disabled {
   background: color-mix(in srgb, var(--aic-danger) 20%, var(--d-surface));
   color: var(--aic-danger);
   border-color: var(--aic-danger);
+}
+
+.aic-success-btn {
+  background: color-mix(in srgb, var(--aic-success) 12%, var(--d-surface));
+  color: var(--aic-success);
+  border-color: var(--aic-success);
+}
+
+.aic-success-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--aic-success) 20%, var(--d-surface));
+  color: var(--aic-success);
+  border-color: var(--aic-success);
 }
 
 .aic-banner {
