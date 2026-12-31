@@ -1536,7 +1536,7 @@
         }
       }
 
-      // Signal /start-up/ to run the BIOS POST bootup sequence when opened from landing (desktop only)
+      // Signal /start-up/ (desktop) or /apps/ (mobile one-time Ri intro) when opened from landing
       enterAppsBtn.addEventListener('click', (e) => {
         syncEnterLink();
         if (
@@ -1545,12 +1545,32 @@
           e.metaKey ||
           e.ctrlKey ||
           e.shiftKey ||
-          e.altKey ||
-          isMobileView()
+          e.altKey
         ) {
           return;
         }
         const ts = String(Date.now());
+        if (isMobileView()) {
+          let introSeen = false;
+          try {
+            introSeen = localStorage.getItem('carnsi_ri_intro_seen_v1') === '1';
+          } catch (_err) {
+            // Ignore storage errors
+          }
+          if (!introSeen) {
+            try {
+              sessionStorage.setItem('carnsi_ri_intro_pending', ts);
+            } catch (_err) {
+              // Ignore storage errors
+            }
+            try {
+              window.name = 'carnsi_ri_intro_pending:' + ts;
+            } catch (_err) {
+              // Ignore window.name errors
+            }
+          }
+          return;
+        }
         try {
           sessionStorage.setItem('carnsi_bios_boot', ts);
         } catch (_err) {

@@ -4,9 +4,32 @@
 
   var BOOT_KEY = 'carnsi_bios_boot';
   var NAME_PREFIX = BOOT_KEY + ':';
+  var RI_INTRO_KEY = 'carnsi_ri_intro_pending';
+  var RI_INTRO_SEEN_KEY = 'carnsi_ri_intro_seen_v1';
   var MAX_AGE_MS = 10000;
   var appsUrl = window.location.protocol === 'file:' ? '../apps/index.html' : '../apps/';
   var bootTs = 0;
+
+  function markRiIntroPending() {
+    var seen = false;
+    try {
+      seen = localStorage.getItem(RI_INTRO_SEEN_KEY) === '1';
+    } catch (_errSeen) {
+      // Ignore localStorage restrictions
+    }
+    if (seen) return;
+    var ts = String(Date.now());
+    try {
+      sessionStorage.setItem(RI_INTRO_KEY, ts);
+    } catch (_errStorage) {
+      // Ignore sessionStorage restrictions
+    }
+    try {
+      window.name = RI_INTRO_KEY + ':' + ts;
+    } catch (_errName) {
+      // Ignore window.name restrictions
+    }
+  }
 
   try {
     var winName = window.name || '';
@@ -114,6 +137,7 @@
       root.classList.add('is-bios-fading');
       window.setTimeout(function () {
         screen.removeEventListener('contextmenu', onSkipContextMenu);
+        markRiIntroPending();
         window.location.replace(appsUrl);
       }, 280);
     }
