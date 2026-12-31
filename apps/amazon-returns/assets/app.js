@@ -900,6 +900,7 @@
 
   function openSettingsModal() {
     setSettingsFeedback('');
+    resetImportProgress();
     // Reset radio default to Merge each time Settings opens.
     const mergeRadio = document.querySelector('input[name="import-mode"][value="merge"]');
     if (mergeRadio) mergeRadio.checked = true;
@@ -952,55 +953,299 @@
     return checked ? checked.value : 'merge';
   }
 
-  async function handleImportFile(file) {
-    if (!file) return;
-    try {
-      const text = await file.text();
-      let parsed;
-      let sourceLabel = '';
-      const AmazonParser = window.AmazonOrdersParser;
-      const isAmazonText = AmazonParser && AmazonParser.looksLikeAmazonOrdersText(text);
-
-      if (isAmazonText) {
-        const amazonOrders = AmazonParser.parseOrdersText(text);
-        if (amazonOrders.length === 0) {
-          setSettingsFeedback('Import failed: no Amazon orders found in file.', 'error');
-          return;
-        }
-        const summary = AmazonParser.summarizeOrders(amazonOrders);
-        parsed = AmazonParser.toBackupPayload(amazonOrders, {
-          createItems: true,
-          defaultReturnTypes: IO.DEFAULT_RETURN_TYPES
-        });
-        sourceLabel = ` (parsed ${summary.orderCount} Amazon order(s), ${summary.productCount} product(s))`;
+  function yieldToPaint() {
+    return new Promise((resolve) => {
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => setTimeout(resolve, 0));
       } else {
-        try {
-          parsed = JSON.parse(text);
-        } catch (_parseErr) {
-          setSettingsFeedback('Import failed: file is not valid JSON or recognized Amazon orders text.', 'error');
-          return;
-        }
+        setTimeout(resolve, 0);
       }
-      const check = IO.validatePayload(parsed);
-      if (!check.ok) {
-        setSettingsFeedback(`Import failed: ${check.error}`, 'error');
+    });
+  }
+
+  function formatProgressItemLabel(item, index) {
+    if (item && typeof item.title === 'string' && item.title.trim()) {
+      return item.title.trim();
+    }
+    if (item && typeof item.asin === 'string' && item.asin.trim()) {
+      return `ASIN ${item.asin.trim()}`;
+    }
+    if (item && typeof item.orderId === 'string' && item.orderId.trim()) {
+      return `Order ${item.orderId.trim()} item #${index + 1}`;
+    }
+    return `Return item #${index + 1}`;
+  }
+
+  function resetImportProgress() {
+    const wrap = $('import-progress');
+    if (wrap) wrap.hidden = true;
+    const list = $('import-progress-list');
+    if (list) list.textContent = '';
+    const fill = $('import-progress-fill');
+    if (fill) fill.style.width = '0%';
+    const bar = $('import-progress-bar');
+    if (bar) bar.setAttribute('aria-valuenow', '0');
+    const pct = $('import-progress-pct');
+    if (pct) pct.textContent = '0%';
+    const title = $('import-progress-title');
+    if (title) title.textContent = '';
+    const current = $('import-progress-current');
+    if (current) current.textContent = '';
+  }
+
+  function showImportProgress(files) {
+    const wrap = $('import-progress');
+    const list = $('import-progress-list');
+    if (!wrap || !list) return [];
+    list.textContent = '';
+    const rows = files.map((f) => {
+      const statusEl = el('span', { className: 'import-file-status', text: 'Pending' });
+      const itemsEl = el('ul', { className: 'import-item-log', hidden: true });
+      const li = el('li', { className: 'import-file-item' }, [
+        el('div', { className: 'import-file-head' }, [
+          el('span', { className: 'import-file-name', text: f.name || 'file', title: f.name || 'file' }),
+          statusEl
+        ]),
+        itemsEl
+      ]);
+      list.appendChild(li);
+      return { li, statusEl, itemsEl };
+    });
+    wrap.hidden = false;
+    return rows;
+  }
+
+  function updateImportProgress({ completedSteps, totalSteps, title, currentText }) {
+    const safeTotal = Math.max(1, totalSteps || 1);
+    const pct = Math.max(0, Math.min(100, Math.round((completedSteps / safeTotal) * 100)));
+    const fill = $('import-progress-fill');
+    if (fill) fill.style.width = `${pct}%`;
+    const bar = $('import-progress-bar');
+    if (bar) bar.setAttribute('aria-valuenow', String(pct));
+    const pctEl = $('import-progress-pct');
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    if (title !== undefined) {
+      const titleEl = $('import-progress-title');
+      if (titleEl) titleEl.textContent = title;
+    }
+    if (currentText !== undefined) {
+      const currentEl = $('import-progress-current');
+      if (currentEl) currentEl.textContent = currentText;
+    }
+  }
+
+  function setRowStatus(row, label, kind) {
+    if (!row || !row.statusEl) return;
+    row.statusEl.textContent = label;
+    row.statusEl.className = 'import-file-status' + (kind === 'active' ? ' is-active' : kind === 'done' ? ' is-done' : kind === 'error' ? ' is-error' : '');
+  }
+
+  function appendRowItem(row, text) {
+    if (!row || !row.itemsEl) return;
+    row.itemsEl.hidden = false;
+    row.itemsEl.appendChild(el('li', { text, title: text }));
+    const list = $('import-progress-list');
+    if (list) list.scrollTop = list.scrollHeight;
+  }
+
+  function mergePayloadsForReplace(payloads) {
+    const mergedReturnTypes = [];
+    const seenTypes = new Set();
+    const mergedOrders = [];
+    const seenOrders = new Set();
+    const mergedItems = [];
+    const seenUids = new Set();
+
+    for (const p of payloads) {
+      for (const t of (p.returnTypes || [])) {
+        const key = IO.nameKey(t.name);
+        if (!key || seenTypes.has(key)) continue;
+        seenTypes.add(key);
+        mergedReturnTypes.push({
+          id: mergedReturnTypes.length + 1,
+          name: t.name,
+          sort: mergedReturnTypes.length
+        });
+      }
+      for (const o of (p.orders || [])) {
+        if (!o.orderId || seenOrders.has(o.orderId)) continue;
+        seenOrders.add(o.orderId);
+        mergedOrders.push(o);
+      }
+      for (const it of (p.items || [])) {
+        if (it.uid && seenUids.has(it.uid)) continue;
+        if (it.uid) seenUids.add(it.uid);
+        mergedItems.push(it);
+      }
+    }
+
+    return {
+      app: IO.APP_ID,
+      version: IO.SCHEMA_VERSION,
+      exportedAt: new Date().toISOString(),
+      returnTypes: mergedReturnTypes,
+      orders: mergedOrders,
+      items: mergedItems
+    };
+  }
+
+  async function handleImportFiles(fileList) {
+    const files = Array.from(fileList || []).filter(Boolean);
+    if (files.length === 0) return;
+
+    const triggerBtn = $('btn-import-trigger');
+    if (triggerBtn) triggerBtn.disabled = true;
+    setSettingsFeedback('', '');
+
+    const rows = showImportProgress(files);
+    const totalFiles = files.length;
+    const validEntries = [];
+    const errors = [];
+    let completedUnits = 0;
+    let totalUnits = totalFiles;
+
+    updateImportProgress({
+      completedSteps: 0,
+      totalSteps: totalUnits,
+      title: `Parsing 0 / ${totalFiles} file(s)…`,
+      currentText: `Preparing ${totalFiles} file(s)…`
+    });
+    await yieldToPaint();
+
+    try {
+      const AmazonParser = window.AmazonOrdersParser;
+
+      for (let i = 0; i < totalFiles; i++) {
+        const file = files[i];
+        const row = rows[i];
+        setRowStatus(row, 'Reading…', 'active');
+        updateImportProgress({
+          completedSteps: completedUnits,
+          totalSteps: totalUnits,
+          title: `Processing ${i + 1} / ${totalFiles}: ${file.name}`,
+          currentText: `Reading ${file.name}…`
+        });
+        await yieldToPaint();
+
+        try {
+          const text = await file.text();
+          let parsed;
+          let sourceLabel = '';
+          const isAmazonText = AmazonParser && AmazonParser.looksLikeAmazonOrdersText(text);
+
+          if (isAmazonText) {
+            const amazonOrders = AmazonParser.parseOrdersText(text);
+            if (amazonOrders.length === 0) {
+              throw new Error('no Amazon orders found in file.');
+            }
+            const summary = AmazonParser.summarizeOrders(amazonOrders);
+            parsed = AmazonParser.toBackupPayload(amazonOrders, {
+              createItems: true,
+              defaultReturnTypes: IO.DEFAULT_RETURN_TYPES
+            });
+            sourceLabel = `${summary.orderCount} order(s), ${summary.productCount} item(s)`;
+          } else {
+            try {
+              parsed = JSON.parse(text);
+            } catch (_parseErr) {
+              throw new Error('file is not valid JSON or recognized Amazon orders text.');
+            }
+          }
+
+          const check = IO.validatePayload(parsed);
+          if (!check.ok) {
+            throw new Error(check.error);
+          }
+
+          const items = check.data.items || [];
+          totalUnits += items.length;
+          setRowStatus(row, items.length > 0 ? `Parsing ${items.length} item(s)…` : 'Validated', 'active');
+
+          for (let j = 0; j < items.length; j++) {
+            const label = formatProgressItemLabel(items[j], j);
+            appendRowItem(row, label);
+            completedUnits++;
+            updateImportProgress({
+              completedSteps: completedUnits,
+              totalSteps: totalUnits,
+              title: `Processing ${i + 1} / ${totalFiles}: ${file.name}`,
+              currentText: `Item ${j + 1}/${items.length}: ${label}`
+            });
+            if (j === 0 || j === items.length - 1 || (j + 1) % 3 === 0 || items.length <= 20) {
+              await yieldToPaint();
+            }
+          }
+
+          if (items.length === 0) {
+            const orders = check.data.orders || [];
+            if (orders.length > 0) {
+              appendRowItem(row, `${orders.length} order group(s) (no items)`);
+            }
+          }
+
+          completedUnits++;
+          setRowStatus(row, sourceLabel || `${items.length} item(s) ready`, 'done');
+          validEntries.push({ file, data: check.data, sourceLabel });
+        } catch (fileErr) {
+          completedUnits++;
+          const msg = fileErr && fileErr.message ? fileErr.message : String(fileErr);
+          setRowStatus(row, 'Error', 'error');
+          appendRowItem(row, msg);
+          errors.push(`${file.name}: ${msg}`);
+        }
+
+        updateImportProgress({
+          completedSteps: completedUnits,
+          totalSteps: totalUnits,
+          title: `Processed ${i + 1} / ${totalFiles} file(s)`,
+          currentText: ''
+        });
+        await yieldToPaint();
+      }
+
+      if (validEntries.length === 0) {
+        updateImportProgress({
+          completedSteps: totalUnits,
+          totalSteps: totalUnits,
+          title: `Import failed (${errors.length} error(s))`,
+          currentText: errors[0] || ''
+        });
+        setSettingsFeedback(`Import failed: ${errors.join(' · ')}`, 'error');
         return;
       }
 
       const mode = getSelectedImportMode();
       if (mode === 'replace') {
+        const combined = validEntries.length === 1
+          ? validEntries[0].data
+          : mergePayloadsForReplace(validEntries.map((e) => e.data));
+
+        updateImportProgress({
+          completedSteps: totalUnits,
+          totalSteps: totalUnits,
+          title: 'Ready to replace',
+          currentText: `Waiting for confirmation (${combined.items.length} item(s), ${combined.orders.length} order(s))`
+        });
+
         openConfirm({
           title: 'Replace All Data',
-          message: `Replace all local data with this backup (${check.data.items.length} items, ${check.data.orders.length} orders, ${check.data.returnTypes.length} types)? Existing items will be removed.`,
+          message: `Replace all local data with ${validEntries.length} file(s) (${combined.items.length} items, ${combined.orders.length} orders, ${combined.returnTypes.length} types)? Existing items will be removed.`,
           okLabel: 'Replace All',
           okDanger: true,
           onConfirm: async () => {
             try {
-              const stats = await DB.importReplace(check.data);
+              const stats = await DB.importReplace(combined);
               await refresh();
+              updateImportProgress({
+                completedSteps: totalUnits,
+                totalSteps: totalUnits,
+                title: `Complete (${validEntries.length} file(s))`,
+                currentText: `Loaded ${stats.itemsAdded} item(s), ${stats.ordersAdded} order(s).`
+              });
+              const errNote = errors.length > 0 ? ` (${errors.length} file error(s))` : '';
               setSettingsFeedback(
-                `Replaced data: ${stats.itemsAdded} item(s), ${stats.ordersAdded} order(s), ${stats.typesAdded} type(s) loaded${sourceLabel}.`,
-                'ok'
+                `Replaced data from ${validEntries.length} file(s): ${stats.itemsAdded} item(s), ${stats.ordersAdded} order(s), ${stats.typesAdded} type(s) loaded.${errNote}`,
+                errors.length > 0 ? 'error' : 'ok'
               );
             } catch (err) {
               setSettingsFeedback(`Replace failed (no changes applied): ${err.message || err}`, 'error');
@@ -1008,16 +1253,41 @@
           }
         });
       } else {
-        const stats = await DB.importMerge(check.data);
+        const totals = { itemsAdded: 0, itemsSkipped: 0, ordersAdded: 0, ordersSkipped: 0, typesAdded: 0, typesSkipped: 0 };
+        for (let k = 0; k < validEntries.length; k++) {
+          const entry = validEntries[k];
+          updateImportProgress({
+            completedSteps: totalUnits,
+            totalSteps: totalUnits,
+            title: `Saving ${k + 1} / ${validEntries.length}: ${entry.file.name}`,
+            currentText: `Merging ${entry.data.items.length} item(s) into local storage…`
+          });
+          await yieldToPaint();
+          const stats = await DB.importMerge(entry.data);
+          totals.itemsAdded += stats.itemsAdded;
+          totals.itemsSkipped += stats.itemsSkipped;
+          totals.ordersAdded += stats.ordersAdded;
+          totals.ordersSkipped += stats.ordersSkipped;
+          totals.typesAdded += stats.typesAdded;
+          totals.typesSkipped += stats.typesSkipped;
+        }
         await refresh();
+        updateImportProgress({
+          completedSteps: totalUnits,
+          totalSteps: totalUnits,
+          title: `Complete (${validEntries.length} / ${totalFiles} file(s))`,
+          currentText: `Added ${totals.itemsAdded} item(s), ${totals.ordersAdded} order(s).`
+        });
+        const errNote = errors.length > 0 ? ` (${errors.length} failed: ${errors.join('; ')})` : '';
         setSettingsFeedback(
-          `Merge complete${sourceLabel}: +${stats.itemsAdded} item(s) (${stats.itemsSkipped} skipped), +${stats.ordersAdded} order(s) (${stats.ordersSkipped} skipped), +${stats.typesAdded} type(s) (${stats.typesSkipped} skipped).`,
-          'ok'
+          `Merge complete (${validEntries.length} file(s)): +${totals.itemsAdded} item(s) (${totals.itemsSkipped} skipped), +${totals.ordersAdded} order(s) (${totals.ordersSkipped} skipped), +${totals.typesAdded} type(s) (${totals.typesSkipped} skipped).${errNote}`,
+          errors.length > 0 ? 'error' : 'ok'
         );
       }
     } catch (err) {
       setSettingsFeedback(`Import failed (no changes applied): ${err.message || err}`, 'error');
     } finally {
+      if (triggerBtn) triggerBtn.disabled = false;
       $('import-file-input').value = '';
     }
   }
@@ -1327,8 +1597,8 @@
     $('btn-export').addEventListener('click', handleExport);
     $('btn-import-trigger').addEventListener('click', () => $('import-file-input').click());
     $('import-file-input').addEventListener('change', (e) => {
-      if (e.target.files && e.target.files[0]) {
-        handleImportFile(e.target.files[0]);
+      if (e.target.files && e.target.files.length > 0) {
+        handleImportFiles(e.target.files);
       }
     });
 
