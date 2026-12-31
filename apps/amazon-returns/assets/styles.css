@@ -387,6 +387,32 @@ select:focus-visible,
   flex-shrink: 0;
 }
 
+.toolbar-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 36px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.toolbar-select-all:hover {
+  background: var(--surface-hover);
+  border-color: var(--text-muted);
+}
+
+.toolbar-select-all.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .item-thumb-btn {
   width: 56px;
   height: 56px;
