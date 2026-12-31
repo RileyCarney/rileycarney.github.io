@@ -2640,7 +2640,7 @@
       if (activeStatIntervalId !== null || document.visibilityState === 'hidden') return;
       activeStatIntervalId = window.setInterval(function () {
         flushActiveAppTime(true, false);
-      }, 10000);
+      }, 1000);
     };
 
     startActiveStatInterval();
@@ -12658,7 +12658,7 @@
       if (document.visibilityState === 'hidden' && externalAppWindows.size === 0) return;
       if (document.visibilityState !== 'hidden') startEventLoopProbe();
       sampleActivityMetrics(false);
-    }, 2000);
+    }, 1000);
     window.addEventListener('beforeunload', function () {
       saveActivityDb(true);
     });
