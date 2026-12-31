@@ -600,17 +600,18 @@
       }
     }
 
-    // Classic 1990s beige mouse on right side of desk mat
+    // Classic 1990s beige mouse on right side of desk mat (buttons facing down toward viewer)
     var msW = Math.round(28 * unit);
     var msH = Math.round(38 * unit);
     var msX = kbX + kbW + Math.round(22 * unit);
     var msY = kbY + Math.round(6 * unit);
+    var btnH = Math.round(msH * 0.42);
     ctx.fillStyle = '#dcd7c6';
     ctx.fillRect(msX, msY, msW, msH);
     ctx.fillStyle = '#f5f2e8';
-    ctx.fillRect(msX + 2, msY + 2, msW - 4, Math.round(msH * 0.42));
+    ctx.fillRect(msX + 2, msY + msH - btnH - 2, msW - 4, btnH);
     ctx.fillStyle = '#9c9684';
-    ctx.fillRect(Math.round(msX + msW * 0.5 - 1), msY + 2, 2, Math.round(msH * 0.42));
+    ctx.fillRect(Math.round(msX + msW * 0.5 - 1), msY + msH - btnH - 2, 2, btnH);
 
     // Ri's two white-gloved hands splitting into elongated articulated robot fingers
     // fanning out across the keyboard (Ghost in the Shell style rapid typing!)
