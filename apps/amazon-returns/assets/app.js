@@ -14,6 +14,7 @@
     removeMode: false,
     searchQuery: '',
     selectedItemIds: new Set(),
+    selectedOrderIds: new Set(),
     collapsedGroups: new Set(),
     collapsedOrderGroups: new Set(),
     editingOrderGroupId: null,
@@ -232,6 +233,10 @@
     const validIds = new Set(state.items.map((it) => it.id));
     for (const id of Array.from(state.selectedItemIds)) {
       if (!validIds.has(id)) state.selectedItemIds.delete(id);
+    }
+    const validOrderIds = new Set(state.orders.map((o) => o.orderId));
+    for (const oid of Array.from(state.selectedOrderIds)) {
+      if (!validOrderIds.has(oid)) state.selectedOrderIds.delete(oid);
     }
 
     render();
@@ -462,9 +467,23 @@
     return superEl;
   }
 
+  function updateOrderGroupButton() {
+    const btn = $('btn-order-group');
+    if (!btn) return;
+    const span = btn.querySelector('span');
+    const count = state.selectedOrderIds.size;
+    if (span) {
+      span.textContent = count > 0 ? `Order group (${count})` : 'Order group';
+    }
+    btn.classList.toggle('btn-order-selected', count > 0);
+  }
+
   function renderGroup(groupKey, label, items, isUnassigned, forceExpanded, placedDate) {
     const collapsed = !forceExpanded && state.collapsedGroups.has(groupKey);
-    const groupEl = el('section', { className: 'order-group' + (collapsed ? ' is-collapsed' : '') });
+    const isOrderSelected = !isUnassigned && !state.removeMode && state.selectedOrderIds.has(groupKey);
+    const groupEl = el('section', {
+      className: 'order-group' + (collapsed ? ' is-collapsed' : '') + (isOrderSelected ? ' is-order-selected' : '')
+    });
 
     const headerLeftChildren = [];
     if (state.removeMode && items.length > 0) {
@@ -486,6 +505,23 @@
       selectAllCb.checked = allSelected;
       selectAllCb.indeterminate = !allSelected && someSelected;
       headerLeftChildren.push(selectAllCb);
+    } else if (!isUnassigned && !state.removeMode) {
+      const orderCb = el('input', {
+        type: 'checkbox',
+        className: 'order-select-all',
+        'aria-label': `Select order ${label}`,
+        title: `Select order ${label}`,
+        onchange: (e) => {
+          if (e.target.checked) {
+            state.selectedOrderIds.add(groupKey);
+          } else {
+            state.selectedOrderIds.delete(groupKey);
+          }
+          render();
+        }
+      });
+      orderCb.checked = isOrderSelected;
+      headerLeftChildren.push(orderCb);
     }
 
     const toggleBtn = el('button', {
@@ -629,6 +665,7 @@
 
   function updateRemoveFooter() {
     syncSelectAllCheckbox();
+    updateOrderGroupButton();
     const footer = $('remove-footer');
     footer.hidden = !state.removeMode;
     if (!state.removeMode) return;
@@ -842,7 +879,9 @@
           type: 'checkbox',
           value: o.orderId
         });
-        cb.checked = isEditing && o.groupId === group.id;
+        cb.checked = isEditing
+          ? o.groupId === group.id
+          : state.selectedOrderIds.has(o.orderId);
         const count = itemCounts.get(o.orderId) || 0;
         const subChildren = [
           el('span', { text: count === 1 ? '1 item' : `${count} items` })
@@ -885,6 +924,7 @@
         showBanner(`Updated order group "${updated.name}".`, 'ok');
       } else {
         const created = await DB.addOrderGroup(name, orderIds);
+        state.selectedOrderIds.clear();
         closeOrderGroupModal();
         await refresh();
         showBanner(`Created order group "${created.name}".`, 'ok');

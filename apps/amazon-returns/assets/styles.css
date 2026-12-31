@@ -344,6 +344,19 @@ select:focus-visible,
   background: var(--surface);
 }
 
+.order-group.is-order-selected {
+  border-color: var(--accent);
+}
+
+.order-group.is-order-selected .order-header {
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.btn-order-selected {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 /* Parent Order Group (contains nested order sub-groups) */
 .order-supergroup {
   border: 1px solid var(--accent-2);
