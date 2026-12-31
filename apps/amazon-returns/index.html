@@ -273,8 +273,8 @@
             </label>
           </div>
           <div>
-            <button type="button" id="btn-import-trigger" class="btn">Choose Backup (.json)…</button>
-            <input type="file" id="import-file-input" accept="application/json,.json" hidden>
+            <button type="button" id="btn-import-trigger" class="btn">Choose Backup (.json) or Orders (.md/.txt)…</button>
+            <input type="file" id="import-file-input" accept="application/json,.json,.md,.txt,text/plain,text/markdown" hidden>
           </div>
         </div>
 
@@ -337,6 +337,7 @@
 
   <script src="../../js/loader.js"></script>
   <script src="./assets/io.js"></script>
+  <script src="./assets/amazon-parser.js"></script>
   <script src="./assets/db.js"></script>
   <script src="./assets/app.js"></script>
   <script src="../app-telemetry.js" defer></script>

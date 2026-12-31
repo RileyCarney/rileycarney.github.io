@@ -845,11 +845,29 @@
     try {
       const text = await file.text();
       let parsed;
-      try {
-        parsed = JSON.parse(text);
-      } catch (_parseErr) {
-        setSettingsFeedback('Import failed: file is not valid JSON.', 'error');
-        return;
+      let sourceLabel = '';
+      const AmazonParser = window.AmazonOrdersParser;
+      const isAmazonText = AmazonParser && AmazonParser.looksLikeAmazonOrdersText(text);
+
+      if (isAmazonText) {
+        const amazonOrders = AmazonParser.parseOrdersText(text);
+        if (amazonOrders.length === 0) {
+          setSettingsFeedback('Import failed: no Amazon orders found in file.', 'error');
+          return;
+        }
+        const summary = AmazonParser.summarizeOrders(amazonOrders);
+        parsed = AmazonParser.toBackupPayload(amazonOrders, {
+          createItems: false,
+          defaultReturnTypes: IO.DEFAULT_RETURN_TYPES
+        });
+        sourceLabel = ` (parsed ${summary.orderCount} Amazon order(s), ${summary.productCount} product(s))`;
+      } else {
+        try {
+          parsed = JSON.parse(text);
+        } catch (_parseErr) {
+          setSettingsFeedback('Import failed: file is not valid JSON or recognized Amazon orders text.', 'error');
+          return;
+        }
       }
       const check = IO.validatePayload(parsed);
       if (!check.ok) {
@@ -869,7 +887,7 @@
               const stats = await DB.importReplace(check.data);
               await refresh();
               setSettingsFeedback(
-                `Replaced data: ${stats.itemsAdded} item(s), ${stats.ordersAdded} order(s), ${stats.typesAdded} type(s) loaded.`,
+                `Replaced data: ${stats.itemsAdded} item(s), ${stats.ordersAdded} order(s), ${stats.typesAdded} type(s) loaded${sourceLabel}.`,
                 'ok'
               );
             } catch (err) {
@@ -881,7 +899,7 @@
         const stats = await DB.importMerge(check.data);
         await refresh();
         setSettingsFeedback(
-          `Merge complete: +${stats.itemsAdded} item(s) (${stats.itemsSkipped} skipped), +${stats.ordersAdded} order(s) (${stats.ordersSkipped} skipped), +${stats.typesAdded} type(s) (${stats.typesSkipped} skipped).`,
+          `Merge complete${sourceLabel}: +${stats.itemsAdded} item(s) (${stats.itemsSkipped} skipped), +${stats.ordersAdded} order(s) (${stats.ordersSkipped} skipped), +${stats.typesAdded} type(s) (${stats.typesSkipped} skipped).`,
           'ok'
         );
       }

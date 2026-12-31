@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const IO = require('../assets/io.js');
+const AmazonParser = require('../assets/amazon-parser.js');
 
 const SAMPLE_QR_DATA_URL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZAAAAAASUVORK5CYII=';
@@ -219,4 +220,157 @@ test('validateOrderId and validateImageFile enforce constraints', () => {
   assert.equal(IO.validateImageFile({ name: 'qr.png', type: 'image/png', size: 1024 }).ok, true);
   assert.equal(IO.validateImageFile({ name: 'big.png', type: 'image/png', size: 11 * 1024 * 1024 }).ok, false);
   assert.equal(IO.validateImageFile({ name: 'doc.pdf', type: 'application/pdf', size: 100 }).ok, false);
+});
+
+const SAMPLE_AMAZON_ORDERS_MD = `azon Now Delivery
+
+Your package was left near the front door or porch.
+
+[![Organic Valley, Organic Cultured Buttermilk 1%, 32 oz](https://m.media-amazon.com/images/I/711Fd9227xL._SS142_.jpg)](https://www.amazon.com/now/browse?ingressAction=asinClick&ref=ppx_yo2ov_dt_b_fed_qcx_asin_title&ingressAsin=B000WLW9TW&externalIngress=true)
+[![ARM & HAMMER Fresh Effects Odor Neutralizing Baking Soda Pouches, 5 Count | Long-Lasting, Fragrance-Free, For Shoes, Cars, Small Spaces, Odor Absorber](https://m.media-amazon.com/images/I/81USGEFlnVL._SS142_.jpg)](https://www.amazon.com/now/browse?ingressAction=asinClick&ref=ppx_yo2ov_dt_b_fed_qcx_asin_title&ingressAsin=B0FGHNL1FJ&externalIngress=true)
+[![OREO Chocolate Sandwich Cookies, 13.29 oz | Always made with Real Cocoa, Certified Kosher](https://m.media-amazon.com/images/I/81sKDURDbPL._SS142_.jpg)](https://www.amazon.com/now/browse?ingressAction=asinClick&ref=ppx_yo2ov_dt_b_fed_qcx_asin_title&ingressAsin=B0BMWKWMKK&externalIngress=true)3
+[![Amazon Grocery, Plain Whipped Cream Cheese Spread, 8 Oz](https://m.media-amazon.com/images/I/71ZASQeidyL._SS142_.jpg)](https://www.amazon.com/now/browse?ingressAction=asinClick&ref=ppx_yo2ov_dt_b_fed_qcx_asin_title&ingressAsin=B0883PBXGT&externalIngress=true)4
+[![McCormick Pumpkin Pie Spice, 9 oz](https://m.media-amazon.com/images/I/81vqAztGVnL._SS142_.jpg)](https://www.amazon.com/now/browse?ingressAction=asinClick&ref=ppx_yo2ov_dt_b_fed_qcx_asin_title&ingressAsin=B0916J4GYY&externalIngress=true)
+
+- [Track Package](https://www.amazon.com/progress-tracker/package?ref=ppx_yo2ov_dt_b_fed_qcx_pt&packageIndex=0&orderId=113-9121266-3845001&_encoding=UTF8&shipmentId=NtH36G3pf)
+- [Get product support](https://www.amazon.com/ps/product-support/order?orderId=113-9121266-3845001&ref=ppx_yo2ov_dt_b_fed_product_support)
+- [Return or Replace Items](https://www.amazon.com/spr/returns/cart?ref=ppx_yo2ov_dt_b_fed_qcx_return_replace&orderID=113-9121266-3845001&_encoding=UTF8)
+
+More options
+![Image not found.](https://m.media-amazon.com/images/I/41V2Mca8CpL._SS84_.png)
+
+##### 
+
+- Order placed
+    December 24, 2026
+- Total
+    $53.36
+- Ship to
+    Ananya
+- Ordered by
+    Ananya
+- Order # 113-1332588-1829821
+- [View order details](https://www.amazon.com/your-orders/order-details?orderID=113-1332588-1829821&ref=ppx_yo2ov_dt_b_fed_order_details) [View invoice](https://www.amazon.com/gp/css/summary/print.html?orderID=113-1332588-1829821&ref=ppx_yo2ov_dt_b_fed_invoice_pos)
+
+Ask Alexa about this order
+
+---
+
+### Amazon Now Delivery
+
+Your package was left near the front door or porch.
+
+[![Rao's Homemade Vodka Sauce, 24 oz](https://m.media-amazon.com/images/I/71CS8nt1NsL._SS142_.jpg)](https://www.amazon.com/now/browse?ingressAction=asinClick&ref=ppx_yo2ov_dt_b_fed_qcx_asin_title&ingressAsin=B00112W3D8&externalIngress=true)2
+[![FLYBYJING Original Sichuan Chili Crisp](https://m.media-amazon.com/images/I/71p7+7NV3zL._SS142_.jpg)](https://www.amazon.com/now/browse?ingressAction=asinClick&ref=ppx_yo2ov_dt_b_fed_qcx_asin_title&ingressAsin=B0849Q133Y&externalIngress=true)
+[![FLYBYJING Sweet + Spicy Sichuan Chili Sauce](https://m.media-amazon.com/images/I/71IEKiMPg4L._SS142_.jpg)](https://www.amazon.com/now/browse?ingressAction=asinClick&ref=ppx_yo2ov_dt_b_fed_qcx_asin_title&ingressAsin=B08ZZMYHKB&externalIngress=true)
+[![365 by Whole Foods Market, Organic Angel Hair Pasta, 16 Ounce](https://m.media-amazon.com/images/I/51bFRZQC3mL._SS142_.jpg)](https://www.amazon.com/now/browse?ingressAction=asinClick&ref=ppx_yo2ov_dt_b_fed_qcx_asin_title&ingressAsin=B074H6X463&externalIngress=true)2
+[![Cal Organic Organic Green Onions, 5.5 OZ](https://m.media-amazon.com/images/I/41vsi9D3KML._SS142_.jpg)](https://www.amazon.com/now/browse?ingressAction=asinClick&ref=ppx_yo2ov_dt_b_fed_qcx_asin_title&ingressAsin=B09HQGS1K8&externalIngress=true)
+
+- [Track Package](https://www.amazon.com/progress-tracker/package?ref=ppx_yo2ov_dt_b_fed_qcx_pt&packageIndex=0&orderId=113-1332588-1829821&_encoding=UTF8&shipmentId=N4tv2f1Bf)
+- [Return or Replace Items](https://www.amazon.com/spr/returns/cart?ref=ppx_yo2ov_dt_b_fed_qcx_return_replace&orderID=113-1332588-1829821&_encoding=UTF8)
+- [Share gift receipt](https://www.amazon.com/gcx/-/ty/gr/113-1332588-1829821/shipment?ref=ppx_yo2ov_dt_b_fed_gcx_share_gift_receipt)
+
+More options
+![Image not found.](https://m.media-amazon.com/images/I/41V2Mca8CpL._SS84_.png)
+
+##### 
+
+- Order placed
+    December 24, 2026
+- Total
+    $54.76
+- Ship to
+    Ananya
+- Ordered by
+    Ananya
+- Order # 113-8297426-4151435
+- [View order details](https://www.amazon.com/your-orders/order-details?orderID=113-8297426-4151435&ref=ppx_yo2ov_dt_b_fed_order_details) [View invoice](https://www.amazon.com/gp/css/summary/print.html?orderID=113-8297426-4151435&ref=ppx_yo2ov_dt_b_fed_invoice_pos)
+
+Ask Alexa about this order
+
+---
+
+### Amazon Now Delivery
+
+Your package was left near the front door or porch.
+
+[![365 by Whole Foods Market Salted Butter, 16 OZ](https://m.media-amazon.com/images/I/71Hh8rIRf6L._SS142_.jpg)](https://www.amazon.com/now/browse?ingressAction=asinClick&ref=ppx_yo2ov_dt_b_fed_qcx_asin_title&ingressAsin=B08BQS7BRR&externalIngress=true)4
+[![Benadryl Allergy Relief Ultratabs, 25 mg Diphenhydramine HCl, 24 ct](https://m.media-amazon.com/images/I/81Z43SiK01L._SS142_.jpg)](https://www.amazon.com/now/browse?ingressAction=asinClick&ref=ppx_yo2ov_dt_b_fed_qcx_asin_title&ingressAsin=B00NB41OMU&externalIngress=true)
+[![Niman Ranch, All Natural, Ground Pork, 1 lb](https://m.media-amazon.com/images/I/81yQxM-CnPL._SS142_.jpg)](https://www.amazon.com/now/browse?ingressAction=asinClick&ref=ppx_yo2ov_dt_b_fed_qcx_asin_title&ingressAsin=B074Z5JWD2&externalIngress=true)2
+[![365 by Whole Foods Market, Organic Sugar, 32 Ounce](https://m.media-amazon.com/images/I/51+-++zG6mL._SS142_.jpg)](https://www.amazon.com/now/browse?ingressAction=asinClick&ref=ppx_yo2ov_dt_b_fed_qcx_asin_title&ingressAsin=B074VBL8FP&externalIngress=true)
+
+- [Track Package](https://www.amazon.com/progress-tracker/package?ref=ppx_yo2ov_dt_b_fed_qcx_pt&packageIndex=0&orderId=113-8297426-4151435&_encoding=UTF8&shipmentId=Nv87d2jWf)
+- [Get product support](https://www.amazon.com/ps/product-support/order?orderId=113-8297426-4151435&ref=ppx_yo2ov_dt_b_fed_product_support)
+- [Return or Replace Items](https://www.amazon.com/spr/returns/cart?ref=ppx_yo2ov_dt_b_fed_qcx_return_replace&orderID=113-8297426-4151435&_encoding=UTF8)
+
+More options
+![Image not found.](https://m.media-amazon.com/images/I/41V2Mca8CpL._SS84_.png)
+
+##### 
+
+- Order placed
+    December 24, 2026
+- Total
+    $100.00
+- Order # 111-8918628-0448210
+- [View order details](https://www.amazon.com/your-orders/order-details?orderID=111-8918628-0448210&ref=ppx_yo2ov_dt_b_fed_order_details)`;
+
+test('AmazonOrdersParser parses copied Amazon order history with aligned headers, quantities, and ASINs', () => {
+  assert.equal(AmazonParser.looksLikeAmazonOrdersText(SAMPLE_AMAZON_ORDERS_MD), true);
+  assert.equal(AmazonParser.looksLikeAmazonOrdersText('{"app":"amazon-returns"}'), false);
+
+  const orders = AmazonParser.parseOrdersText(SAMPLE_AMAZON_ORDERS_MD);
+  assert.equal(orders.length, 4);
+
+  // Order 1 (partial start without header)
+  assert.equal(orders[0].orderId, '113-9121266-3845001');
+  assert.equal(orders[0].total, null);
+  assert.equal(orders[0].items.length, 5);
+  assert.equal(orders[0].items[0].asin, 'B000WLW9TW');
+  assert.equal(orders[0].items[0].quantity, 1);
+  assert.equal(orders[0].items[2].asin, 'B0BMWKWMKK');
+  assert.equal(orders[0].items[2].quantity, 3);
+  assert.equal(orders[0].items[3].asin, 'B0883PBXGT');
+  assert.equal(orders[0].items[3].quantity, 4);
+
+  // Order 2 (header aligned with following delivery block)
+  assert.equal(orders[1].orderId, '113-1332588-1829821');
+  assert.equal(orders[1].placedDate, 'December 24, 2026');
+  assert.equal(orders[1].total, '$53.36');
+  assert.equal(orders[1].shipTo, 'Ananya');
+  assert.equal(orders[1].items.length, 5);
+  assert.equal(orders[1].items[0].asin, 'B00112W3D8');
+  assert.equal(orders[1].items[0].quantity, 2);
+  assert.equal(orders[1].items[3].quantity, 2);
+
+  // Order 3
+  assert.equal(orders[2].orderId, '113-8297426-4151435');
+  assert.equal(orders[2].total, '$54.76');
+  assert.equal(orders[2].items.length, 4);
+  assert.equal(orders[2].items[0].quantity, 4);
+  assert.equal(orders[2].items[2].quantity, 2);
+
+  // Order 4 (trailing header-only card)
+  assert.equal(orders[3].orderId, '111-8918628-0448210');
+  assert.equal(orders[3].total, '$100.00');
+  assert.equal(orders[3].items.length, 0);
+
+  const summary = AmazonParser.summarizeOrders(orders);
+  assert.deepEqual(summary, { orderCount: 4, productCount: 14, unitCount: 25 });
+
+  // Default payload creates orders only and passes IO.validatePayload
+  const ordersOnlyPayload = AmazonParser.toBackupPayload(orders);
+  const check1 = IO.validatePayload(ordersOnlyPayload);
+  assert.equal(check1.ok, true);
+  assert.equal(check1.data.orders.length, 4);
+  assert.equal(check1.data.items.length, 0);
+
+  // With createItems: true creates placeholder items linked to order IDs
+  const withItemsPayload = AmazonParser.toBackupPayload(orders, { createItems: true, returnTypeName: 'Whole Foods' });
+  const check2 = IO.validatePayload(withItemsPayload);
+  assert.equal(check2.ok, true);
+  assert.equal(check2.data.orders.length, 4);
+  assert.equal(check2.data.items.length, 14);
+  assert.equal(check2.data.items[0].orderId, '113-9121266-3845001');
+  assert.equal(check2.data.items[0].returnTypeName, 'Whole Foods');
 });
