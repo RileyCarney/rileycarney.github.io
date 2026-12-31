@@ -629,7 +629,7 @@ body.ri-dragging-mascot * {
   cursor: grabbing;
 }
 
-/* Professor Ri Blackboard Tutorial Modal */
+/* Ri Blackboard Tutorial Modal */
 .ri-tutorial-backdrop {
   position: fixed;
   inset: 0;
@@ -874,7 +874,7 @@ body.ri-dragging-mascot * {
 }
 
 /* ==========================================================================
-   Professor Ri In-Window Walking Tour Overlay
+   Ri In-Window Walking Tour Overlay
    ========================================================================== */
 
 .ri-tour-overlay {

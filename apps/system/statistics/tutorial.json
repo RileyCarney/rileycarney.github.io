@@ -4,7 +4,7 @@
     {
       "name": "Usage Analytics & Per-App Tracking",
       "summary": "The Usage tab summarizes every app's opens, active focused time, clicks, and keystrokes locally in storage. KPI cards show aggregate totals, the filterable/sortable table renders proportional time bars, and toolbar controls let you refresh, export JSON, or reset recorded stats.",
-      "blackboardText": "Professor Ri taps his chalk next to the Usage KPIs: flushing active focused time on tab/visibility changes keeps duration metrics accurate without running wasteful per-millisecond writes to storage.",
+      "blackboardText": "Ri taps his chalk next to the Usage KPIs: flushing active focused time on tab/visibility changes keeps duration metrics accurate without running wasteful per-millisecond writes to storage.",
       "blackboardDiagram": "[App Focus / Click / Keystroke Events]\n                 |\n                 v\n[In-Memory Accumulator] --(flush)--> [Local Stats Store]\n                 |\n                 v\n[Usage KPIs + Sortable Table + JSON Export]",
       "architectureDiagram": {
         "nodes": [
@@ -60,7 +60,7 @@
     {
       "name": "Live Activity Monitor & Event-Loop Telemetry",
       "summary": "The Activity Monitor tab measures live browser responsiveness via an event-loop lag probe, heap/memory usage where supported, open window counts, and session uptime. Each open desktop window, shell, and app appears as a sortable row with refresh and snapshot export controls.",
-      "blackboardText": "Professor Ri sketches a heartbeat timer on the blackboard: comparing actual setTimeout delay against expected interval reveals main-thread CPU contention — even inside a sandboxed browser with no OS syscalls!",
+      "blackboardText": "Ri sketches a heartbeat timer on the blackboard: comparing actual setTimeout delay against expected interval reveals main-thread CPU contention — even inside a sandboxed browser with no OS syscalls!",
       "blackboardDiagram": "[setTimeout Probe] -> [Actual - Expected ms = Lag]\n[performance.memory] -> [Heap Usage]\n          |\n          v\n[Activity Monitor KPIs + Per-Window Process Table]",
       "architectureDiagram": {
         "nodes": [
@@ -116,7 +116,7 @@
     {
       "name": "Achievements Tracker & Profile Milestones",
       "summary": "The Achievements tab connects directly to CarnsiAchievements to display unlocked milestones, progress indicators, and tier breakdowns scoped to the active user profile. Live listeners refresh the panel immediately whenever new actions unlock an achievement.",
-      "blackboardText": "Professor Ri underlines \"Event-Driven Updates\": subscribing the panel to achievementListeners means unlocking a badge anywhere on the desktop immediately refreshes the open Statistics window without polling.",
+      "blackboardText": "Ri underlines \"Event-Driven Updates\": subscribing the panel to achievementListeners means unlocking a badge anywhere on the desktop immediately refreshes the open Statistics window without polling.",
       "blackboardDiagram": "[User Action] -> [CarnsiAchievements Evaluator]\n                         |\n                         v\n        [achievementListeners Broadcast]\n                         |\n                         v\n           [Statistics Achievements Tab]",
       "architectureDiagram": {
         "nodes": [
@@ -172,7 +172,7 @@
     {
       "name": "Application Hub Health, Config & Client Info",
       "summary": "The Application tab inspects the carn.si/apps catalog itself — showing mounted and healthy app counts, mean/min/max introspection latency, total payload size, selected app configuration, and client browser/IP details inside a dedicated diagnostics grid.",
-      "blackboardText": "Professor Ri circles the diagnostics grid in chalk: putting app-catalog health, payload budgets, and client environment metadata in one tab turns the desktop hub into its own self-inspecting observability dashboard.",
+      "blackboardText": "Ri circles the diagnostics grid in chalk: putting app-catalog health, payload budgets, and client environment metadata in one tab turns the desktop hub into its own self-inspecting observability dashboard.",
       "blackboardDiagram": "[Hub Discovery & Introspection]\n   |-- Mounted / Healthy Counts\n   |-- Latency & Payload Metrics\n   |-- Selected App Config Card\n   +-- Client Browser / Environment Info",
       "architectureDiagram": {
         "nodes": [

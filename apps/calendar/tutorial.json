@@ -4,7 +4,7 @@
     {
       "name": "Encrypted Shared Event Store",
       "summary": "calendar-data.js (CarnsiCalendar) encapsulates reading, writing, sorting, and normalizing calendar events stored in rc_calendar_events_v1 via window.RCSecureStore, sharing one canonical source of truth with the taskbar calendar popup and Travel Planner.",
-      "blackboardText": "Professor Ri adjusts his glasses and draws a hub-and-spoke diagram in chalk: instead of each app keeping its own copy of dates, every consumer reads and writes through one validated storage layer so edits appear everywhere consistently.",
+      "blackboardText": "Ri adjusts his glasses and draws a hub-and-spoke diagram in chalk: instead of each app keeping its own copy of dates, every consumer reads and writes through one validated storage layer so edits appear everywhere consistently.",
       "blackboardDiagram": "[Calendar App]     --+\n[Taskbar Popup]    --+--> [calendar-data.js] --> [RCSecureStore Encrypted]\n[Travel Planner]   --+",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Day Breakdown View & Date Navigation",
       "summary": "index.html, calendar.css, and calendar-day.js render a day-by-day schedule view with previous/next controls, quick jump to today, and direct YYYY-MM-DD date routing, styled cleanly with --d-* theme variables.",
-      "blackboardText": "Professor Ri chalks YYYY-MM-DD in big letters: ISO calendar date strings sort chronologically, avoid timezone off-by-one surprises for all-day events, and make jumping directly to any day deterministic and URL-friendly.",
+      "blackboardText": "Ri chalks YYYY-MM-DD in big letters: ISO calendar date strings sort chronologically, avoid timezone off-by-one surprises for all-day events, and make jumping directly to any day deterministic and URL-friendly.",
       "blackboardDiagram": "[Date Input / Prev / Next / Today] -> [ISO Key: YYYY-MM-DD] -> [Filter & Sort Events]\n                                                                      |\n                                             [Day Timeline UI] <------+",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Event Creation, Editing & Time Normalization",
       "summary": "calendar-day.js manages local event creation, editing, and deletion with optional start/end times, all-day toggles, and locations, enforcing safe DOM rendering with textContent and clean validation.",
-      "blackboardText": "Professor Ri points his chalk stick at the timeline rules: an event can be all-day (no clock bounds) or timed (sorted by start time). Validating inputs before persistence keeps downstream consumers like Travel Planner and taskbar alerts predictable.",
+      "blackboardText": "Ri points his chalk stick at the timeline rules: an event can be all-day (no clock bounds) or timed (sorted by start time). Validating inputs before persistence keeps downstream consumers like Travel Planner and taskbar alerts predictable.",
       "blackboardDiagram": "[Form Input] -> [All-Day? Toggle] -> [Validate Title/Time] -> [Save to Store]\n                                                                   |\n                                            [Re-render Day List] <-+",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "RiApp & Hub AI Capability Bridge",
       "summary": "calendar-day.js registers structured RiApp capabilities (calendar.goto, calendar.today, calendar.listEvents, calendar.nextEvent) that also back CarnSiAI / WebMCP actions (listEvents, nextEvent, gotoDate, createEvent with write confirmation).",
-      "blackboardText": "Professor Ri circles the permission gate on the chalkboard: exposing structured actions lets assistants jump to dates or read today's agenda cleanly, while gating writes (confirm: true) and auth (AUTH_REQUIRED) protects personal schedules.",
+      "blackboardText": "Ri circles the permission gate on the chalkboard: exposing structured actions lets assistants jump to dates or read today's agenda cleanly, while gating writes (confirm: true) and auth (AUTH_REQUIRED) protects personal schedules.",
       "blackboardDiagram": "[Agent / Ri Command] -> [CarnSiAI Auth + Schema Gate] -> [calendar-day.js]\n                         (confirm: true for writes)          |\n                                           [Updated Day UI] <+",
       "architectureDiagram": {
         "nodes": [

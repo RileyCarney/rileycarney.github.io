@@ -4,7 +4,7 @@
     {
       "name": "Modular Multi-Domain Test Banks",
       "summary": "tests-data-knowledge.js (18 knowledge tests with 8-question banks, per-option explanations, and study guides), tests-data-mind.js (6 non-diagnostic psychological screeners with 988 support info + 6 randomized memory tests), and tests-data.js expose the unified 30-test catalog.",
-      "blackboardText": "Professor Ri adjusts his glasses and writes Data != Engine on the blackboard: keeping all 30 question banks, worked derivations, and study guides in structured data modules lets you expand content or audit explanations without ever touching scoring or UI logic!",
+      "blackboardText": "Ri adjusts his glasses and writes Data != Engine on the blackboard: keeping all 30 question banks, worked derivations, and study guides in structured data modules lets you expand content or audit explanations without ever touching scoring or UI logic!",
       "blackboardDiagram": "[tests-data-knowledge.js (18)] --+\n                                  +--> [tests-data.js (30 tests)]\n[tests-data-mind.js (12)]      --+",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Randomization & Attempt-Preparation Engine",
       "summary": "testing-engine.js is a pure UMD engine implementing prepareKnowledgeAttempt, preparePsychologyAttempt, and prepareMemoryAttempt, sampling questions from larger banks, shuffling options fairly, and generating randomized memory pools (32-word verbal, 16-symbol pairs, 20-item serial recall).",
-      "blackboardText": "Professor Ri taps his chalk stick on the shuffle arrow: memorizing \"the answer to Q1 is always C\" isn't learning! Generating a fresh randomized attempt object per run ensures learners master the concept rather than the option position.",
+      "blackboardText": "Ri taps his chalk stick on the shuffle arrow: memorizing \"the answer to Q1 is always C\" isn't learning! Generating a fresh randomized attempt object per run ensures learners master the concept rather than the option position.",
       "blackboardDiagram": "[8-Question Bank] -> [Sample 6] -> [Shuffle Options + Track Key Map] -> Attempt\n[Memory Pools]    -> [Seed / Sample] -> Unique Digits / Matrix / Words / Pairs",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Grading, Explanations & Study Guides",
       "summary": "testing-engine.js calculates overall completion percentage (completed / total), letter grades (A–F), mean scored percentages across Math/AI/IT/Memory tests, and descriptive severity bands for screeners, paired with optionExplanations, worked numeric derivations, and collapsible Study Guides.",
-      "blackboardText": "Professor Ri draws a bright yellow checkmark on the blackboard: telling someone only \"Wrong\" wastes a learning moment. Returning why every single distractor is right or wrong — plus worked numeric steps — turns every quiz into a tutor!",
+      "blackboardText": "Ri draws a bright yellow checkmark on the blackboard: telling someone only \"Wrong\" wastes a learning moment. Returning why every single distractor is right or wrong — plus worked numeric steps — turns every quiz into a tutor!",
       "blackboardDiagram": "[Submitted Answers] -> [Grade vs Shuffled Key] -> Score % + Letter Grade\n                                                      |\n                     [Per-Option & Worked Rationales] <+",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Safe UI Controller, Persistence & Hub AI Actions",
       "summary": "testing-app.js, index.html, and testing.css render grade strips, area cards, runner views, Grade Report modals, and JSON import/export strictly with safe DOM APIs (textContent), persisting results under rc_testing_results_v1 and exposing listAreas, listTests, getTest, gradeTest, and getGradeSummary via CarnSiAI.",
-      "blackboardText": "Professor Ri circles the JSON export and API box: portable local progress snapshots let learners back up scores across browsers, while read-only AI actions let study assistants inspect weak areas and recommend which test to review next!",
+      "blackboardText": "Ri circles the JSON export and API box: portable local progress snapshots let learners back up scores across browsers, while read-only AI actions let study assistants inspect weak areas and recommend which test to review next!",
       "blackboardDiagram": "[UI Runner] <-> [testing-engine.js] <-> [localStorage: rc_testing_results_v1]\n[CarnSiAI]  --> listAreas / listTests / getTest / gradeTest / getGradeSummary",
       "architectureDiagram": {
         "nodes": [

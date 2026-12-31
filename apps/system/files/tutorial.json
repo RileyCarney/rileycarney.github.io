@@ -4,7 +4,7 @@
     {
       "name": "Toolbar Navigation & Drive Controls",
       "summary": "The top toolbar holds Back and Up navigation buttons alongside the Refresh button and + New Drive action. Creating a drive switches the grid into an encrypted-drive setup view so you can mount private local storage alongside your virtual /data/ folders.",
-      "blackboardText": "Professor Ri points at the navigation controls: separating repository paths from mounted drive paths lets Back, Up, and Refresh behave consistently across read-only site assets, writable virtual files, and unlocked encrypted drives.",
+      "blackboardText": "Ri points at the navigation controls: separating repository paths from mounted drive paths lets Back, Up, and Refresh behave consistently across read-only site assets, writable virtual files, and unlocked encrypted drives.",
       "blackboardDiagram": "[Back / Up / Refresh]\n         |\n         v\n[mode: repo | drive | create-drive]\n         |\n         v\n[syncNavButtons() + renderGrid()]",
       "architectureDiagram": {
         "nodes": [
@@ -53,7 +53,7 @@
     {
       "name": "Interactive Path Breadcrumbs",
       "summary": "The monospace breadcrumb bar shows your exact location inside the repository root or the active encrypted drive. Clicking any parent segment jumps directly back up to that directory without repeatedly clicking Up.",
-      "blackboardText": "Professor Ri highlights each slash separator: splitting the normalized cwd string into clickable segment buttons turns a passive path label into an instant random-access navigation bar.",
+      "blackboardText": "Ri highlights each slash separator: splitting the normalized cwd string into clickable segment buttons turns a passive path label into an instant random-access navigation bar.",
       "blackboardDiagram": "[cwd: /apps/system/mascot]\n            |\n  split('/').filter(Boolean)\n            v\n[/] > [apps] > [system] > [mascot]",
       "architectureDiagram": {
         "nodes": [
@@ -102,7 +102,7 @@
     {
       "name": "Instant Folder Filter Input",
       "summary": "Typing in the Filter search box immediately narrows the visible items in the current folder without modifying underlying files or re-querying IndexedDB. Clearing the field restores the complete directory listing right away.",
-      "blackboardText": "Professor Ri draws a magnifying glass over the input handler: filtering only the rendered projection of the current folder keeps state changes non-destructive and makes large directories like /apps/ effortless to scan.",
+      "blackboardText": "Ri draws a magnifying glass over the input handler: filtering only the rendered projection of the current folder keeps state changes non-destructive and makes large directories like /apps/ effortless to scan.",
       "blackboardDiagram": "[input Event]\n     |\n     v\n[stateFiles.filter = value]\n     |\n     v\n[renderGrid() filters view only]",
       "architectureDiagram": {
         "nodes": [
@@ -151,7 +151,7 @@
     {
       "name": "Folder Tree & Encrypted Drives Sidebar",
       "summary": "The left navigation tree expands and collapses the site directory hierarchy and appends a dedicated Encrypted Drives section below. Clicking a locked drive prompts to unlock it locally in memory before displaying its decrypted contents.",
-      "blackboardText": "Professor Ri notes the lock badge beside private drives: mounting encrypted drives as sibling roots in the same tree gives them first-class explorer ergonomics while keeping their contents strictly gated by decryption state.",
+      "blackboardText": "Ri notes the lock badge beside private drives: mounting encrypted drives as sibling roots in the same tree gives them first-class explorer ergonomics while keeping their contents strictly gated by decryption state.",
       "blackboardDiagram": "[Folder Structure Tree]\n  |-- /apps/\n  |-- /data/ (RCVirtualFiles)\n  +-- Encrypted Drives\n        |-- [Locked / Unlocked]",
       "architectureDiagram": {
         "nodes": [
@@ -200,7 +200,7 @@
     {
       "name": "Contents Grid & Marquee Selection",
       "summary": "The main grid displays folders and files inside the active directory. Drag across empty space to rubber-band marquee-select items, double-click a file to open it in the Code viewer or Preview window, and inspect lock states on protected /data/ items.",
-      "blackboardText": "Professor Ri traces a dashed selection box on the board: tracking pointer start coordinates against each icon's bounding rectangle enables smooth desktop-style marquee selection right inside a browser window.",
+      "blackboardText": "Ri traces a dashed selection box on the board: tracking pointer start coordinates against each icon's bounding rectangle enables smooth desktop-style marquee selection right inside a browser window.",
       "blackboardDiagram": "[mousedown -> startX, startY]\n            |\n       mousemove\n            v\n[files-marquee Bounding Box]\n            |\n   Double-click File -> Code / Preview",
       "architectureDiagram": {
         "nodes": [
@@ -249,7 +249,7 @@
     {
       "name": "Status Bar Summary",
       "summary": "The monospace footer bar reports item counts, selection state, active drive mode, and status or error messages along its left and right readouts so you always know how much content is loaded and whether a filter or write succeeded.",
-      "blackboardText": "Professor Ri taps the footer readout: splitting status into left and right spans keeps transient action feedback separate from steady folder metrics like item counts and storage totals.",
+      "blackboardText": "Ri taps the footer readout: splitting status into left and right spans keeps transient action feedback separate from steady folder metrics like item counts and storage totals.",
       "blackboardDiagram": "[.files-statusbar]\n  Left : item count / mode / notice\n  Right: selection / size metadata",
       "architectureDiagram": {
         "nodes": [

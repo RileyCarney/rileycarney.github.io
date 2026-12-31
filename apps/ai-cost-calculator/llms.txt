@@ -16,7 +16,7 @@ Pick a workload (chat, coding agent, RAG, summarising, batch, vision, voice, cus
 - `index.html`, `style.css`, `app.js` — UI.
 - `estimate.js` — token heuristics. `pricing.js` — cost math. `scenarios.js` — workload presets.
 - `convert.js`, `fx-data.js` — currency conversion. `export.js` — CSV/JSON/Markdown.
-- `pricing-data.js` — model and subscription prices. `tutorial.json` — Professor Ri walkthrough.
+- `pricing-data.js` — model and subscription prices. `tutorial.json` — Ri walkthrough.
 - `test/` — unit tests (`node --test apps/ai-cost-calculator/test/`).
 
 ## AI API & Capabilities

@@ -1,8 +1,8 @@
 /* ==========================================================================
    apps/system/mascot/ri-tutorial.js
-   Interactive "Professor Ri" in-window walking tutorial.
+   Interactive "Ri" in-window walking tutorial.
    Reads apps/<slug>/tutorial.json, normalizes structured pieces
-   and interactive DOM target selectors/anchors, and walks Professor Ri
+   and interactive DOM target selectors/anchors, and walks Ri
    (glasses, mortarboard teacher cap, gold tassel, wooden chalk pointer)
    around inside the application window pointing at and explaining each part.
    Controls embedded right beneath the mascot:
@@ -1655,7 +1655,7 @@
     var w = o.width || 560;
     var h = o.height || 220;
     var phase = Number(o.phase) || 0;
-    var heading = String(o.heading || 'Professor Ri');
+    var heading = String(o.heading || 'Ri');
     var lines = Array.isArray(o.lines) ? o.lines : [];
     var diagramLines = Array.isArray(o.diagramLines) ? o.diagramLines : [];
     var sublabel = String(o.sublabel || '');
@@ -1787,10 +1787,10 @@
     ctx.stroke();
 
     ctx.fillStyle = '#6b3fa0';
-    ctx.fillRect(20, h - 19, 108, 15);
+    ctx.fillRect(20, h - 19, 44, 15);
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 10px "JetBrains Mono", monospace';
-    ctx.fillText('PROFESSOR RI', 36, h - 8);
+    ctx.fillText('RI', 36, h - 8);
   }
 
   function prefersReducedMotion() {
@@ -2750,7 +2750,7 @@
 
     if (activeState.loading) {
       stepBadge.textContent = 'Loading';
-      title.textContent = 'Professor Ri — ' + appLabel;
+      title.textContent = 'Ri — ' + appLabel;
       body.textContent = 'Opening ' + planPath + '...';
       return;
     }
@@ -3879,7 +3879,7 @@
       overlayEl.id = 'ri-tour-overlay';
       overlayEl.className = 'ri-tour-overlay';
       overlayEl.setAttribute('role', 'region');
-      overlayEl.setAttribute('aria-label', 'Professor Ri Interactive Tutorial');
+      overlayEl.setAttribute('aria-label', 'Ri Interactive Tutorial');
       overlayEl.hidden = true;
 
       canvasEl = document.createElement('canvas');
@@ -3905,7 +3905,7 @@
       controlsEl = document.createElement('div');
       controlsEl.className = 'ri-tour-controls';
       controlsEl.setAttribute('role', 'toolbar');
-      controlsEl.setAttribute('aria-label', 'Professor Ri tutorial controls');
+      controlsEl.setAttribute('aria-label', 'Ri tutorial controls');
 
       prevBtn = document.createElement('button');
       prevBtn.type = 'button';

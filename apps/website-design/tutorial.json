@@ -4,7 +4,7 @@
     {
       "name": "100 Visual Styles × 14 Layout Archetypes",
       "summary": "index.html and app.js separate visual surface styling (100 distinct philosophies covering palette, typography, borders, shadows, and texture) from structural layout archetypes (14 page geometries: split hero, editorial column, bento grid, docs sidebar, and more) over one unified brand site dataset.",
-      "blackboardText": "Professor Ri adjusts his glasses and draws two orthogonal axes on the blackboard: Layout defines where sections sit (structure), while Style defines how they look (surface). Keeping them orthogonal lets one sample website demonstrate 100 distinct web design languages cleanly!",
+      "blackboardText": "Ri adjusts his glasses and draws two orthogonal axes on the blackboard: Layout defines where sections sit (structure), while Style defines how they look (surface). Keeping them orthogonal lets one sample website demonstrate 100 distinct web design languages cleanly!",
       "blackboardDiagram": "[Unified Brand Content] x [14 Layout Archetypes] x [100 Visual Styles]\n                                  |\n                      [Live Rendered Website]",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Live Semantic CSS Token Engine",
       "summary": "Selecting a style updates semantic CSS custom properties dynamically on the preview root — changing backgrounds, inks, accents, borders, radii, font pairings, and motion characteristics instantaneously without reloading iframes or rebuilding data.",
-      "blackboardText": "Professor Ri underlines Semantic Tokens in yellow chalk: naming variables by role (--bg, --surface, --ink, --accent) rather than raw hue (--blue-500) allows brutalist monochrome, pastel editorial, and dark cyber aesthetics to share identical HTML markup!",
+      "blackboardText": "Ri underlines Semantic Tokens in yellow chalk: naming variables by role (--bg, --surface, --ink, --accent) rather than raw hue (--blue-500) allows brutalist monochrome, pastel editorial, and dark cyber aesthetics to share identical HTML markup!",
       "blackboardDiagram": "[Style Entry #N] -> [Set :root / Stage CSS Variables] -> [Instant Restyle]",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Gallery, Comparison Controls & Offline Execution",
       "summary": "The explorer runs completely offline/client-side with zero external backend, offering rapid style browsing, prev/next/random navigation, searchable filtering, and responsive preview chrome.",
-      "blackboardText": "Professor Ri taps his chalk pointer beside the search bar: when comparing 100 full website designs, speed is everything. Zero network fetches per switch lets designers audition dozens of aesthetics in seconds and immediately spot readability or hierarchy strengths.",
+      "blackboardText": "Ri taps his chalk pointer beside the search bar: when comparing 100 full website designs, speed is everything. Zero network fetches per switch lets designers audition dozens of aesthetics in seconds and immediately spot readability or hierarchy strengths.",
       "blackboardDiagram": "[Search / Filter / Prev / Next / Random] -> [Zero-Fetch Local Switch]\n                                                    |\n                         [Responsive Site Stage] <--+",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Agent-Ready SKILL.md & Hub AI Actions",
       "summary": "Each of the 100 website designs exports a structured SKILL.md specification capturing its palette tokens, typography pairings, spacing rhythm, and layout archetype, and exposes listStyles, exportSkillMd, and selectStyle via CarnSiAI / WebMCP.",
-      "blackboardText": "Professor Ri circles SKILL.md on the chalkboard: handing an AI coding agent a precise design contract — exact fonts, contrast roles, radii, and layout archetype — produces dramatically better websites than vague adjectives like \"make it look modern\"!",
+      "blackboardText": "Ri circles SKILL.md on the chalkboard: handing an AI coding agent a precise design contract — exact fonts, contrast roles, radii, and layout archetype — produces dramatically better websites than vague adjectives like \"make it look modern\"!",
       "blackboardDiagram": "[Style #N + Archetype] -> [SKILL.md Generator] -> Human Download\n                       -> [CarnSiAI Bridge]    -> listStyles / exportSkillMd",
       "architectureDiagram": {
         "nodes": [

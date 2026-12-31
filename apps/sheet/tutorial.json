@@ -4,7 +4,7 @@
     {
       "name": "Mode Switcher & Live Range Selection",
       "summary": "Switch between Custom NPCs mode (all imported NPCs and their boolean feature flags) and Blank Sheet mode (editable A–H spreadsheet grid). The header pill displays the active A1 range and cell count live.",
-      "blackboardText": "Professor Ri points at the mode tabs: separating the spreadsheet grid engine from the data adapter lets the exact same selection, fill, and graph code power both Custom NPCs and blank tables.",
+      "blackboardText": "Ri points at the mode tabs: separating the spreadsheet grid engine from the data adapter lets the exact same selection, fill, and graph code power both Custom NPCs and blank tables.",
       "blackboardDiagram": "[Custom NPCs Adapter | Blank Sheet Adapter]\n                    |\n                    v\n       [RCSheetEngine Grid + Range Math]",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Bulk Fill, Boolean Toggles & Export Toolbar",
       "summary": "Filter rows, type any value into the fill bar, and apply Fill Selected across an entire highlighted range. Quick buttons set true/false, toggle booleans, export CSV or selected NPC JSON, and delete selected rows.",
-      "blackboardText": "Professor Ri circles Fill Selected: applying a single coerced value across a normalized rectangular range turns editing 100 NPC flags from 100 clicks into one drag and one click.",
+      "blackboardText": "Ri circles Fill Selected: applying a single coerced value across a normalized rectangular range turns editing 100 NPC flags from 100 clicks into one drag and one click.",
       "blackboardDiagram": "[Highlighted Range rMin..rMax, cMin..cMax]\n   |-- Fill Selected -> coerce type & apply\n   |-- Set true/false / Toggle -> batch mutate\n   +-- Export CSV / Selected NPC JSON",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Live Table Graph Summary",
       "summary": "computeGraphSeries() aggregates every visible row in real time — graphing true counts and percentages across Enabled and all 11 NPC feature flags, or numeric sums and counts in Blank Sheet mode.",
-      "blackboardText": "Professor Ri sketches horizontal bars on the blackboard: coupling a lightweight live summary chart directly to the table view gives instant visual feedback whenever you bulk-toggle or fill a range.",
+      "blackboardText": "Ri sketches horizontal bars on the blackboard: coupling a lightweight live summary chart directly to the table view gives instant visual feedback whenever you bulk-toggle or fill a range.",
       "blackboardDiagram": "[Visible Rows] -> computeGraphSeries()\n   |-- Boolean cols -> true count / total (%)\n   +-- Text/Num cols -> sum or non-empty count",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Drag-to-Highlight Spreadsheet Grid",
       "summary": "Click and drag cells, Shift+Click ranges, click row/column headers, navigate with Arrow keys, Space to toggle booleans, and double-click or press Enter to edit cells inline. Changes in Custom NPC mode persist immediately to NPC Settings.",
-      "blackboardText": "Professor Ri underlines the sticky headers: pinning row numbers and column labels while scrolling keeps context clear even with 100 imported NPCs on screen.",
+      "blackboardText": "Ri underlines the sticky headers: pinning row numbers and column labels while scrolling keeps context clear even with 100 imported NPCs on screen.",
       "blackboardDiagram": "[Pointer Drag / Shift+Arrow] -> Highlight Range\n[Double-Click / Enter]       -> Inline Editor\n[Space / Set true/false]     -> Toggle & Persist",
       "architectureDiagram": {
         "nodes": [

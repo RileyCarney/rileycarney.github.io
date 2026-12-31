@@ -4,7 +4,7 @@
     {
       "name": "Dual-Audience Curriculum Schema",
       "summary": "curriculum-data.js defines 20 structured playbooks spanning IT, Programming, Mathematics, Design, and Social Media, pairing human-readable mental models and worked steps with explicit AI agent execution protocols and verification criteria.",
-      "blackboardText": "Professor Ri adjusts his glasses and draws two parallel columns in chalk: humans learn best from intuition, analogies, and worked examples, while AI agents execute best from explicit inputs, tool constraints, and acceptance checks. One curriculum schema serves both audiences!",
+      "blackboardText": "Ri adjusts his glasses and draws two parallel columns in chalk: humans learn best from intuition, analogies, and worked examples, while AI agents execute best from explicit inputs, tool constraints, and acceptance checks. One curriculum schema serves both audiences!",
       "blackboardDiagram": "[Playbook Record]\n   |-- Human Track: intuition, steps, pitfalls\n   +-- AI Track:    constraints, tool calls, verification rubric",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Pure Engine, Filtering & Practice Verification",
       "summary": "education-engine.js is a zero-DOM UMD module handling subject/difficulty filtering, deterministic practice verification, custom draft validation, and local persistence (rc_education_progress_v1, rc_education_custom_v1), tested via test/education.test.js.",
-      "blackboardText": "Professor Ri underlines \"Pure UMD Engine\" on the chalkboard: keeping grading, filtering, and validation logic completely separate from the DOM means the exact same rules run identically inside the browser UI, Node.js tests, and AI tool calls.",
+      "blackboardText": "Ri underlines \"Pure UMD Engine\" on the chalkboard: keeping grading, filtering, and validation logic completely separate from the DOM means the exact same rules run identically inside the browser UI, Node.js tests, and AI tool calls.",
       "blackboardDiagram": "[UI / Tests / AI API] -> [education-engine.js] -> [Filter / Verify / Persist]\n                          (pure UMD, zero DOM)",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Human / AI / Side-by-Side Workspace Controller",
       "summary": "education-app.js, index.html, and education.css render subject cards, progress indicators, mode switching (Human, AI, Side-by-Side), and custom task authoring modals strictly with safe DOM calls (textContent) and --d-* design tokens.",
-      "blackboardText": "Professor Ri taps his chalk pointer between the two panes: Side-by-Side mode lets learners immediately contrast how a human diagnoses a problem against how an AI agent structures deterministic steps to solve the same task.",
+      "blackboardText": "Ri taps his chalk pointer between the two panes: Side-by-Side mode lets learners immediately contrast how a human diagnoses a problem against how an AI agent structures deterministic steps to solve the same task.",
       "blackboardDiagram": "[Subject Cards & Filters] -> [Mode Switch: Human | AI | Side-by-Side]\n                                        |\n              [Progress & Mastery Strip] <+",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Multi-Format Exporter & AI Adapter Integration",
       "summary": "education-engine.js exports any lesson or custom playbook as SKILL.md, JSON, System Prompt, or WebMCP snippet, while CarnSiAI exposes listSubjects, listLessons, getLesson, exportSkillMd, verifyPractice, and getProgress.",
-      "blackboardText": "Professor Ri circles the export arrows: authoring a playbook once unlocks multiple deployment targets — human study sheets, downloadable SKILL.md agent files, reusable system prompts, and live WebMCP tool queries.",
+      "blackboardText": "Ri circles the export arrows: authoring a playbook once unlocks multiple deployment targets — human study sheets, downloadable SKILL.md agent files, reusable system prompts, and live WebMCP tool queries.",
       "blackboardDiagram": "[Playbook] -> [SKILL.md] / [System Prompt] / [JSON] / [WebMCP Snippet]\n           -> [CarnSiAI Read Actions]",
       "architectureDiagram": {
         "nodes": [

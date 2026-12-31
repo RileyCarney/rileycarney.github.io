@@ -4,7 +4,7 @@
     {
       "name": "Preview Toolbar Header",
       "summary": "The top toolbar keeps file context and contextual actions aligned in one compact bar. Whenever a new file or updated content loads, the toolbar clears stale buttons before populating controls tailored to the detected file type.",
-      "blackboardText": "Professor Ri taps the toolbar frame: resetting both bodyWell.textContent and toolbarActions.textContent at the start of renderProcessed() prevents leftover controls from lingering when refreshing a preview.",
+      "blackboardText": "Ri taps the toolbar frame: resetting both bodyWell.textContent and toolbarActions.textContent at the start of renderProcessed() prevents leftover controls from lingering when refreshing a preview.",
       "blackboardDiagram": "[renderProcessed(text)]\n          |\n   Clear well + actions\n          v\n[.preview-win-toolbar]\n  |-- .preview-win-meta\n  +-- .preview-win-actions",
       "architectureDiagram": {
         "nodes": [
@@ -53,7 +53,7 @@
     {
       "name": "File Path, Mode & Byte Metadata",
       "summary": "The monospace metadata label prints the normalized file path, detected preview mode label (such as image, audio, video, or text), and formatted UTF-8 byte count whenever text content is loaded.",
-      "blackboardText": "Professor Ri underlines TextEncoder().encode(text).length: measuring UTF-8 bytes instead of JavaScript string length reports accurate file sizes even when content contains emojis or international characters.",
+      "blackboardText": "Ri underlines TextEncoder().encode(text).length: measuring UTF-8 bytes instead of JavaScript string length reports accurate file sizes even when content contains emojis or international characters.",
       "blackboardDiagram": "[cleanPath + mode.label]\n           |\n   TextEncoder byte length\n           v\n\"/path/file.md [Markdown] (4.2 KB)\"",
       "architectureDiagram": {
         "nodes": [
@@ -102,7 +102,7 @@
     {
       "name": "Contextual Preview Actions",
       "summary": "The right-hand actions slot hosts dynamic buttons tailored to the active preview format — letting users switch views, inspect raw source, or act on the rendered file without cluttering unrelated file types.",
-      "blackboardText": "Professor Ri circles the empty container: mounting contextual buttons dynamically into toolbarActions keeps image previews uncluttered while giving text and structured previews rich controls when appropriate.",
+      "blackboardText": "Ri circles the empty container: mounting contextual buttons dynamically into toolbarActions keeps image previews uncluttered while giving text and structured previews rich controls when appropriate.",
       "blackboardDiagram": "[Detected mode.kind]\n          |\n   +------+------+\n   v             v\n[Media]     [Text / Markup]\n(minimal)   (extra buttons)",
       "architectureDiagram": {
         "nodes": [
@@ -151,7 +151,7 @@
     {
       "name": "Multi-Format Preview Well",
       "summary": "The central preview well dispatches cleanly to specialized renderers: images and SVGs go to renderImagePreview(), audio and video go to renderMediaPreview(), and text-based files fetch with cache: 'no-store' so edits show up fresh.",
-      "blackboardText": "Professor Ri draws the format router: branching early on mode.kind avoids downloading huge binary media as text and keeps every preview path isolated inside its own safe rendering helper.",
+      "blackboardText": "Ri draws the format router: branching early on mode.kind avoids downloading huge binary media as text and keeps every preview path isolated inside its own safe rendering helper.",
       "blackboardDiagram": "[mode.kind]\n  |-- 'image' -> renderImagePreview()\n  |-- 'audio'|'video' -> renderMediaPreview()\n  +-- text -> fetch(no-store) -> render",
       "architectureDiagram": {
         "nodes": [

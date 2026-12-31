@@ -4,7 +4,7 @@
     {
       "name": "Immutable Nugget Catalog & Write-Once Tracking",
       "summary": "nugget.js reads from RCRiNuggets (apps/system/mascot/ri-nuggets.js), which stores curated unique entries and write-once seenAt timestamps so Ri never repeats a nugget after showing it once.",
-      "blackboardText": "Professor Ri adjusts his glasses and writes seenAt: null -> timestamp (once) on the blackboard: a write-once state transition prevents accidental resets or duplicate displays. Once marked seen, that record stays immutable!",
+      "blackboardText": "Ri adjusts his glasses and writes seenAt: null -> timestamp (once) on the blackboard: a write-once state transition prevents accidental resets or duplicate displays. Once marked seen, that record stays immutable!",
       "blackboardDiagram": "[Catalog Entry] -> isSeen(id)?\n   |-- false -> eligible for next desktop chat -> markSeen(id, now)\n   +-- true  -> locked timestamp (never repeats)",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Progress Bar, Status/Category/Search Filters",
       "summary": "index.html, nugget.css, and nugget.js provide a live completion progress bar plus instant filtering across seen/unseen status, category chips, and full-text search over titles, summaries, and details.",
-      "blackboardText": "Professor Ri taps his chalk pointer on the filter funnel: composing independent predicates (status AND category AND search query) over a small in-memory array yields instant, predictable UI updates with zero server latency.",
+      "blackboardText": "Ri taps his chalk pointer on the filter funnel: composing independent predicates (status AND category AND search query) over a small in-memory array yields instant, predictable UI updates with zero server latency.",
       "blackboardDiagram": "[All Nuggets] -> filter(status) -> filter(category) -> filter(query)\n                                                           |\n                     [Progress Bar + Filtered Cards] <-----+",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Expandable Card List & Embedded Media Helper",
       "summary": "nugget.js and nugget-media.js render expandable knowledge cards safely using DOM creation (textContent / safe attributes) and coordinate lightweight visual media helpers without external network requests.",
-      "blackboardText": "Professor Ri draws a compact card expanding into full notes: progressive disclosure keeps dense knowledge libraries scannable — learners see crisp titles and timestamps first, then expand full details only when curious.",
+      "blackboardText": "Ri draws a compact card expanding into full notes: progressive disclosure keeps dense knowledge libraries scannable — learners see crisp titles and timestamps first, then expand full details only when curious.",
       "blackboardDiagram": "[Collapsed Card: Title + Status + Timestamp]\n   +-- click --> [Expanded Card: Summary + Detail + Media]",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Live Updates, RiApp & Hub AI Actions",
       "summary": "nugget.js listens for live mascot events to refresh timestamps automatically and registers the focusNugget RiApp action alongside CarnSiAI read actions (listNuggets, focusNugget).",
-      "blackboardText": "Professor Ri circles the event arrow linking desktop chat to the Nugget window: event-driven sync keeps open windows automatically current whenever Ri drops a new nugget on the desktop — zero manual refresh required!",
+      "blackboardText": "Ri circles the event arrow linking desktop chat to the Nugget window: event-driven sync keeps open windows automatically current whenever Ri drops a new nugget on the desktop — zero manual refresh required!",
       "blackboardDiagram": "[Ri Shows Desktop Nugget] -> [Event Dispatch] -> [nugget.js Live Refresh]\n[CarnSiAI: focusNugget]   ---------------------> [Scroll & Highlight Card]",
       "architectureDiagram": {
         "nodes": [

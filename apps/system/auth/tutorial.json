@@ -4,7 +4,7 @@
     {
       "name": "Organization Overview & Role Summary",
       "summary": "The main Organization Settings card displays your active organization name, your assigned role icon badge, and a multi-organization switcher when your profile belongs to more than one unlocked organization. For non-admin members it also shows a read-only summary of effective permissions, active groups, and a Leave Organization control; when unlinked it offers Import Org and Create Organization on Device.",
-      "blackboardText": "Professor Ri points to the summary bar: computing effective permissions once through RCIAM.getEffectiveContext gives every tab and app a single source of truth — whether you are an admin, member, guest, or not yet in an organization!",
+      "blackboardText": "Ri points to the summary bar: computing effective permissions once through RCIAM.getEffectiveContext gives every tab and app a single source of truth — whether you are an admin, member, guest, or not yet in an organization!",
       "blackboardDiagram": "[Active User + Device Lock]\n            |\n            v\n[RCIAM.getEffectiveContext()]\n            |\n   +--------+--------+\n   v                 v\n[Admin Toolbar]  [Read-Only Perms + Leave]",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Default Role for New Accounts & Joins",
       "summary": "This control sets which non-administrator role is automatically assigned when new user accounts are created or join the organization. Administrator roles carrying manageOrg privileges are intentionally filtered out so new arrivals always follow least privilege.",
-      "blackboardText": "Professor Ri underlines 'Least Privilege': filtering out any role with manageOrg guarantees no fresh sign-up accidentally inherits admin control over the organization.",
+      "blackboardText": "Ri underlines 'Least Privilege': filtering out any role with manageOrg guarantees no fresh sign-up accidentally inherits admin control over the organization.",
       "blackboardDiagram": "[orgRolesList]\n      |\n      v  (filter !permissions.manageOrg)\n[Non-Admin Role Dropdown]\n      |\n      v\n[iam.updateOrgSettings({ defaultRole })]",
       "architectureDiagram": {
         "nodes": [
@@ -108,7 +108,7 @@
     {
       "name": "Members & Permissions",
       "summary": "Members & Permissions lets administrators view every user in the organization, assign or change their role, inspect effective permissions, and apply per-user overrides. Individual overrides sit at the top of the precedence chain so exceptions are explicit and easy to audit.",
-      "blackboardText": "Professor Ri draws a priority ladder: Role defaults sit at the base, Group Policies layer Allow/Deny rules above them, and direct User Overrides always win at the top.",
+      "blackboardText": "Ri draws a priority ladder: Role defaults sit at the base, Group Policies layer Allow/Deny rules above them, and direct User Overrides always win at the top.",
       "blackboardDiagram": "[Base Role Permissions]\n          |\n          v\n[Group Policies (Deny > Allow)]\n          |\n          v\n[Per-User Overrides (Highest Priority)]",
       "architectureDiagram": {
         "nodes": [
@@ -157,7 +157,7 @@
     {
       "name": "Service Accounts",
       "summary": "Service Accounts let admins create non-interactive identities with scoped app permissions for automation and API workflows. Service accounts can be toggled enabled or disabled, placed into group policies, and are permanently blocked from receiving Manage Organization privileges.",
-      "blackboardText": "Professor Ri circles the Service badge in chalk: separating machine identities from human logins shrinks the blast radius if an automated token or script is ever misconfigured.",
+      "blackboardText": "Ri circles the Service badge in chalk: separating machine identities from human logins shrinks the blast radius if an automated token or script is ever misconfigured.",
       "blackboardDiagram": "[Create Service Account]\n           |\n           v\n[Scoped App Permissions + Enabled Flag]\n           |\n           v\n[Attach to Groups (Never manageOrg)]",
       "architectureDiagram": {
         "nodes": [
@@ -206,7 +206,7 @@
     {
       "name": "Roles",
       "summary": "The Roles section lets administrators create, edit, assign custom icons to, or remove organization roles — including Guest and custom roles tailored to your workflow. Guardrails ensure at least one non-administrator role remains available for incoming accounts.",
-      "blackboardText": "Professor Ri notes the role icon badge validator: custom role icons are strictly checked against a safe base64 image data-URL regex before rendering so untrusted URIs can never sneak in.",
+      "blackboardText": "Ri notes the role icon badge validator: custom role icons are strictly checked against a safe base64 image data-URL regex before rendering so untrusted URIs can never sneak in.",
       "blackboardDiagram": "[Role Definition: label + icon + permissions]\n                      |\n                      v\n[Validate Data URL & Keep >=1 Non-Admin Role]\n                      |\n                      v\n[Render Role Badges Across Org UI]",
       "architectureDiagram": {
         "nodes": [
@@ -255,7 +255,7 @@
     {
       "name": "Group Policies",
       "summary": "Group Policies organize users and service accounts into reusable policy bundles with permission and per-app overrides. When a member belongs to multiple groups, explicit Deny always overrides Allow across groups, while individual user overrides take highest priority.",
-      "blackboardText": "Professor Ri draws a big 'DENY WINS' box: if Group A allows Settings and Group B explicitly denies it, the conflict resolves safely to Deny every time.",
+      "blackboardText": "Ri draws a big 'DENY WINS' box: if Group A allows Settings and Group B explicitly denies it, the conflict resolves safely to Deny every time.",
       "blackboardDiagram": "[Group A: Allow] + [Group B: Deny]\n                 |\n                 v\n     [Effective Result: DENY]\n                 |\n                 v\n   (Overridden only by User Override)",
       "architectureDiagram": {
         "nodes": [
@@ -304,7 +304,7 @@
     {
       "name": "App API Access & Permissions",
       "summary": "App API Access & Permissions lets administrators decide whether each app exposes its API to a given user profile and whether that user can invoke Read or Write operations. This complements global API keys by scoping programmatic access directly at the organization policy layer.",
-      "blackboardText": "Professor Ri writes 'Read != Write' on the chalkboard: separating read access from write access lets assistants and tools inspect data safely without risking unintended changes.",
+      "blackboardText": "Ri writes 'Read != Write' on the chalkboard: separating read access from write access lets assistants and tools inspect data safely without risking unintended changes.",
       "blackboardDiagram": "[Selected User Profile]\n          |\n          v\n[Per-App API Toggle: Enabled / Disabled]\n          |\n   +------+------+\n   v             v\n[Read Scope]  [Write Scope]",
       "architectureDiagram": {
         "nodes": [
@@ -353,7 +353,7 @@
     {
       "name": "Website Versions",
       "summary": "Website Versions controls which carn.si release branches organization members may pull and activate under Website Version & Cache. Admins can allow latest, minor releases (vN.M.0), and major releases (vN.0.0) while patch branches (vN.M.P) are never allowed.",
-      "blackboardText": "Professor Ri taps the v1.0 badge: pinning members to approved release branches turns static web hosting into a predictable fleet rollout without risking unapproved patch builds.",
+      "blackboardText": "Ri taps the v1.0 badge: pinning members to approved release branches turns static web hosting into a predictable fleet rollout without risking unapproved patch builds.",
       "blackboardDiagram": "[Allowed Release Branches]\n   |-- latest\n   |-- vN.M.0 (minor)\n   |-- vN.0.0 (major)\n   +-- vN.M.P (blocked)\n          |\n          v\n[Website Version & Cache Selector]",
       "architectureDiagram": {
         "nodes": [
@@ -402,7 +402,7 @@
     {
       "name": "Device Organization Lock",
       "summary": "Device Organization Lock binds this computer to a single organization so only members of that organization can sign in. Because the lock cannot be undone casually, the dialog requires an explicit checkbox acknowledgement and can only be cleared by a full carn.si instance reset.",
-      "blackboardText": "Professor Ri points at the title-bar padlock icon: a two-step confirmation checkbox ensures admins never permanently bind a shared device to an organization by accident.",
+      "blackboardText": "Ri points at the title-bar padlock icon: a two-step confirmation checkbox ensures admins never permanently bind a shared device to an organization by accident.",
       "blackboardDiagram": "[Unlocked Device]\n       |\n       v  (ack checkbox + confirm)\n[iam.lockDeviceToOrg(org.id)]\n       |\n       v\n[Title Bar Padlock + Org-Only Sign-In]",
       "architectureDiagram": {
         "nodes": [
@@ -451,7 +451,7 @@
     {
       "name": "Export & Import Organization (.org)",
       "summary": "Export Organization packages organization info, policies, selected groups, and selected user accounts into a portable Org-mode (.org) document. On another computer, Import Org loads that bundle to recreate the organization and lock the destination device to it.",
-      "blackboardText": "Professor Ri loves plain-text portability: storing org blueprints in readable Org-mode (.org) files makes migrations auditable in any editor — no opaque cloud backend required!",
+      "blackboardText": "Ri loves plain-text portability: storing org blueprints in readable Org-mode (.org) files makes migrations auditable in any editor — no opaque cloud backend required!",
       "blackboardDiagram": "[Org Info + Policies + Groups + Users]\n                  |\n                  v  (Export)\n           [organization.org]\n                  |\n                  v  (Import on new device)\n     [Restored Org + Device Lock]",
       "architectureDiagram": {
         "nodes": [
@@ -500,7 +500,7 @@
     {
       "name": "Account Settings, Delete Org & Instance Reset",
       "summary": "The gear button opens Account Settings for password changes and inactivity auto sign-out. Unlocked organizations also display a Delete Organization button requiring you to type the exact org name, while the bomb button triggers a full carn.si instance reset that wipes all accounts, orgs, locks, and caches.",
-      "blackboardText": "Professor Ri closes his notebook: notice the safety gradient — everyday Account Settings are one click away, Delete Org requires exact name matching, and the bomb icon demands full reset confirmation.",
+      "blackboardText": "Ri closes his notebook: notice the safety gradient — everyday Account Settings are one click away, Delete Org requires exact name matching, and the bomb icon demands full reset confirmation.",
       "blackboardDiagram": "[Gear Icon]  -> [Account Settings (PW / Timeout)]\n[Red X Icon] -> [Type Exact Name -> Delete Org]\n[Bomb Icon]  -> [Reset All Accounts / Orgs / Caches]",
       "architectureDiagram": {
         "nodes": [

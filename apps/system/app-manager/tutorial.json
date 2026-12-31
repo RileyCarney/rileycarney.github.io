@@ -4,7 +4,7 @@
     {
       "name": "Manager Navigation Tabs & Status Banner",
       "summary": "The top tab bar switches cleanly between Storage, Profile, API Keys, and (when available) Styles. Using ARIA tablist semantics, each button toggles aria-selected and exposes its paired panel without reloading the window or losing unsaved state.",
-      "blackboardText": "Professor Ri points at the tablist bar: building the tab list from a declarative tabDefs array keeps optional tabs like Styles cleanly gated when their backing API is present while keeping keyboard and screen-reader roles exact.",
+      "blackboardText": "Ri points at the tablist bar: building the tab list from a declarative tabDefs array keeps optional tabs like Styles cleanly gated when their backing API is present while keeping keyboard and screen-reader roles exact.",
       "blackboardDiagram": "[tabDefs: storage | profile | api-keys | styles]\n                    |\n              setTab(def.id)\n                    v\n[Update aria-selected + active panel]\n                    |\n           [am-banner feedback]",
       "architectureDiagram": {
         "nodes": [
@@ -53,7 +53,7 @@
     {
       "name": "Storage Usage & IndexedDB Inspector",
       "summary": "The Storage panel calculates how much local IndexedDB space your installed apps and data occupy using AppStore. It formats byte counts cleanly and lets you audit local persistence without sending any data off your device.",
-      "blackboardText": "Professor Ri draws a storage gauge: calling formatBytes() on measured IndexedDB records turns raw byte counts into readable KB and MB readouts so users can spot heavy sideloaded packages immediately.",
+      "blackboardText": "Ri draws a storage gauge: calling formatBytes() on measured IndexedDB records turns raw byte counts into readable KB and MB readouts so users can spot heavy sideloaded packages immediately.",
       "blackboardDiagram": "[AppStore / IndexedDB Query]\n             |\n             v\n   [Sum Stored Package Bytes]\n             |\n             v\n[defaultFormatBytes() -> Storage UI]",
       "architectureDiagram": {
         "nodes": [
@@ -103,7 +103,7 @@
     {
       "name": "Encrypted Profile Export & Recovery",
       "summary": "The Profile panel connects to RCSession and RCProfiles so you can inspect your active local account, export encrypted backups, import profile archives, and manage recovery options completely client-side.",
-      "blackboardText": "Professor Ri taps the key symbol: because carn.si stores profiles locally in the browser with no central server, portable encrypted exports are your safety net when switching devices or clearing browser storage.",
+      "blackboardText": "Ri taps the key symbol: because carn.si stores profiles locally in the browser with no central server, portable encrypted exports are your safety net when switching devices or clearing browser storage.",
       "blackboardDiagram": "[RCSession + RCProfiles]\n           |\n   Export / Recover / Import\n           v\n[Encrypted Profile Archive]\n           |\n           v\n[Zero-Server Local Identity]",
       "architectureDiagram": {
         "nodes": [
@@ -153,7 +153,7 @@
     {
       "name": "Local AI API Keys Console",
       "summary": "The API Keys tab manages scoped keys for the carn.si AI API runtime and WebMCP tool calls. Create, inspect, or revoke client-side keys so external agents only receive the app permissions you explicitly approve.",
-      "blackboardText": "Professor Ri draws a dotted gate between agents and apps: issuing scoped API keys lets AI assistants discover and call approved app adapters without giving unrestricted access to unrelated desktop data.",
+      "blackboardText": "Ri draws a dotted gate between agents and apps: issuing scoped API keys lets AI assistants discover and call approved app adapters without giving unrestricted access to unrelated desktop data.",
       "blackboardDiagram": "[API Keys Panel]\n       |\n  Create / Revoke Key\n       v\n[CarnSiHubAI Permission Check]\n       |\n       v\n[Scoped App Adapter Call]",
       "architectureDiagram": {
         "nodes": [
@@ -203,7 +203,7 @@
     {
       "name": "Styles & Pointer Customization",
       "summary": "When the styles API is loaded, the Styles tab lets you search and apply visual desktop themes and custom mouse pointer styles. Selections persist across sessions and update the interface immediately without a page reload.",
-      "blackboardText": "Professor Ri circles the live search filter: lazily initializing the Styles panel only when the user opens that tab keeps Manager startup snappy while still delivering rich searchable previews when you want to personalize your desktop.",
+      "blackboardText": "Ri circles the live search filter: lazily initializing the Styles panel only when the user opens that tab keeps Manager startup snappy while still delivering rich searchable previews when you want to personalize your desktop.",
       "blackboardDiagram": "[Click Styles Tab]\n        |\n   stylesInitialized?\n        v\n[Build Search + Style Cards]\n        |\n        v\n[Apply Theme / Pointer Live]",
       "architectureDiagram": {
         "nodes": [

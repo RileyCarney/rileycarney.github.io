@@ -4,7 +4,7 @@
     {
       "name": "Binary Container Scanners & JUMBF Tree Parser",
       "summary": "jumbf-parse.js and worker.js scan binary media containers off the main thread — handling multi-segment JPEG APP11, PNG caBX, WebP C2PA, and ISOBMFF uuid boxes using Blob.slice() streaming scans for large MP4/MOV files.",
-      "blackboardText": "Professor Ri adjusts his glasses and sketches a media container on the blackboard: image and video formats are nested length-prefixed boxes. By parsing byte offsets in a Web Worker with Blob.slice(), even multi-hundred-megabyte videos can be inspected without freezing the browser tab.",
+      "blackboardText": "Ri adjusts his glasses and sketches a media container on the blackboard: image and video formats are nested length-prefixed boxes. By parsing byte offsets in a Web Worker with Blob.slice(), even multi-hundred-megabyte videos can be inspected without freezing the browser tab.",
       "blackboardDiagram": "[JPEG/PNG/WebP/MP4] -> [Blob.slice() Worker] -> [Box / Segment Scanner]\n                                                       |\n                     [JUMBF Box Tree] <----------------+",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Bounded CBOR, COSE_Sign1 & X.509 DER Decoding",
       "summary": "cbor-cose.js implements a pure-JS RFC 8949 CBOR decoder, RFC 9052 COSE_Sign1 envelope parser, and minimal ASN.1 DER X.509 certificate reader with strict nesting-depth and size limits.",
-      "blackboardText": "Professor Ri taps the chalk warning box: binary decoders sit directly on untrusted user files. Enforcing strict depth, byte-length, and canonical rules stops malformed payloads from triggering infinite loops or memory exhaustion.",
+      "blackboardText": "Ri taps the chalk warning box: binary decoders sit directly on untrusted user files. Enforcing strict depth, byte-length, and canonical rules stops malformed payloads from triggering infinite loops or memory exhaustion.",
       "blackboardDiagram": "[JUMBF Payload] -> [Bounded CBOR] -> [COSE_Sign1 Envelope]\n                                          |-- protected headers\n                                          |-- x5chain -> [X.509 DER]\n                                          +-- signature bytes",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Web Crypto Verification & Offline Trust Separation",
       "summary": "verify-crypto.js and data/trust-roots.json verify COSE_Sign1 signatures (ECDSA, RSA-PSS, Ed25519), compute incremental SHA-256 c2pa.hash.data hard bindings with exclusion merging, and output a 4-state verdict separating math validity from root trust (VERIFIED_TRUSTED, CRYPTO_VALID_UNTRUSTED, INVALID_TAMPERED, NO_MANIFEST).",
-      "blackboardText": "Professor Ri draws two distinct circles in chalk: \"Valid Math\" and \"Trusted Issuer.\" A self-signed camera can produce a mathematically valid signature that still isn't in your offline trust store. Keeping those verdicts separate prevents false security assumptions.",
+      "blackboardText": "Ri draws two distinct circles in chalk: \"Valid Math\" and \"Trusted Issuer.\" A self-signed camera can produce a mathematically valid signature that still isn't in your offline trust store. Keeping those verdicts separate prevents false security assumptions.",
       "blackboardDiagram": "[Signature + Hash] --(Web Crypto)--> Math Valid?\n[Cert Chain + trust-roots.json] ---> Issuer Trusted?\n          |\n          +--> VERIFIED_TRUSTED | CRYPTO_VALID_UNTRUSTED | INVALID_TAMPERED",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "EXIF/XMP/GPS Inspection & Lossless Metadata Sanitizer",
       "summary": "exif-xmp.js extracts read-only EXIF, GPS, XMP, and IPTC DigitalSourceType tags, while sanitizer.js losslessly strips metadata boxes, re-validates container structure, and computes a byte-diff summary.",
-      "blackboardText": "Professor Ri writes on the blackboard: stripping metadata shouldn't mean recompressing your pixels! By excising metadata boxes at container boundaries and re-parsing the result, you remove GPS/camera secrets while keeping image quality 100% lossless.",
+      "blackboardText": "Ri writes on the blackboard: stripping metadata shouldn't mean recompressing your pixels! By excising metadata boxes at container boundaries and re-parsing the result, you remove GPS/camera secrets while keeping image quality 100% lossless.",
       "blackboardDiagram": "[Original Bytes] -> [exif-xmp.js Inspect] -> PII/GPS Summary\n                 -> [sanitizer.js Strip]  -> [Re-Validate Box Tree] -> Clean File",
       "architectureDiagram": {
         "nodes": [
@@ -224,7 +224,7 @@
     {
       "name": "Ephemeral UI, Synthetic Samples & Report Exporter",
       "summary": "app.js and report-export.js render an SVG provenance timeline, generate live Web Crypto synthetic samples (Valid Camera, AI-Generated, Tampered, No Manifest), and export JSON/Markdown reports with zero embedded image bytes or persistent storage writes.",
-      "blackboardText": "Professor Ri circles \"Zero Bytes Persisted\" in yellow chalk: audit reports should carry hashes, assertions, and verdict chains — never raw user photos. Synthetic in-browser test vectors let engineers test every failure state safely offline.",
+      "blackboardText": "Ri circles \"Zero Bytes Persisted\" in yellow chalk: audit reports should carry hashes, assertions, and verdict chains — never raw user photos. Synthetic in-browser test vectors let engineers test every failure state safely offline.",
       "blackboardDiagram": "[Verdict + Timeline] -> [SVG Timeline UI]\n                     -> [report-export.js] -> JSON / Markdown (no image bytes)",
       "architectureDiagram": {
         "nodes": [

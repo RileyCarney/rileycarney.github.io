@@ -4,7 +4,7 @@
     {
       "name": "Fixed-Timestep 120 Hz Physics & Anti-Tunnelling Substeps",
       "summary": "assets/js/physics.js simulates gravity, wall reflections, rotating flippers, slingshots, bumpers, drop targets, one-way gates, rollovers, kickers, nudge, and tilt using a fixed 120 Hz accumulator with substep collision sweeps to prevent fast balls from passing through flippers.",
-      "blackboardText": "Professor Ri adjusts his glasses and draws a ball flying toward a thin flipper: variable frame rates make physics unpredictable, and a fast ball can teleport straight through a thin paddle between frames! Fixed 120 Hz substeps keep collisions crisp and deterministic on both 60 Hz and 144 Hz monitors.",
+      "blackboardText": "Ri adjusts his glasses and draws a ball flying toward a thin flipper: variable frame rates make physics unpredictable, and a fast ball can teleport straight through a thin paddle between frames! Fixed 120 Hz substeps keep collisions crisp and deterministic on both 60 Hz and 144 Hz monitors.",
       "blackboardDiagram": "[rAF dt] -> [Accumulator] -> while (acc >= 1/120s):\n                               [Substep Move + Swept Collision + Impulse]",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Data-Driven Multi-Table Architecture",
       "summary": "assets/js/tables/ defines three complete tables (Cosmic Cadet, Wild West Saloon, Haunted Manor) with distinct geometry, bumpers, missions, kickers, crypt locks, 3-ball multiball, and themes loaded uniformly by game.js and render.js.",
-      "blackboardText": "Professor Ri writes 1 Engine + 3 Table Specs in chalk: defining rails, bumpers, missions, and palettes declaratively as data modules lets one physics and rendering engine power completely different games without duplicating simulation code!",
+      "blackboardText": "Ri writes 1 Engine + 3 Table Specs in chalk: defining rails, bumpers, missions, and palettes declaratively as data modules lets one physics and rendering engine power completely different games without duplicating simulation code!",
       "blackboardDiagram": "[tables/cosmic.js]  --+\n[tables/saloon.js]  --+--> [game.js + physics.js + render.js] -> [Canvas]\n[tables/manor.js]   --+",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Procedural WebAudio Synthesizer & Side Panel UI",
       "summary": "assets/js/audio.js, assets/js/render.js, and assets/js/ui.js synthesize table-specific bumper pings, flipper clacks, and fanfare sounds directly via WebAudio oscillators/envelopes (zero external MP3s), paired with a glowing VT323 score display and 3-line mission ticker.",
-      "blackboardText": "Professor Ri draws a sine/square envelope on the blackboard: synthesizing sound effects mathematically with the Web Audio API uses zero bandwidth, plays with sub-millisecond latency on every bumper hit, and lets each table swap palettes effortlessly.",
+      "blackboardText": "Ri draws a sine/square envelope on the blackboard: synthesizing sound effects mathematically with the Web Audio API uses zero bandwidth, plays with sub-millisecond latency on every bumper hit, and lets each table swap palettes effortlessly.",
       "blackboardDiagram": "[Collision Event] -> [audio.js Oscillator + Gain Envelope] -> [AudioContext]\n                  -> [ui.js Mission Ticker + Score Display]",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Input Handling, State Persistence & Hub AI Actions",
       "summary": "assets/js/input.js, assets/js/config.js, and assets/js/main.js unify keyboard and multi-touch flipper/plunger/nudge controls, honor prefers-reduced-motion, persist mute/table/high scores in localStorage, and expose getState / selectTable via CarnSiAI.",
-      "blackboardText": "Professor Ri taps the dual-input arrows on the chalkboard: mapping keyboard keys, touch zones, and AI commands onto a single normalized input state keeps game rules decoupled from whichever device the player uses.",
+      "blackboardText": "Ri taps the dual-input arrows on the chalkboard: mapping keyboard keys, touch zones, and AI commands onto a single normalized input state keeps game rules decoupled from whichever device the player uses.",
       "blackboardDiagram": "[Keyboard / Multi-Touch] -> [Normalized Input State] -> [game.js Step]\n[localStorage]           <-> [High Scores, Table, Mute]",
       "architectureDiagram": {
         "nodes": [

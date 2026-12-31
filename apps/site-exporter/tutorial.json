@@ -4,7 +4,7 @@
     {
       "name": "Source Version Picker & Export Presets",
       "summary": "app.js detects whether a Service Worker cache is active to pull any cached branch via EXPORT_SITE, or falls back seamlessly to site-manifest.json (including under file://). One-click presets (Full Site + Data, Blank System Site, Minimal Hub, Custom) configure options and file selections via exporter-engine.js.",
-      "blackboardText": "Professor Ri taps the chalk next to the preset radio row: separating the file source (SW cache vs. manifest) from declarative presets lets users switch from a full backup to a lean blank system hub in a single click without mutating the underlying catalog.",
+      "blackboardText": "Ri taps the chalk next to the preset radio row: separating the file source (SW cache vs. manifest) from declarative presets lets users switch from a full backup to a lean blank system hub in a single click without mutating the underlying catalog.",
       "blackboardDiagram": "[SW Cache (EXPORT_SITE) | site-manifest.json]\n                 |\n                 v\n[applyPreset: full | blank | minimal-hub | custom]\n                 |\n                 v\n[Selected File Set + Default Options]",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Export Options, DB Snapshot & Selective Theme Patching",
       "summary": "Toggle whether localStorage/IndexedDB state is captured into site-db-snapshot.js for auto-restore, strip Ri Mascot/NPC assets and HTML elements, inject apps/blank-site-config.js with includedApps, and pick any subset of themes so blank-site-export.js strips unselected CSS blocks cleanly.",
-      "blackboardText": "Professor Ri draws three independent toggles on the blackboard: data snapshot, NPCs, and themes. Instead of maintaining separate forked builds for every combination, transform passes patch HTML and CSS deterministically right as the ZIP is assembled.",
+      "blackboardText": "Ri draws three independent toggles on the blackboard: data snapshot, NPCs, and themes. Instead of maintaining separate forked builds for every combination, transform passes patch HTML and CSS deterministically right as the ZIP is assembled.",
       "blackboardDiagram": "[Selected Files] + [Options]\n   |-- includeDbSnapshot -> site-db-snapshot.js + HTML hook\n   |-- !includeNpcs      -> strip mascot/* + NPC UI\n   |-- allowedStyles     -> patchAppsCssForStyles()\n   +-- injectSiteConfig  -> apps/blank-site-config.js",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Per-Component & Per-File Customizer Tree",
       "summary": "categorizeSiteFiles() organizes every file into four collapsible sections (Site Core, Desktop Hub, System Subsystems, and Applications) with tri-state checkboxes, live file/byte counts, search filtering, and bulk helpers like Exclude >1 MB, Exclude Docs/Specs, Select Visible, and Collapse All.",
-      "blackboardText": "Professor Ri points his chalk stick at a tri-state checkbox: Checked means every file inside is included, Unchecked means none, and Indeterminate means a partial custom pick! Computing counts on the fly shows exactly how every toggle affects final archive size.",
+      "blackboardText": "Ri points his chalk stick at a tri-state checkbox: Checked means every file inside is included, Unchecked means none, and Indeterminate means a partial custom pick! Computing counts on the fly shows exactly how every toggle affects final archive size.",
       "blackboardDiagram": "[Site Core | Desktop Hub | System Subsystems | Applications]\n   +-- [Piece / App Card (tri-state checkbox + byte total)]\n          +-- [Individual File Checkboxes + Sizes]",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Zero-Dependency ZIP Builder, Repo Archive & Export Profiles",
       "summary": "Exports pack selected buffers in-browser using RCSiteDbTransfer.buildZipParts (STORE + CRC-32) with custom filenames and progress tracking. Users can also download the matching GitHub repository .zip archive directly or serialize/reload their exact configuration as a portable JSON profile.",
-      "blackboardText": "Professor Ri underlines \"Zero Backend\": CRC-32 checksums and ZIP headers are written straight into Uint8Arrays in the browser. Saving your selections as a tiny JSON profile lets you reproduce the exact same custom build on any future site version!",
+      "blackboardText": "Ri underlines \"Zero Backend\": CRC-32 checksums and ZIP headers are written straight into Uint8Arrays in the browser. Saving your selections as a tiny JSON profile lets you reproduce the exact same custom build on any future site version!",
       "blackboardDiagram": "[Selected Buffers + Patched Files]\n   |-- buildZipParts() -> CRC-32 + STORE -> .zip download\n   |-- buildRepoZipUrl() -----------------> GitHub archive .zip\n   +-- serializeSelectionProfile() -------> export-profile.json",
       "architectureDiagram": {
         "nodes": [

@@ -4,7 +4,7 @@
     {
       "name": "Multi-Discipline Style Taxonomy",
       "summary": "index.html and app.js organize design movements and formats with era metadata and concise descriptions grouped by discipline (graphic, web/UI, product, architecture, interior, typography, fashion, motion, game/illustration, landscape/urban, and experience/service).",
-      "blackboardText": "Professor Ri adjusts his glasses and draws a taxonomy tree on the blackboard: categorizing styles by discipline and historical era lets designers spot how Swiss typography, Bauhaus product design, and modern web grids share the same underlying lineage.",
+      "blackboardText": "Ri adjusts his glasses and draws a taxonomy tree on the blackboard: categorizing styles by discipline and historical era lets designers spot how Swiss typography, Bauhaus product design, and modern web grids share the same underlying lineage.",
       "blackboardDiagram": "[Catalog] -> [Discipline Bucket] -> [Style Card: Era + Traits + Rules]",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Picker, Randomizer, Undo Stack & Searchable Gallery",
       "summary": "The explorer provides a live style picker, prev/next stepping, random selection, undo history, auto-fit scaling, searchable discipline-filtered gallery, and keyboard shortcuts (arrows, R, Z, A, E, F, Esc).",
-      "blackboardText": "Professor Ri taps his chalk stick on the shortcut bar: exploration feels effortless when every navigation action pushes onto a lightweight history stack. Hit R for serendipity and Z to jump right back without losing your place.",
+      "blackboardText": "Ri taps his chalk stick on the shortcut bar: exploration feels effortless when every navigation action pushes onto a lightweight history stack. Hit R for serendipity and Z to jump right back without losing your place.",
       "blackboardDiagram": "[Keyboard / Search / Random] -> [History Stack] -> [Active Style View]\n                                                      |\n                            [Gallery Grid Filter] <---+",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Visual Preview & Auto-Fit Framing",
       "summary": "Each selected style renders into an adaptive preview stage with auto-fit geometry so varied formats — from poster proportions to architectural sheets and UI frames — remain legible inside desktop and mobile viewports.",
-      "blackboardText": "Professor Ri draws a nested rectangle on the blackboard: responsive showcase tools compute aspect-preserving scale factors dynamically so wide and tall formats stay balanced without clipping essential margins or typography.",
+      "blackboardText": "Ri draws a nested rectangle on the blackboard: responsive showcase tools compute aspect-preserving scale factors dynamically so wide and tall formats stay balanced without clipping essential margins or typography.",
       "blackboardDiagram": "[Style Aspect & Viewport] -> [Auto-Fit Scale Transform] -> [Crisp Stage]",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Per-Style SKILL.md & Bulk ZIP Export",
       "summary": "Users can download an individual SKILL.md spec for any style or export a complete ZIP archive of all specs, while AI agents can call listStyles, exportSkillMd, and selectStyle via CarnSiAI / WebMCP.",
-      "blackboardText": "Professor Ri circles the ZIP icon in yellow chalk: packaging structured Markdown specs client-side turns a visual encyclopedia into a portable prompt library for teams and AI agents with zero server round-trips.",
+      "blackboardText": "Ri circles the ZIP icon in yellow chalk: packaging structured Markdown specs client-side turns a visual encyclopedia into a portable prompt library for teams and AI agents with zero server round-trips.",
       "blackboardDiagram": "[Selected Style] -> [SKILL.md Spec]   -> Single Download / AI API\n[All Styles]     -> [In-Browser ZIP]  -> Offline Spec Bundle",
       "architectureDiagram": {
         "nodes": [

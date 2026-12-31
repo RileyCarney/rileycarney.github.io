@@ -4,7 +4,7 @@
     {
       "name": "Scrollable Task Engine & CRUD State",
       "summary": "assets/engine.js and assets/app.js manage task creation (+), completion toggling (right-aligned checkmarks), bulk/item deletion (trash icon), and clean state updates with zero external backend dependencies.",
-      "blackboardText": "Professor Ri adjusts his glasses and draws a minimal task record on the blackboard: keeping task state inside a tiny, well-typed engine (id, text, done, folderId) makes list filtering, toggling, and undo/sync fast and reliable.",
+      "blackboardText": "Ri adjusts his glasses and draws a minimal task record on the blackboard: keeping task state inside a tiny, well-typed engine (id, text, done, folderId) makes list filtering, toggling, and undo/sync fast and reliable.",
       "blackboardDiagram": "[Task Action: + / Toggle / Delete] -> [engine.js State Mutation] -> [Re-render List]",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Hierarchical Folder Explorer & Drag-and-Drop",
       "summary": "The built-in File Explorer supports / (Root), nested folders, drag-and-drop task/folder organization, and path navigation so tasks scale cleanly from quick checklists to structured projects.",
-      "blackboardText": "Professor Ri sketches a tree with parent pointers: representing folders with parentId links lets you nest projects arbitrarily deep and move an entire subtree in O(1) time simply by updating one pointer!",
+      "blackboardText": "Ri sketches a tree with parent pointers: representing folders with parentId links lets you nest projects arbitrarily deep and move an entire subtree in O(1) time simply by updating one pointer!",
       "blackboardDiagram": "[/ (Root)]\n  |-- Work/      (parentId: root)\n  |     +-- Q4/  (parentId: work)\n  +-- Personal/  (parentId: root)",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Optional Post-Quantum Encryption & Vault Migration",
       "summary": "assets/mlkem512.js and assets/crypto.js implement optional password-protected encryption combining NIST FIPS 203 ML-KEM-512, Argon2id (64 MiB, t=3, p=1), and AES-256-GCM, automatically migrating older Vault v1/v2 formats to v3.",
-      "blackboardText": "Professor Ri writes v1/v2 -> v3 on the chalkboard: security algorithms evolve! Building automatic schema-versioned vault migration lets older encrypted task lists upgrade seamlessly to post-quantum ML-KEM-512 + Argon2id without locking users out of legacy data.",
+      "blackboardText": "Ri writes v1/v2 -> v3 on the chalkboard: security algorithms evolve! Building automatic schema-versioned vault migration lets older encrypted task lists upgrade seamlessly to post-quantum ML-KEM-512 + Argon2id without locking users out of legacy data.",
       "blackboardDiagram": "[Password + Salt] -> [Argon2id 64MiB] --+\n                                         +-> [AES-256-GCM] -> Encrypted Tasks\n[ML-KEM-512] ---------------------------+   (auto-migrates v1/v2 -> v3)",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Markdown .zip Export & Hub AI Action Gate",
       "summary": "Users can export tasks and nested folders as a .zip archive of Markdown files, while CarnSiAI / WebMCP exposes listTasks (read) and createTask (write, requires confirm: true), returning VAULT_LOCKED when encryption is active and locked.",
-      "blackboardText": "Professor Ri circles the .zip archive and VAULT_LOCKED badge: exporting plain Markdown preserves long-term data ownership, while fail-closed VAULT_LOCKED responses guarantee AI agents never bypass user encryption!",
+      "blackboardText": "Ri circles the .zip archive and VAULT_LOCKED badge: exporting plain Markdown preserves long-term data ownership, while fail-closed VAULT_LOCKED responses guarantee AI agents never bypass user encryption!",
       "blackboardDiagram": "[Folder Tree] -> [Markdown Generator] -> [In-Browser .zip Export]\n[CarnSiAI]    -> Locked? VAULT_LOCKED | Unlocked: listTasks / createTask(confirm)",
       "architectureDiagram": {
         "nodes": [

@@ -4,7 +4,7 @@
     {
       "name": "IndexedDB Persistence Layer",
       "summary": "assets/db.js manages four client-side IndexedDB object stores (items, orders, returnTypes, meta) so return records, custom drop-off categories, and original image blobs persist locally offline with zero server dependencies.",
-      "blackboardText": "Professor Ri adjusts his glasses and draws the four object stores on the blackboard: separating items, orders, and return types lets you rename a drop-off type or collapse an order group without rewriting every image blob on disk.",
+      "blackboardText": "Ri adjusts his glasses and draws the four object stores on the blackboard: separating items, orders, and return types lets you rename a drop-off type or collapse an order group without rewriting every image blob on disk.",
       "blackboardDiagram": "[UI Actions] -> [assets/db.js] -> IndexedDB\n                                  |-- items (blobs + metadata)\n                                  |-- orders (order ID groups)\n                                  |-- returnTypes (categories)\n                                  +-- meta (sequence counters)",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "QR-Safe Blob Storage & Full-Screen Lightbox",
       "summary": "assets/app.js handles drag-and-drop, clipboard paste, and file upload of QR codes byte-for-byte without lossy re-encoding, and opens a full-screen lightbox with zoom, pan, white quiet zone padding, and Screen Wake Lock support.",
-      "blackboardText": "Professor Ri taps the chalk square on the blackboard: barcode scanners fail when JPEG compression blurs sharp module edges or when dark mode removes the white quiet zone. Storing exact binary blobs and keeping the screen awake makes counter scanning reliable.",
+      "blackboardText": "Ri taps the chalk square on the blackboard: barcode scanners fail when JPEG compression blurs sharp module edges or when dark mode removes the white quiet zone. Storing exact binary blobs and keeping the screen awake makes counter scanning reliable.",
       "blackboardDiagram": "[File / Paste / Drop] -> [Raw Blob (no resize)] -> [IndexedDB]\n                                                      |\n[Drop-off Counter] <- [Wake Lock + White Quiet Zone Lightbox]",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Return Types & Order Grouping Engine",
       "summary": "assets/app.js and assets/io.js let users add, rename, reorder, and delete return types (reassigning affected items cleanly) and group returns under collapsible Amazon order IDs where deleting a group safely moves items to Unassigned.",
-      "blackboardText": "With chalk arrows pointing across the blackboard, Professor Ri highlights referential integrity: deleting a category or group should never orphan or silently destroy user data. Reassignment rules keep every return item accounted for.",
+      "blackboardText": "With chalk arrows pointing across the blackboard, Ri highlights referential integrity: deleting a category or group should never orphan or silently destroy user data. Reassignment rules keep every return item accounted for.",
       "blackboardDiagram": "Delete Return Type  --> Reassign Items to Fallback Type\nDelete Order Group  --> Move Items to \"Unassigned\"",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Validation & Merge-Safe JSON Backup/Import",
       "summary": "assets/io.js implements pure validation, base64-embedded JSON export, and import planning defaulting to Merge with uid deduplication (plus optional Replace All), verified by tests/amazon-returns.test.js.",
-      "blackboardText": "Professor Ri writes MERGE = dedupe(uid) in bright yellow chalk: portable JSON backups with stable unique IDs make imports idempotent. Running the same backup import twice should never duplicate your return items!",
+      "blackboardText": "Ri writes MERGE = dedupe(uid) in bright yellow chalk: portable JSON backups with stable unique IDs make imports idempotent. Running the same backup import twice should never duplicate your return items!",
       "blackboardDiagram": "[Export JSON] -> { version, returnTypes, orders, items(base64) }\n[Import JSON] -> [Validate Schema] -> [Plan Merge by uid] -> [Commit DB]",
       "architectureDiagram": {
         "nodes": [

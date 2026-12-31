@@ -4,7 +4,7 @@
     {
       "name": "Keystroke Engine & WPM / Accuracy Telemetry",
       "summary": "index.html and assets/ run the real-time keystroke comparison loop across varied text categories (including code and symbols), tracking gross/net WPM, character-level accuracy, error streaks, and session timing locally.",
-      "blackboardText": "Professor Ri adjusts his glasses and writes the classic formula on the blackboard: WPM = (chars / 5) / minutes. Measuring per-keystroke accuracy alongside word speed lets learners improve precision without rewarding frantic typo-heavy typing.",
+      "blackboardText": "Ri adjusts his glasses and writes the classic formula on the blackboard: WPM = (chars / 5) / minutes. Measuring per-keystroke accuracy alongside word speed lets learners improve precision without rewarding frantic typo-heavy typing.",
       "blackboardDiagram": "[Keydown Event] -> [Compare Target Char] -> [Update Error Count + Timer]\n                                                   |\n                         [Live WPM & Accuracy%] <--+",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Historical Results & Protected Persistence",
       "summary": "Session results and practice history persist locally through window.RCSecureStore, keeping personal stats isolated per signed-in user and honoring VAULT_LOCKED semantics when vault-only storage is locked.",
-      "blackboardText": "Professor Ri taps his chalk pointer on the trend line: tracking sessions locally builds a personal learning curve over time without shipping keystroke timing metadata (which can leak typing biometrics) to external servers!",
+      "blackboardText": "Ri taps his chalk pointer on the trend line: tracking sessions locally builds a personal learning curve over time without shipping keystroke timing metadata (which can leak typing biometrics) to external servers!",
       "blackboardDiagram": "[Completed Run] -> { wpm, accuracy, category, timestamp } -> [RCSecureStore]",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Password-Protected Encrypted Document Vaults",
       "summary": "Typist lets users save and encrypt documents locally inside password-protected vaults using client-side browser cryptography so private drafts and practice texts remain unreadable without the passphrase.",
-      "blackboardText": "Professor Ri draws a padlock over the document box: encrypting drafts client-side before storing them ensures that inspecting localStorage or exporting a backup reveals only opaque ciphertext without the user's passphrase.",
+      "blackboardText": "Ri draws a padlock over the document box: encrypting drafts client-side before storing them ensures that inspecting localStorage or exporting a backup reveals only opaque ciphertext without the user's passphrase.",
       "blackboardDiagram": "[Plaintext Document + Passphrase] -> [KDF + Authenticated Encryption]\n                                            |\n                          [Ciphertext Vault Blob]",
       "architectureDiagram": {
         "nodes": [
@@ -170,7 +170,7 @@
     {
       "name": "Cryptographic .json Certificates & Verification",
       "summary": "Typist issues downloadable cryptographic .json completion/performance certificates and verifies them locally (also exposed via CarnSiAI read actions getStats and verifyCertificate), detecting even single-byte tampering.",
-      "blackboardText": "Professor Ri underlines TAMPER-EVIDENT: signing a certificate payload turns a plain JSON file into a verifiable credential. Changing WPM from 65 to 120 in a text editor breaks the cryptographic check immediately!",
+      "blackboardText": "Ri underlines TAMPER-EVIDENT: signing a certificate payload turns a plain JSON file into a verifiable credential. Changing WPM from 65 to 120 in a text editor breaks the cryptographic check immediately!",
       "blackboardDiagram": "[Run Stats] -> [Sign / Hash Payload] -> [certificate.json]\n[Verify]    -> [Recompute & Compare] -> VALID | TAMPERED",
       "architectureDiagram": {
         "nodes": [

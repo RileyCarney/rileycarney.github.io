@@ -4,7 +4,7 @@
     {
       "name": "Unified Benchmark Dataset",
       "summary": "index.html and app.js hold a single structured sample dataset (cryogenic photonic interconnect metrics, status series, and table rows) so switching between all 100 styles isolates visual design differences from data differences.",
-      "blackboardText": "Professor Ri adjusts his glasses and draws an equals sign on the blackboard: controlled comparison requires holding the data constant while varying only the visual grammar. One dataset lets you immediately judge density, contrast, and scan speed across 100 styles.",
+      "blackboardText": "Ri adjusts his glasses and draws an equals sign on the blackboard: controlled comparison requires holding the data constant while varying only the visual grammar. One dataset lets you immediately judge density, contrast, and scan speed across 100 styles.",
       "blackboardDiagram": "[1 Unified Dataset] --+--> [Theme #01: Swiss Grid]\n                      +--> [Theme #42: Brutalist Mono]\n                      +--> [Theme #99: Editorial Slate]",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Tokenized Theme & Style Registry",
       "summary": "The style catalog inside index.html / app.js maps each of the 100 dashboard design philosophies to structured CSS custom properties (surfaces, borders, accents, typography, spacing, and radii) applied dynamically at runtime.",
-      "blackboardText": "Professor Ri writes CSS Variables = Design API in yellow chalk: decoupling semantic tokens (--bg, --surface, --accent, --border) from component markup lets one DOM skeleton transform into 100 distinct visual systems instantly.",
+      "blackboardText": "Ri writes CSS Variables = Design API in yellow chalk: decoupling semantic tokens (--bg, --surface, --accent, --border) from component markup lets one DOM skeleton transform into 100 distinct visual systems instantly.",
       "blackboardDiagram": "[Style Definition] -> [Apply Semantic CSS Tokens] -> [Instant Restyle]\n                                                      (zero DOM rebuild)",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Interactive Picker, Gallery & Keyboard Navigation",
       "summary": "The explorer UI provides prev/next cycling, random discovery, undo history, searchable gallery browsing, and keyboard shortcuts so users can rapidly compare candidate dashboard aesthetics.",
-      "blackboardText": "Professor Ri taps his chalk pointer on the navigation loop: exploring 100 options needs low-friction state transitions — a style cursor, undo stack, and filterable gallery index turn passive scrolling into fast comparative research.",
+      "blackboardText": "Ri taps his chalk pointer on the navigation loop: exploring 100 options needs low-friction state transitions — a style cursor, undo stack, and filterable gallery index turn passive scrolling into fast comparative research.",
       "blackboardDiagram": "[Arrow Keys / Random / Filter] -> [Style History Stack] -> [Active Style ID]\n                                                                 |\n                                       [Gallery & Preview] <-----+",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Agent-Ready SKILL.md Exporter & Hub AI Actions",
       "summary": "index.html / app.js generates a structured SKILL.md specification per dashboard style and exposes listStyles, exportSkillMd, and selectStyle actions through CarnSiAI / WebMCP so AI coding agents can fetch exact design rules deterministically.",
-      "blackboardText": "Professor Ri circles the SKILL.md arrow on the blackboard: screenshots lose exact hex codes, spacing scales, and layout rules. Exporting machine-readable design contracts lets AI agents reproduce a chosen aesthetic reliably across real projects.",
+      "blackboardText": "Ri circles the SKILL.md arrow on the blackboard: screenshots lose exact hex codes, spacing scales, and layout rules. Exporting machine-readable design contracts lets AI agents reproduce a chosen aesthetic reliably across real projects.",
       "blackboardDiagram": "[Selected Style #N] -> [SKILL.md Generator] -> Download / Copy Spec\n                    -> [CarnSiAI Bridge]    -> listStyles / exportSkillMd",
       "architectureDiagram": {
         "nodes": [

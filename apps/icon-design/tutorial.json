@@ -4,7 +4,7 @@
     {
       "name": "200-Style × 16-Subject Compositional Matrix",
       "summary": "index.html and app.js decouple 200 visual treatments (20 categories × 10 styles: flat, hairline, glassmorphism, claymorphism, pixel art, halftone, neon glow, blueprint, and more) from 16 geometric vector subjects so every combination renders live without storing 3,200 static SVGs.",
-      "blackboardText": "Professor Ri adjusts his glasses and writes 200 × 16 = 3,200 on the blackboard: multiplying styles by base geometry procedurally keeps the app tiny while letting designers audition any treatment on any metaphor instantly.",
+      "blackboardText": "Ri adjusts his glasses and writes 200 × 16 = 3,200 on the blackboard: multiplying styles by base geometry procedurally keeps the app tiny while letting designers audition any treatment on any metaphor instantly.",
       "blackboardDiagram": "[16 Base SVG Subjects] x [200 Style Treatments] -> Live Multi-Layer SVG",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Optical Size Scale & Wireframe Inspector",
       "summary": "The preview stage displays each icon simultaneously at 64px, 48px, 32px, 24px, and 16px alongside a wireframe comparison view so designers can catch detail collapse or muddy contrast at small taskbar and mobile sizes.",
-      "blackboardText": "Professor Ri taps his chalk pointer beside the shrinking boxes: an ornate icon that looks dazzling at 64px can blur into noise at 16px. Testing optical sizes side-by-side reveals which strokes and details survive pixel snapping.",
+      "blackboardText": "Ri taps his chalk pointer beside the shrinking boxes: an ornate icon that looks dazzling at 64px can blur into noise at 16px. Testing optical sizes side-by-side reveals which strokes and details survive pixel snapping.",
       "blackboardDiagram": "[Hero SVG] -> [64px | 48px | 32px | 24px | 16px] + [Wireframe Overlay]",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Desktop & Mobile Context Showcases + 7-Token Palette Editor",
       "summary": "Live showcase frames place icons inside Desktop App (1280px) and Mobile App (390px) contexts with a Both | Desktop | Mobile toggle, wired to a 7-token color palette editor that updates CSS variables and re-renders active SVGs in real time.",
-      "blackboardText": "Professor Ri circles the palette tokens on the blackboard: icons never live on a blank canvas! Previewing them inside real dock, window, and homescreen chrome while tweaking semantic color tokens immediately exposes contrast bugs.",
+      "blackboardText": "Ri circles the palette tokens on the blackboard: icons never live on a blank canvas! Previewing them inside real dock, window, and homescreen chrome while tweaking semantic color tokens immediately exposes contrast bugs.",
       "blackboardDiagram": "[7 Palette Tokens] -> [CSS Custom Properties] -> [Desktop 1280px + Mobile 390px]",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Standalone SVG, SKILL.md & 200-Spec ZIP Export",
       "summary": "Users can download standalone .svg files, copy or export per-style SKILL.md specifications, or download 200-icon-designs-skills.zip, while AI agents can call listStyles, exportSkillMd, and selectStyle via CarnSiAI.",
-      "blackboardText": "Professor Ri underlines the export pipeline: clean vector output plus machine-readable SKILL.md recipes lets both developers and AI agents carry an icon treatment straight into production repos without losing filter or stroke settings.",
+      "blackboardText": "Ri underlines the export pipeline: clean vector output plus machine-readable SKILL.md recipes lets both developers and AI agents carry an icon treatment straight into production repos without losing filter or stroke settings.",
       "blackboardDiagram": "[Active Style + Subject] -> [.svg Download]\n                         -> [SKILL.md / 200-Style ZIP]\n                         -> [CarnSiAI Bridge]",
       "architectureDiagram": {
         "nodes": [

@@ -683,7 +683,7 @@
     hitbox.type = 'button';
     hitbox.hidden = true;
     hitbox.setAttribute('aria-label', 'Right-click for Ri menu or drag Ri');
-    // Left-click opens the Professor Ri tutorial when perched on a focused window.
+    // Left-click opens the Ri tutorial when perched on a focused window.
     // On mobile view (<= 640px) when not perched, tapping Ri opens/toggles the Ri menu.
     hitbox.addEventListener('click', function (ev) {
       ev.stopPropagation();
@@ -2999,7 +2999,7 @@
     }
 
     if (isTutorialOpen()) {
-      // Professor Ri is active in teaching mode (including entry/exit animations); keep the main Ri mascot hidden.
+      // Ri is active in teaching mode (including entry/exit animations); keep the main Ri mascot hidden.
       var reducedTut = Boolean(render.prefersReducedMotion && render.prefersReducedMotion());
       if (dogsMod && dogsState) {
         drawDogs(roamX, roamY, scale, sw, false, dt, false);

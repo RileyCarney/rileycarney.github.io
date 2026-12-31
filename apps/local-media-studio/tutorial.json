@@ -4,7 +4,7 @@
     {
       "name": "Capability Probing & Graceful Fallback",
       "summary": "capability-probe.js checks VideoEncoder.isConfigSupported(), AudioEncoder.isConfigSupported(), WebGPU adapter availability, OPFS access, and iframe capture constraints before enabling export presets, falling back cleanly to canvas-fallback.js when WebGPU is unavailable or loses its device.",
-      "blackboardText": "Professor Ri adjusts his glasses and sketches a branching ladder on the blackboard: browser hardware varies wildly. Probing codecs and GPU adapters up front — and recovering from device.lost to Canvas 2D — guarantees exports never crash mid-render.",
+      "blackboardText": "Ri adjusts his glasses and sketches a branching ladder on the blackboard: browser hardware varies wildly. Probing codecs and GPU adapters up front — and recovering from device.lost to Canvas 2D — guarantees exports never crash mid-render.",
       "blackboardDiagram": "[Probe WebCodecs + WebGPU + OPFS]\n   |-- WebGPU Ready -> [webgpu-filters.js WGSL]\n   +-- Fallback     -> [canvas-fallback.js 2D]",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "WebGPU Redaction Shaders & Irreversible PII Masking",
       "summary": "webgpu-filters.js executes WGSL shader passes for crop, brightness/contrast, Solid Black (recommended irreversible PII removal), Pixelate, and Gaussian blur across time-ranged redaction boxes.",
-      "blackboardText": "Professor Ri underlines SOLID BLACK in yellow chalk: blur and pixelation can sometimes be partially reversed with modern AI models. Drawing opaque solid-black pixels over passwords, emails, and API keys before re-encoding physically destroys the original signal!",
+      "blackboardText": "Ri underlines SOLID BLACK in yellow chalk: blur and pixelation can sometimes be partially reversed with modern AI models. Drawing opaque solid-black pixels over passwords, emails, and API keys before re-encoding physically destroys the original signal!",
       "blackboardDiagram": "[Decoded VideoFrame] -> [WGSL Redaction Shader] -> [Irreversible Pixels]\n                        (Solid Black / Pixelate / Blur)",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Multi-Track Timeline & Audio Redaction Engine",
       "summary": "timeline-ui.js and audio-engine.js coordinate trim In/Out handles with keyframe snapping, drag-to-draw normalized redaction regions, audio waveform display, mute/1 kHz bleep ranges, and loudness normalization.",
-      "blackboardText": "Professor Ri draws two stacked tracks in chalk: storing redaction boxes in normalized [0..1] coordinates makes overlays resolution-independent, while trimming on keyframes avoids expensive full re-encodes when cutting clip boundaries.",
+      "blackboardText": "Ri draws two stacked tracks in chalk: storing redaction boxes in normalized [0..1] coordinates makes overlays resolution-independent, while trimming on keyframes avoids expensive full re-encodes when cutting clip boundaries.",
       "blackboardDiagram": "[Video Track: Trim + Keyframes + Norm Boxes (0..1)]\n[Audio Track: Waveform + Mute / 1kHz Bleep + Loudness]",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Pure-JS Demux/Mux, Backpressure & Ephemeral OPFS",
       "summary": "demux-mux.js, export-worker.js, and opfs-scratch.js implement bounds-checked WebM (EBML) and MP4 (ISOBMFF) box parsing/muxing, 16-bit WAV PCM and GIF89a encoding, strict try/finally .close() frame cleanup, encoder backpressure (encodeQueueSize > 8), and OPFS scratch cleanup on unload/reset.",
-      "blackboardText": "Professor Ri circles .close() and encodeQueueSize > 8 on the blackboard: uncompressed video frames are huge! Forgetting to close GPU-backed VideoFrame objects or pushing faster than the encoder drains will crash a browser tab with OOM in seconds.",
+      "blackboardText": "Ri circles .close() and encodeQueueSize > 8 on the blackboard: uncompressed video frames are huge! Forgetting to close GPU-backed VideoFrame objects or pushing faster than the encoder drains will crash a browser tab with OOM in seconds.",
       "blackboardDiagram": "[Decode] -> [Shader] -> [Encode (wait if queue > 8)] -> [Mux] -> [OPFS Scratch]\n   (try/finally frame.close() at every step)             (wiped on unload/reset)",
       "architectureDiagram": {
         "nodes": [

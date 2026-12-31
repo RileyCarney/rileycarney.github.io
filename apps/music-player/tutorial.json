@@ -4,7 +4,7 @@
     {
       "name": "Shared Virtual /data/ IndexedDB Filesystem",
       "summary": "app.js connects to the hub's shared carnsi_virtual_files_v1 IndexedDB drive (apps/system/virtual-files.js) so imported songs live inside /data/music/ and remain inspectable across the OS shell and other hub apps.",
-      "blackboardText": "Professor Ri adjusts his glasses and draws a folder tree on the blackboard: storing tracks in a shared virtual filesystem instead of a private app database means the Music Player, Shell, and file managers all operate on the exact same files.",
+      "blackboardText": "Ri adjusts his glasses and draws a folder tree on the blackboard: storing tracks in a shared virtual filesystem instead of a private app database means the Music Player, Shell, and file managers all operate on the exact same files.",
       "blackboardDiagram": "[/data/]\n  |-- music-player.app (system locked)\n  |-- README.txt       (system locked)\n  +-- music/           (user folders & audio blobs)",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Permission & Lock Enforcement Model",
       "summary": "Default system entries (/data, /data/music, /data/music-player.app, /data/README.txt) and repo files are permanently locked against deletion, overwrite, or unlocking, while org admins (manageOrg) can lock/unlock user-created files and folders inside /data/.",
-      "blackboardText": "Professor Ri taps his chalk pointer on the padlock icon: file-level immutability protects system integrity at the storage layer itself — enforcing lock rules in the shared filesystem means no app UI bug or rogue API call can accidentally delete core entries.",
+      "blackboardText": "Ri taps his chalk pointer on the padlock icon: file-level immutability protects system integrity at the storage layer itself — enforcing lock rules in the shared filesystem means no app UI bug or rogue API call can accidentally delete core entries.",
       "blackboardDiagram": "[Delete / Move / Overwrite] -> [Check System Lock] -> Denied (if locked)\n                            -> [Check Org Admin]   -> Allow / Deny",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Audio Import, Decoding & Playback Pipeline",
       "summary": "index.html, style.css, and app.js ingest local audio files (MP3, WAV, OGG, M4A, FLAC, AAC, Opus, WebM), manage object URLs cleanly, and drive browser-native playback controls (play/pause, seek, track switching, and folder browsing).",
-      "blackboardText": "Professor Ri sketches a sound wave in chalk: browsers store audio blobs in IndexedDB and stream them through temporary URL.createObjectURL(blob) references. Revoking unused object URLs frees RAM promptly when switching playlists!",
+      "blackboardText": "Ri sketches a sound wave in chalk: browsers store audio blobs in IndexedDB and stream them through temporary URL.createObjectURL(blob) references. Revoking unused object URLs frees RAM promptly when switching playlists!",
       "blackboardDiagram": "[Local Audio File] -> [Store Blob in /data/music/]\n[Select Track]     -> [createObjectURL] -> [<audio> Engine] -> [Playback UI]",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Hub AI & Library Action Bridge",
       "summary": "Music Player exposes listLibrary (read-only) and createFolder (write) through CarnSiAI / WebMCP (apps/music-player/openapi.json), letting assistants browse folders or organize playlists safely under hub permission gates.",
-      "blackboardText": "Professor Ri circles the read vs write labels on the blackboard: splitting read-only discovery (listLibrary) from mutating operations (createFolder) follows least-privilege design so assistants can inspect libraries freely while writes stay governed.",
+      "blackboardText": "Ri circles the read vs write labels on the blackboard: splitting read-only discovery (listLibrary) from mutating operations (createFolder) follows least-privilege design so assistants can inspect libraries freely while writes stay governed.",
       "blackboardDiagram": "[CarnSiAI / WebMCP] -> listLibrary (read)   -> Folder & Track Tree\n                    -> createFolder (write) -> /data/music/<name>",
       "architectureDiagram": {
         "nodes": [

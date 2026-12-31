@@ -4,7 +4,7 @@
     {
       "name": "IDE Toolbar & Actions",
       "summary": "The top bar provides quick access to file creation, starter templates, disk import, saving to /data/, autocorrect, formatting, minification, running/previewing code, and downloading files.",
-      "blackboardText": "Professor Ri points to the top toolbar: every transform (Autocorrect, Format, Minify, Run) operates on the active tab's buffer in memory, and Save commits the file into the virtual /data/ IndexedDB drive.",
+      "blackboardText": "Ri points to the top toolbar: every transform (Autocorrect, Format, Minify, Run) operates on the active tab's buffer in memory, and Save commits the file into the virtual /data/ IndexedDB drive.",
       "blackboardDiagram": "[Toolbar Actions]\n  New / Import / Template\n          |\n  Autocorrect / Format / Run\n          |\n     Save -> /data/",
       "architectureDiagram": {
         "nodes": [
@@ -53,7 +53,7 @@
     {
       "name": "Virtual /data/ Files Explorer",
       "summary": "The left explorer pane lists folders and files stored inside the shared virtual /data/ Files system, with live filtering, drag-and-drop import, lock indicators, rename, and delete controls.",
-      "blackboardText": "Professor Ri highlights the explorer sidebar: because it reads directly from RCVirtualFiles, any project saved in Programming immediately appears in the desktop Files app and stays encrypted per user when signed in.",
+      "blackboardText": "Ri highlights the explorer sidebar: because it reads directly from RCVirtualFiles, any project saved in Programming immediately appears in the desktop Files app and stays encrypted per user when signed in.",
       "blackboardDiagram": "[/data/projects/]\n  ├── index.html\n  ├── style.css\n  └── script.js\n        |\n  RCVirtualFiles (IndexedDB)",
       "architectureDiagram": {
         "nodes": [
@@ -102,7 +102,7 @@
     {
       "name": "Syntax-Highlighted Code Editor",
       "summary": "The central editor overlays a transparent textarea on top of a synchronized token layer rendered purely with DOM spans, delivering pixel-aligned syntax highlighting, line numbers, auto-indentation, and live word-boundary autocorrect.",
-      "blackboardText": "Professor Ri points at the editor layer: rendering tokens via document.createElement('span') and textContent prevents XSS while supporting embedded CSS inside <style> tags and JS inside <script> tags.",
+      "blackboardText": "Ri points at the editor layer: rendering tokens via document.createElement('span') and textContent prevents XSS while supporting embedded CSS inside <style> tags and JS inside <script> tags.",
       "blackboardDiagram": "[textarea#prog-code-input]\n       (scroll sync)\n             |\n             v\n[Engine.tokenize() -> pre#prog-highlight-layer]",
       "architectureDiagram": {
         "nodes": [
@@ -151,7 +151,7 @@
     {
       "name": "Live Preview, Console & Problems",
       "summary": "The right-hand output pane renders HTML, CSS, and SVG inside a sandboxed iframe with sibling file bundling, captures JavaScript console output and runtime errors, and lists diagnostics with one-click fixes.",
-      "blackboardText": "Professor Ri checks the output pane: the preview iframe uses sandbox='allow-scripts' without allow-same-origin or allow-popups so user scripts run safely and relay console messages via postMessage.",
+      "blackboardText": "Ri checks the output pane: the preview iframe uses sandbox='allow-scripts' without allow-same-origin or allow-popups so user scripts run safely and relay console messages via postMessage.",
       "blackboardDiagram": "[buildPreviewDocument()]\n         |\n   inline CSS + JS\n         v\n[sandboxed iframe] --postMessage--> [Console / Problems]",
       "architectureDiagram": {
         "nodes": [

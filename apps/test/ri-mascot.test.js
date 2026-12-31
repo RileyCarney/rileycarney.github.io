@@ -1069,7 +1069,7 @@ test('RCRiTutorial.parseTutorialJson normalizes object and JSON string inputs', 
       {
         name: 'Core Engine',
         summary: 'Processes inputs deterministically.',
-        blackboardText: 'Professor Ri explains the pipeline.',
+        blackboardText: 'Ri explains the pipeline.',
         blackboardDiagram: '[Input] -> [Engine] -> [Output]',
         architectureDiagram: {
           nodes: [
@@ -1132,7 +1132,7 @@ test('RCRiTutorial.buildDiagramNodesFromAscii infers icon nodes from legacy diag
   assert.equal(nodes[3].icon, 'zip');
 });
 
-test('all 28 apps have a valid tutorial.json for Professor Ri and no legacy markdown plan', () => {
+test('all 28 apps have a valid tutorial.json for Ri and no legacy markdown plan', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
@@ -1318,7 +1318,7 @@ test('Dogs and Memory stay visible on background layer while Ri perches on dedic
   );
 });
 
-test('main Ri mascot stays hidden whenever Professor Ri teaching mode is open', () => {
+test('main Ri mascot stays hidden whenever Ri teaching mode is open', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const directorJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-director.js'), 'utf8');
@@ -3039,7 +3039,7 @@ test('RCRiTutorial validates external URLs and requires typed root domain confir
   assert.equal(RiTutorial.doesTypedUrlMatch('javascript:alert(1)', 'javascript:alert(1)'), false);
 });
 
-test('organization-settings has a valid Professor Ri tutorial.json and modal wiring', () => {
+test('organization-settings has a valid Ri tutorial.json and modal wiring', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
@@ -3084,7 +3084,7 @@ test('organization-settings has a valid Professor Ri tutorial.json and modal wir
   assert.match(appsJs, /removeAttribute\('data-app-slug'\)/, 'apps.js must clear data-app-slug on close/switch');
 });
 
-test('log has a valid Professor Ri tutorial.json and matching data-log-tour attributes', () => {
+test('log has a valid Ri tutorial.json and matching data-log-tour attributes', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
@@ -3134,7 +3134,7 @@ test('log has a valid Professor Ri tutorial.json and matching data-log-tour attr
   assert.equal(RiTutorial.resolveTutorialUrl('log'), './system/log/tutorial.json');
 });
 
-test('marketplace has a valid Professor Ri tutorial.json and matching data-mp-tour attributes', () => {
+test('marketplace has a valid Ri tutorial.json and matching data-mp-tour attributes', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
@@ -3184,7 +3184,7 @@ test('marketplace has a valid Professor Ri tutorial.json and matching data-mp-to
   assert.equal(RiTutorial.resolveTutorialUrl('marketplace'), './system/marketplace/tutorial.json');
 });
 
-test('all built-in system windows resolve to valid Professor Ri tutorial.json files with real selectors', () => {
+test('all built-in system windows resolve to valid Ri tutorial.json files with real selectors', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');

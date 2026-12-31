@@ -4,7 +4,7 @@
     {
       "name": "Step 1: Pick Your Workload",
       "summary": "Choose what you are doing (chat, coding agent, RAG, summarising, batch, vision, voice or custom), then fill in the numbers. Each preset turns your answers into input tokens, output tokens and API calls per run.",
-      "blackboardText": "Professor Ri draws a chat on the blackboard: every new turn resends the whole history, so input grows 1x, 2x, 3x. That is why a long conversation costs more than the same words in one prompt. Pick a workload, set runs per day, and open 'How this was calculated' to see the formula.",
+      "blackboardText": "Ri draws a chat on the blackboard: every new turn resends the whole history, so input grows 1x, 2x, 3x. That is why a long conversation costs more than the same words in one prompt. Pick a workload, set runs per day, and open 'How this was calculated' to see the formula.",
       "blackboardDiagram": "[Workload + numbers] -> [scenarios.js] -> {input tokens, output tokens, calls}\n   cached % + batch toggle + days/month -> cost multipliers",
       "architectureDiagram": {
         "nodes": [
@@ -53,7 +53,7 @@
     {
       "name": "Step 2: Estimate Tokens From Text",
       "summary": "Paste text, code or JSON, or load a small text file, to get an approximate token count with a low/high band. One click sends it to the Custom workload as input tokens.",
-      "blackboardText": "Professor Ri holds up a ruler: prose is about 4 characters per token, code about 3.2, JSON about 3, and CJK about 1 per character. These are heuristics, so Ri always draws a band (minus 15%, plus 20%) instead of one exact number.",
+      "blackboardText": "Ri holds up a ruler: prose is about 4 characters per token, code about 3.2, JSON about 3, and CJK about 1 per character. These are heuristics, so Ri always draws a band (minus 15%, plus 20%) instead of one exact number.",
       "blackboardDiagram": "[text / file] -> [estimate.js] -> {low, expected, high}\n                       -> 'Use as input tokens' -> Custom workload",
       "architectureDiagram": {
         "nodes": [
@@ -102,7 +102,7 @@
     {
       "name": "Step 3: Choose Providers and Custom Models",
       "summary": "Tick the providers to compare. Add a custom model for anything not listed, such as OpenRouter, Vertex AI, a new release, or a self-hosted GPU with your own price per million tokens.",
-      "blackboardText": "Professor Ri points at the provider list: first-party APIs, open-model hosts and clouds are all in one table. Prices are a DRAFT snapshot marked 'unverified', so use the custom row to type in the price from the provider's own page.",
+      "blackboardText": "Ri points at the provider list: first-party APIs, open-model hosts and clouds are all in one table. Prices are a DRAFT snapshot marked 'unverified', so use the custom row to type in the price from the provider's own page.",
       "blackboardDiagram": "[Provider checkboxes] + [Custom models] -> model list -> pricing.js",
       "architectureDiagram": {
         "nodes": [
@@ -151,7 +151,7 @@
     {
       "name": "Step 4: Read the Results",
       "summary": "The table ranks every selected model by expected monthly cost with per-run and per-day figures and a percent-over-cheapest column. Hover a monthly figure for the low-to-high range. The bar chart shows the cheapest 12.",
-      "blackboardText": "Professor Ri circles the monthly column: cost = (uncached input x input price + cached input x cache price + output x output price) divided by one million, times runs per day, times working days. Batch halves the price where offered, and long prompts can trigger a pricier tier.",
+      "blackboardText": "Ri circles the monthly column: cost = (uncached input x input price + cached input x cache price + output x output price) divided by one million, times runs per day, times working days. Batch halves the price where offered, and long prompts can trigger a pricier tier.",
       "blackboardDiagram": "[usage shape] x [model prices] -> per run -> per day -> per month\n  cached %, batch, long-context tier applied per model",
       "architectureDiagram": {
         "nodes": [
@@ -200,7 +200,7 @@
     {
       "name": "Step 5: Currency and Subscription Plans",
       "summary": "Switch the display currency (USD, EUR, GBP, JPY and more). A bundled rate snapshot works offline, and 'Refresh rates' fetches today's rates only when you click. The plans table compares flat subscriptions with your cheapest API cost.",
-      "blackboardText": "Professor Ri flips a coin: prices are stored in USD and multiplied by a rate only for display. The only network call is the optional rate refresh, which is validated and falls back to the saved snapshot. Plans have soft limits, so treat that comparison as a guide.",
+      "blackboardText": "Ri flips a coin: prices are stored in USD and multiplied by a rate only for display. The only network call is the optional rate refresh, which is validated and falls back to the saved snapshot. Plans have soft limits, so treat that comparison as a guide.",
       "blackboardDiagram": "[USD prices] x [FX rate] -> displayed currency\n[Refresh rates] -> frankfurter.dev -> validate -> cache",
       "architectureDiagram": {
         "nodes": [
@@ -249,7 +249,7 @@
     {
       "name": "Step 6: Export and Share",
       "summary": "Download CSV or JSON, copy a Markdown table, or copy a share link that stores your settings in the URL. Reset clears everything back to defaults. Nothing is uploaded.",
-      "blackboardText": "Professor Ri tucks the results into an envelope: CSV cells that start with = + - or @ are escaped so spreadsheets will not run them as formulas. The share link carries only your numbers in the URL hash, which never reaches a server.",
+      "blackboardText": "Ri tucks the results into an envelope: CSV cells that start with = + - or @ are escaped so spreadsheets will not run them as formulas. The share link carries only your numbers in the URL hash, which never reaches a server.",
       "blackboardDiagram": "[results] -> export.js -> CSV | JSON | Markdown\n[settings] -> URL #s=... -> share link",
       "architectureDiagram": {
         "nodes": [

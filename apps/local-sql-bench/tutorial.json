@@ -4,7 +4,7 @@
     {
       "name": "Streaming Ingest & Type Inference",
       "summary": "stream-ingest.js parses RFC 4180 CSV/TSV files (BOM, CRLF/LF, chunk-boundary quote safe), flattens nested JSON/JSONL records, decompresses .gz inputs via DecompressionStream('gzip'), and infers column types locally without uploading rows.",
-      "blackboardText": "Professor Ri adjusts his glasses and draws a streaming pipe on the blackboard: splitting a CSV naively on \\n breaks quoted multi-line fields! A stateful chunk-boundary parser plus native DecompressionStream handles large messy datasets cleanly in the browser.",
+      "blackboardText": "Ri adjusts his glasses and draws a streaming pipe on the blackboard: splitting a CSV naively on \\n breaks quoted multi-line fields! A stateful chunk-boundary parser plus native DecompressionStream handles large messy datasets cleanly in the browser.",
       "blackboardDiagram": "[File / .gz] -> [DecompressionStream] -> [Chunk-Safe RFC 4180 Parser]\n                                                |\n                   [Typed Columns + Rows] <-----+",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Worker-Isolated Pure-JS SQL Engine & Adapter",
       "summary": "sql-engine.js, engine-adapter.js, sql-worker.js, and opfs-store.js execute relational SQL (WITH CTEs, DISTINCT, INNER/LEFT JOIN, GROUP BY, HAVING, ORDER BY, LIMIT/OFFSET, aggregates, CASE, LIKE, IN, BETWEEN) inside a Dedicated Worker behind a WASM-ready adapter, wiping OPFS scratch storage on lock/sign-out.",
-      "blackboardText": "Professor Ri writes UI -> Adapter -> Worker in yellow chalk: decoupling the UI from the execution engine via an adapter interface means you can swap a pure-JS engine for a WebAssembly engine later without rewriting a single chart or table component!",
+      "blackboardText": "Ri writes UI -> Adapter -> Worker in yellow chalk: decoupling the UI from the execution engine via an adapter interface means you can swap a pure-JS engine for a WebAssembly engine later without rewriting a single chart or table component!",
       "blackboardDiagram": "[SQL Editor] -> [engine-adapter.js] -> [sql-worker.js] -> [sql-engine.js]\n                                              |\n                     [OPFS Scratch Store] <---+ (wiped on lock/sign-out)",
       "architectureDiagram": {
         "nodes": [
@@ -115,7 +115,7 @@
     {
       "name": "Column Profiler & Canvas/SVG Chart Renderer",
       "summary": "profiler.js computes null percentages, cardinality, min/max, mean/median/stddev, top-5 values, and histograms, while chart-canvas.js draws bar, line, scatter, and histogram visuals in Canvas 2D / escaped SVG alongside accessible HTML data tables.",
-      "blackboardText": "Professor Ri taps his chalk stick beside the histogram: before writing complex joins, profiling each column catches surprises immediately — like 40% nulls, mixed string numbers, or skewed outliers hiding in the tail.",
+      "blackboardText": "Ri taps his chalk stick beside the histogram: before writing complex joins, profiling each column catches surprises immediately — like 40% nulls, mixed string numbers, or skewed outliers hiding in the tail.",
       "blackboardDiagram": "[Result Table] -> [profiler.js]     -> Null%, Cardinality, Mean/Median, Top-5\n               -> [chart-canvas.js] -> Bar / Line / Scatter / Histogram + Table",
       "architectureDiagram": {
         "nodes": [
@@ -170,7 +170,7 @@
     {
       "name": "Schema-Only NL→SQL & Formula-Safe Exporters",
       "summary": "nl-sql-adapter.js builds optional Chrome Built-in AI prompts containing only table schemas (never raw row data), while exporters.js writes formula-injection-safe CSV/TSV plus JSON, JSONL, Markdown, and SQL INSERT statements.",
-      "blackboardText": "Professor Ri circles two locks on the blackboard: (1) sending only column names/types to an AI model protects private dataset rows, and (2) neutralizing cells starting with =, +, -, or @ stops exported CSVs from executing spreadsheet formulas!",
+      "blackboardText": "Ri circles two locks on the blackboard: (1) sending only column names/types to an AI model protects private dataset rows, and (2) neutralizing cells starting with =, +, -, or @ stops exported CSVs from executing spreadsheet formulas!",
       "blackboardDiagram": "[Schema Only] -> [nl-sql-adapter.js] -> Draft SQL (zero rows sent)\n[Query Output]-> [exporters.js]      -> Safe CSV/TSV/JSON/MD/SQL",
       "architectureDiagram": {
         "nodes": [

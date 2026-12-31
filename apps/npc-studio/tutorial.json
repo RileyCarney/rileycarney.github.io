@@ -4,7 +4,7 @@
     {
       "name": "Custom NPC Roster & Creation Toolbar",
       "summary": "The left sidebar lists every saved custom NPC so you can switch between companions, create a blank NPC with New, import existing JSON definitions, preview directly on the desktop, export JSON or standalone .js scripts, and save changes back to your browser storage.",
-      "blackboardText": "Professor Ri taps the roster list: separating the saved NPC list from the active editing workspace lets you maintain an entire cast of companions while the undo/redo stack and auto-saved draft buffer keep every edit reversible.",
+      "blackboardText": "Ri taps the roster list: separating the saved NPC list from the active editing workspace lets you maintain an entire cast of companions while the undo/redo stack and auto-saved draft buffer keep every edit reversible.",
       "blackboardDiagram": "[Saved NPC List]\n       |\n  Select / New / Import\n       v\n[state.current + History Stack]\n       |\n  Save / Export JSON / .js",
       "architectureDiagram": {
         "nodes": [
@@ -53,7 +53,7 @@
     {
       "name": "Pixel Sprite Canvas, Tools & Mirroring",
       "summary": "The pixel canvas renders the active animation frame on a crisp integer-scaled grid. Draw with Pencil, Eraser, Fill, Line, Rect, or Eyedropper, toggle Mirror X for symmetrical characters, and flip or shift the entire frame cleanly without blurring pixels.",
-      "blackboardText": "Professor Ri draws a symmetry axis down the canvas: enabling Mirror X reflects every stroke across width - 1 - x in real time, cutting character drawing time in half while keeping pixel coordinates deterministic on the underlying string grid.",
+      "blackboardText": "Ri draws a symmetry axis down the canvas: enabling Mirror X reflects every stroke across width - 1 - x in real time, cutting character drawing time in half while keeping pixel coordinates deterministic on the underlying string grid.",
       "blackboardDiagram": "[Pointer Move (x, y)]\n        |\n        v\n[Active Tool: pencil|fill|line|rect]\n        |\n  Mirror X? -> (width - 1 - x, y)\n        |\n        v\n[renderPixelCanvas()]",
       "architectureDiagram": {
         "nodes": [
@@ -103,7 +103,7 @@
     {
       "name": "Indexed Color Palette & Swatches",
       "summary": "Every NPC sprite uses a compact indexed palette mapping single character keys (like 'b' or 'r') to hex colors. Clicking a swatch selects the active brush color, and the color picker adds new unique palette entries directly into the sprite definition.",
-      "blackboardText": "Professor Ri circles the palette keys: storing pixels as single-character indices instead of raw RGBA arrays makes exported NPC JSON files tiny, human-readable, and easy to recolor across every animation frame at once.",
+      "blackboardText": "Ri circles the palette keys: storing pixels as single-character indices instead of raw RGBA arrays makes exported NPC JSON files tiny, human-readable, and easy to recolor across every animation frame at once.",
       "blackboardDiagram": "[Palette Map { key: hex }]\n           |\n   Select Swatch / + Color\n           v\n[state.selectedColorKey]\n           |\n           v\n[Compact Indexed Frame Rows]",
       "architectureDiagram": {
         "nodes": [
@@ -153,7 +153,7 @@
     {
       "name": "Frame Animations, Onion Skin & Offsets",
       "summary": "Switch to the Animations tab to organize custom-named sequences like idle, wave, or dance. Adjust playback FPS (1–24), toggle looping and onion skinning, reorder or duplicate frames in the strip, and nudge per-frame dx/dy offsets for bouncy motion.",
-      "blackboardText": "Professor Ri sketches ghosted frames overlapping one another: onion skinning overlays the previous frame translucently so your hand can judge arc, squash, and timing between frames without guessing.",
+      "blackboardText": "Ri sketches ghosted frames overlapping one another: onion skinning overlays the previous frame translucently so your hand can judge arc, squash, and timing between frames without guessing.",
       "blackboardDiagram": "[Select Anim + FPS + Loop]\n            |\n            v\n[Frame Strip: Add / Dup / Move]\n            |\n  dx/dy offsets + Onion Skin\n            v\n[144x144 Preview Canvas]",
       "architectureDiagram": {
         "nodes": [
@@ -203,7 +203,7 @@
     {
       "name": "No-Code Rules, Blocks & Derived Permissions",
       "summary": "Build reactive NPC behaviours using WHEN / IF / THEN rules or switch to Blocks View to read them visually. The compiler automatically derives the minimal permission set (like apps:read or npcs:message) needed for your rules and generates deterministic ES5 code.",
-      "blackboardText": "Professor Ri underlines 'Least Privilege': instead of granting every NPC broad access to the desktop, the compiler inspects each chosen trigger and action so your NPC only requests the exact capabilities it actually uses.",
+      "blackboardText": "Ri underlines 'Least Privilege': instead of granting every NPC broad access to the desktop, the compiler inspects each chosen trigger and action so your NPC only requests the exact capabilities it actually uses.",
       "blackboardDiagram": "[Trigger (WHEN) + Condition (IF)]\n               |\n               v\n      [Action List (THEN)]\n               |\n               v\n[ES5 Compiler] -> [Derived Perms]",
       "architectureDiagram": {
         "nodes": [
@@ -253,7 +253,7 @@
     {
       "name": "Sandboxed Test Console & Step Budget",
       "summary": "The Test Console runs your NPC inside the isolated RCRiNpcRuntime stage with simulated clicks, Calendar open/close/reminder events, buddy messages, and clock ticks. Live command logs, error output, and a 20,000-step budget confirm your script finishes safely.",
-      "blackboardText": "Professor Ri points at the step counter: enforcing a hard step budget inside an ES5-subset interpreter prevents infinite loops from ever freezing your desktop, and three consecutive strikes auto-disable a misbehaving script.",
+      "blackboardText": "Ri points at the step counter: enforcing a hard step budget inside an ES5-subset interpreter prevents infinite loops from ever freezing your desktop, and three consecutive strikes auto-disable a misbehaving script.",
       "blackboardDiagram": "[Simulated Event Button]\n          |\n          v\n[RCRiNpcRuntime Sandbox]\n          |\n  +-------+-------+\n  v               v\n[Stage Canvas]  [Steps / 20000]",
       "architectureDiagram": {
         "nodes": [
@@ -303,7 +303,7 @@
     {
       "name": "Generated & Custom ES5 Script Editor",
       "summary": "The Code tab displays the exact ES5 JavaScript compiled from your rules. Detach with Edit Raw JS to hand-write custom logic, insert ready-made snippets, check explicit script permission flags, and watch real-time syntax linting from the zero-dependency interpreter.",
-      "blackboardText": "Professor Ri taps the lint readout: because the interpreter parses a strict ES5 subset with zero eval and zero new Function, every syntax warning catches unsupported constructs instantly before the script ever reaches the desktop.",
+      "blackboardText": "Ri taps the lint readout: because the interpreter parses a strict ES5 subset with zero eval and zero new Function, every syntax warning catches unsupported constructs instantly before the script ever reaches the desktop.",
       "blackboardDiagram": "[Rules Mode: Read-Only ES5]\n            |\n      Detach to Raw JS\n            v\n[#ns-code-editor + Snippets]\n            |\n            v\n[Interpreter.lint()] -> [OK / Error]",
       "architectureDiagram": {
         "nodes": [
@@ -353,7 +353,7 @@
     {
       "name": "NPC Properties Inspector & Behavior Flags",
       "summary": "The right-hand Inspector controls the selected NPC's identity and desktop presence: Name, unique ID, Role, Description, sprite grid dimensions with Resize Sprite, display Scale, an Enabled toggle, and individual behavior feature flags.",
-      "blackboardText": "Professor Ri checks off the inspector fields: keeping metadata, dimensions, and feature flags synchronized in one inspector panel guarantees both the desktop renderer and exported carnsi-npc-v2 JSON match your exact settings.",
+      "blackboardText": "Ri checks off the inspector fields: keeping metadata, dimensions, and feature flags synchronized in one inspector panel guarantees both the desktop renderer and exported carnsi-npc-v2 JSON match your exact settings.",
       "blackboardDiagram": "[Inspector Inputs]\n  Name / ID / Role / Desc\n  Width x Height / Scale\n  Enabled + Behavior Flags\n         |\n         v\n[state.current -> Save & Preview]",
       "architectureDiagram": {
         "nodes": [

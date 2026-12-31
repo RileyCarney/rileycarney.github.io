@@ -4,7 +4,7 @@
     {
       "name": "Hybrid Post-Quantum Vault v4 Key Schedule",
       "summary": "engine.js wraps RCVaultCore v4 (apps/system/crypto/vault-core.js), combining a memory-hard Argon2id KDF (128 MiB, t=3, p=1, 32-byte salt) with post-quantum ML-KEM-768, HKDF-SHA256 key derivation, and AES-256-GCM authenticated encryption.",
-      "blackboardText": "Professor Ri adjusts his glasses and draws the layered key chain on the blackboard: combining memory-hard Argon2id (defeating GPU password cracking) with post-quantum ML-KEM-768 and AES-256-GCM protects stored secrets both today and against future harvest-now-decrypt-later attacks.",
+      "blackboardText": "Ri adjusts his glasses and draws the layered key chain on the blackboard: combining memory-hard Argon2id (defeating GPU password cracking) with post-quantum ML-KEM-768 and AES-256-GCM protects stored secrets both today and against future harvest-now-decrypt-later attacks.",
       "blackboardDiagram": "[Master Password + Salt] -> [Argon2id 128MiB] --+\n                                                 +-> [HKDF-SHA256] -> [AES-256-GCM Key]\n[ML-KEM-768 Encap/Decap] -----------------------+",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Ciphertext-Only Storage & Memory Zeroing Lifecycle",
       "summary": "engine.js and app.js persist only ciphertext envelopes (rcpw_v1_vault and rcpw_v1_data), bridge per-user encryption via storage-bridge.js when signed in, and zero unwrapped key buffers in memory on lock, pagehide, and unload.",
-      "blackboardText": "Professor Ri taps his chalk stick on the eraser icon: encrypting data at rest is only half the battle. Wiping plaintext key buffers when locking or closing the tab dramatically shrinks the window an attacker has to inspect browser memory.",
+      "blackboardText": "Ri taps his chalk stick on the eraser icon: encrypting data at rest is only half the battle. Wiping plaintext key buffers when locking or closing the tab dramatically shrinks the window an attacker has to inspect browser memory.",
       "blackboardDiagram": "[Unlock] -> [Unwrap Key in RAM] -> [Decrypt Records in Memory]\n[Lock / pagehide / unload] -> [Zero Key Buffers + Clear Plaintext UI]",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "CSPRNG Generator, Groups & Instant Search",
       "summary": "app.js implements a crypto.getRandomValues CSPRNG password generator, masked credential display with show/hide and clipboard copy, group CRUD (deleting a group moves items safely to Ungrouped), and instant case-insensitive client-side search across decrypted entries.",
-      "blackboardText": "Professor Ri writes Math.random() != Crypto in bright yellow chalk: Math.random() is predictable! Always draw generated passwords from the OS-backed CSPRNG (crypto.getRandomValues) with rejection sampling so every character position is uniformly random.",
+      "blackboardText": "Ri writes Math.random() != Crypto in bright yellow chalk: Math.random() is predictable! Always draw generated passwords from the OS-backed CSPRNG (crypto.getRandomValues) with rejection sampling so every character position is uniformly random.",
       "blackboardDiagram": "[crypto.getRandomValues] -> [Rejection Sample Charset] -> [Strong Password]\n[In-Memory Entries]      -> [Group Filter + Search]    -> [Safe DOM textContent]",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Redacted AI Metadata Boundary",
       "summary": "Password Manager enforces protected: true in CarnSiAI / WebMCP (apps/password-manager/openapi.json), exposing only metadata-safe read actions (getVaultStatus, listGroups, listEntries) that never expose plaintext passwords or notes to AI agents.",
-      "blackboardText": "Professor Ri draws a thick chalk wall between the Vault and the Agent API: an assistant can check whether your vault is locked or count entries in a group — it never receives secret password values. Least-privilege boundaries keep AI tools helpful without turning them into exfiltration channels.",
+      "blackboardText": "Ri draws a thick chalk wall between the Vault and the Agent API: an assistant can check whether your vault is locked or count entries in a group — it never receives secret password values. Least-privilege boundaries keep AI tools helpful without turning them into exfiltration channels.",
       "blackboardDiagram": "[Vault Decrypted State] -> [Redaction Filter] -> { id, title, group } only\n                          (passwords & notes ALWAYS stripped)",
       "architectureDiagram": {
         "nodes": [

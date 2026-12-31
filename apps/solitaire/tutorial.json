@@ -4,7 +4,7 @@
     {
       "name": "Pure Klondike Rules & Deck Engine",
       "summary": "assets/js/deck.js and assets/js/game.js implement card creation, Fisher-Yates shuffling, Draw 1 / Draw 3 stock recycling, legal tableau/foundation move validation, win detection, and undo snapshots with zero DOM dependencies (verified by test/game.test.js).",
-      "blackboardText": "Professor Ri adjusts his glasses and writes Pure State Machine on the blackboard: isolating card rules from DOM elements means every legal move, waste recycle, and undo snapshot can be unit-tested in Node.js in milliseconds!",
+      "blackboardText": "Ri adjusts his glasses and writes Pure State Machine on the blackboard: isolating card rules from DOM elements means every legal move, waste recycle, and undo snapshot can be unit-tested in Node.js in milliseconds!",
       "blackboardDiagram": "[State Snapshot] + [Action: Move / Draw / Auto] -> [Validate Rule]\n                                                        |\n                        [New State + Push Undo] <-------+",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Unified Pointer Events Drag-and-Drop",
       "summary": "assets/js/input.js uses the W3C Pointer Events API (pointerdown, pointermove, pointerup) to unify mouse, touch, and pen interactions for single cards and face-up runs, plus tap/click and keyboard auto-move shortcuts.",
-      "blackboardText": "Professor Ri draws three arrows merging into one box: mouse, finger, and stylus all speak the same Pointer Events protocol! Handling one unified gesture pipeline eliminates duplicate touch-vs-mouse bugs across phones and desktops.",
+      "blackboardText": "Ri draws three arrows merging into one box: mouse, finger, and stylus all speak the same Pointer Events protocol! Handling one unified gesture pipeline eliminates duplicate touch-vs-mouse bugs across phones and desktops.",
       "blackboardDiagram": "[Mouse | Touch | Pen] -> [Pointer Events API] -> [Drag Run / Tap Auto-Move]",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Responsive Card Layout & Renderer",
       "summary": "assets/js/render.js, assets/styles.css, and index.html render crisp stacked cards, suit iconography, flip/move transitions, and responsive sizing down to 320px mobile viewports.",
-      "blackboardText": "Professor Ri taps his chalk stick beside the nested rectangles: laying out 7 tableau columns cleanly from 320px phones to 4K monitors relies on fluid CSS metrics and calculated vertical overlaps so long card runs never vanish off-screen.",
+      "blackboardText": "Ri taps his chalk stick beside the nested rectangles: laying out 7 tableau columns cleanly from 320px phones to 4K monitors relies on fluid CSS metrics and calculated vertical overlaps so long card runs never vanish off-screen.",
       "blackboardDiagram": "[Game State] -> [render.js] -> [Stock | Waste | 4 Foundations]\n                            -> [7 Responsive Tableau Columns]",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Local Persistence & Hub AI Actions",
       "summary": "assets/js/storage.js saves and restores active games, timers, move counters, and Draw 1/3 preferences in localStorage, while assets/js/main.js coordinates lifecycle events and CarnSiAI exposes getGameState and newGame.",
-      "blackboardText": "Professor Ri circles the save arrow on the chalkboard: serializing the compact JSON state after each move lets players close the tab mid-game and resume on the exact same card, timer, and undo stack later!",
+      "blackboardText": "Ri circles the save arrow on the chalkboard: serializing the compact JSON state after each move lets players close the tab mid-game and resume on the exact same card, timer, and undo stack later!",
       "blackboardDiagram": "[Move Committed] -> [storage.js JSON Save] -> [localStorage]\n[App Launch]     -> [Validate & Restore]   -> [Resume Exact Game]",
       "architectureDiagram": {
         "nodes": [

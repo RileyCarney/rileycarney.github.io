@@ -4,7 +4,7 @@
     {
       "name": "System Log Header & Live Entry Counter",
       "summary": "The header bar identifies the System Log window and displays a live count of entries in the current view (live session or selected archive). As apps launch, scan, or emit diagnostics, the counter updates in real time using the active listener set.",
-      "blackboardText": "Professor Ri points at the header counter: tracking a live count next to the view title lets you verify at a glance whether new events are arriving or how large an archived .log file is before copying or inspecting it.",
+      "blackboardText": "Ri points at the header counter: tracking a live count next to the view title lets you verify at a glance whether new events are arriving or how large an archived .log file is before copying or inspecting it.",
       "blackboardDiagram": "[addLog(msg) / readFile(path)]\n             |\n             v\n   [logListeners Broadcast]\n             |\n             v\n[System Log Header + \"N entries\"]",
       "architectureDiagram": {
         "nodes": [
@@ -53,7 +53,7 @@
     {
       "name": "Persistent Auto-Save Status",
       "summary": "The save-status badge confirms that your log buffer stays saved even after closing the Log window, refreshing the page, or restarting the browser. It persists instantly to localStorage and debounces a write to your session .log file in RCVirtualFiles, displaying Saved, Saving..., or Local only with the file path in its tooltip.",
-      "blackboardText": "Professor Ri underlines \"Two-Tier Persistence\": writing synchronously to localStorage guarantees zero loss on tab close, while debounced RCVirtualFiles writes keep a real .log file updated in /data/logs/ (or /data/<username>/logs/) without thrashing IndexedDB.",
+      "blackboardText": "Ri underlines \"Two-Tier Persistence\": writing synchronously to localStorage guarantees zero loss on tab close, while debounced RCVirtualFiles writes keep a real .log file updated in /data/logs/ (or /data/<username>/logs/) without thrashing IndexedDB.",
       "blackboardDiagram": "[addLog()] --> [localStorage (instant)]\n    |\n    +--(debounce)--> [RCVirtualFiles .log file]\n                           |\n                           v\n                [Status: Saved / Saving...]",
       "architectureDiagram": {
         "nodes": [
@@ -102,7 +102,7 @@
     {
       "name": "Live Timestamped Log Stream",
       "summary": "The main monospace output pane displays every timestamped system event such as hub boot, app discovery, window opens/closes, and exports. When viewing the Live Session, it auto-scrolls if you are near the bottom, and preserves up to MAX_LOG_LINES entries across reloads.",
-      "blackboardText": "Professor Ri draws a sticky scroll arrow: checking scrollHeight - scrollTop - clientHeight before jumping to the bottom lets you read older lines peacefully without getting yanked back down on every new log line.",
+      "blackboardText": "Ri draws a sticky scroll arrow: checking scrollHeight - scrollTop - clientHeight before jumping to the bottom lets you read older lines peacefully without getting yanked back down on every new log line.",
       "blackboardDiagram": "[state.logLines / archive text]\n              |\n              v\n  [Check nearBottom (< 28px)]\n              |\n              v\n   [Render <pre> + Auto-Scroll]",
       "architectureDiagram": {
         "nodes": [
@@ -151,7 +151,7 @@
     {
       "name": "Save Log Snapshot Control",
       "summary": "Clicking Save forces an immediate flush of the current log session into your virtual logs folder as a timestamped .log file, bypassing the debounce timer. The saved logs dropdown refreshes right away so your snapshot is immediately selectable.",
-      "blackboardText": "Professor Ri taps his chalk on the Save button: closing the window, reloading, or signing out already triggers an automatic flush, and Save lets you explicitly checkpoint right now — even before starting a risky debug task.",
+      "blackboardText": "Ri taps his chalk on the Save button: closing the window, reloading, or signing out already triggers an automatic flush, and Save lets you explicitly checkpoint right now — even before starting a risky debug task.",
       "blackboardDiagram": "[Click Save]\n     |\n     v\n[flushLogToVirtualFiles({ force: true })]\n     |\n     v\n[Write session-YYYY-MM-DD_HH-MM-SS.log]\n     |\n     v\n[Refresh Saved Logs Dropdown]",
       "architectureDiagram": {
         "nodes": [
@@ -200,7 +200,7 @@
     {
       "name": "Saved Logs Switcher",
       "summary": "The Saved logs dropdown lists your Live Session alongside every saved .log file stored in /data/logs/ (or /data/<username>/logs/ when signed in), sorted newest first. Pick any archive to inspect it read-only right inside the Log window, or switch back to Live Session to resume real-time updates; Clear is safely disabled while browsing an archive.",
-      "blackboardText": "Professor Ri circles the Saved logs bar: subscribing the dropdown to RCVirtualFiles.subscribe() means any log created, renamed, or deleted in Files updates this picker automatically without reopening the Log window.",
+      "blackboardText": "Ri circles the Saved logs bar: subscribing the dropdown to RCVirtualFiles.subscribe() means any log created, renamed, or deleted in Files updates this picker automatically without reopening the Log window.",
       "blackboardDiagram": "[RCVirtualFiles.listDirectory(logsDir)]\n                    |\n                    v\n     [Filter *.log, Sort Newest First]\n                    |\n         +----------+----------+\n         v                     v\n  [Live Session]     [session-*.log (read-only)]",
       "architectureDiagram": {
         "nodes": [
@@ -249,7 +249,7 @@
     {
       "name": "Accessing Logs in Files (/data/logs/)",
       "summary": "The Files button flushes your active log session and opens the Files app directly to your logs folder: /data/logs/ for guests, or /data/<username>/logs/ (Vault v4 encrypted at rest) when signed in. From Files you can browse the complete list of saved .log files, open any file in Code, download it, or manage old archives.",
-      "blackboardText": "Professor Ri points toward the Files icon: giving every user a default always-locked logs directory keeps diagnostic files neatly separated from /data/music/ while inheriting per-profile encryption and org admin locking rules automatically.",
+      "blackboardText": "Ri points toward the Files icon: giving every user a default always-locked logs directory keeps diagnostic files neatly separated from /data/music/ while inheriting per-profile encryption and org admin locking rules automatically.",
       "blackboardDiagram": "[Click Files Button]\n         |\n         v\n[flushLogToVirtualFiles()]\n         |\n         v\n[openFilesWindow(null, getActiveLogsDir())]\n         |\n         v\n[/data/logs/ or /data/<user>/logs/ in Files]",
       "architectureDiagram": {
         "nodes": [
@@ -298,7 +298,7 @@
     {
       "name": "Copy & Archive-Safe Clear Controls",
       "summary": "The action toolbar pairs Save and Files with Copy (which copies whichever view is currently displayed, live or archived) and Clear. When you press Clear on the Live Session, carn.si first flushes the active session to a .log file in /data/logs/ (or your profile logs folder) and starts a fresh filename so your previous history stays accessible in Files.",
-      "blackboardText": "Professor Ri taps the chalk next to Clear: rotating to a fresh session-*.log filename after flushing means clearing the live view tidies your screen without permanently throwing away past diagnostics!",
+      "blackboardText": "Ri taps the chalk next to Clear: rotating to a fresh session-*.log filename after flushing means clearing the live view tidies your screen without permanently throwing away past diagnostics!",
       "blackboardDiagram": "[Click Copy]  --> [Copy Active View Text to Clipboard]\n\n[Click Clear] --> [Flush Current Session .log]\n                         |\n                         v\n                  [Reset currentLogFilePath]\n                         |\n                         v\n                  [Clear Live Buffer]",
       "architectureDiagram": {
         "nodes": [

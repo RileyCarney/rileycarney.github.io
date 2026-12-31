@@ -4,7 +4,7 @@
     {
       "name": "Marketplace Search Bar",
       "summary": "The search input filters the marketplace catalog in real time as you type. It checks each app's title, slug, description, and tags case-insensitively and combines directly with the status dropdown so you can quickly locate any built-in or custom External app.",
-      "blackboardText": "Professor Ri taps his chalk beside the search box: normalizing the query once with trim().toLowerCase() and matching across a combined haystack string makes discovery instantaneous without touching the network or re-fetching the catalog.",
+      "blackboardText": "Ri taps his chalk beside the search box: normalizing the query once with trim().toLowerCase() and matching across a combined haystack string makes discovery instantaneous without touching the network or re-fetching the catalog.",
       "blackboardDiagram": "[Input Event]\n     |\n     v\n[filterText = value.trim().toLowerCase()]\n     |\n     v\n[Match title + slug + desc + tags] -> [renderCatalog()]",
       "architectureDiagram": {
         "nodes": [
@@ -53,7 +53,7 @@
     {
       "name": "Install Status Filter & Catalog Counter",
       "summary": "The status dropdown switches the grid between All apps, Available (not yet installed to your profile), and Installed (built-in apps shown on your desktop plus custom External apps). Next to it, the monospace counter displays visible / total apps matching your active search and filter.",
-      "blackboardText": "Professor Ri underlines the ratio badge: showing visible / total right next to the status dropdown prevents confusion when a filter hides installed or available apps — you always know how large the full catalog is!",
+      "blackboardText": "Ri underlines the ratio badge: showing visible / total right next to the status dropdown prevents confusion when a filter hides installed or available apps — you always know how large the full catalog is!",
       "blackboardDiagram": "[Catalog Apps]\n      |\n      v\n[filterMode: all | available | installed]\n      |\n      +--> [visible cards rendered]\n      +--> [countLabel = \"visible / total\"]",
       "architectureDiagram": {
         "nodes": [
@@ -102,7 +102,7 @@
     {
       "name": "App Catalog Cards & Status Badges",
       "summary": "Each card presents an app's icon, title, short description, and action buttons. Built-in apps that are active on your profile display an Installed badge, while sideloaded packages show External along with their version tag. Default desktop apps and protected system apps are automatically excluded from Marketplace.",
-      "blackboardText": "Professor Ri draws a boundary box around the catalog filter: hiding protected system apps and default unhidden apps guarantees you can never accidentally remove the desktop essentials while keeping optional tools neatly curated.",
+      "blackboardText": "Ri draws a boundary box around the catalog filter: hiding protected system apps and default unhidden apps guarantees you can never accidentally remove the desktop essentials while keeping optional tools neatly curated.",
       "blackboardDiagram": "[getApps()]\n    |\n    v\n[Keep: source === 'INSTALLED'\n   OR (!isProtected && !isDefault)]\n    |\n    v\n[Sort A-Z] -> [Card + Installed / External Badge]",
       "architectureDiagram": {
         "nodes": [
@@ -151,7 +151,7 @@
     {
       "name": "Install App Button (+)",
       "summary": "On any Available built-in app card, the plus (+) button installs that app into your active profile by calling onToggleHidden(slug, false). The app immediately appears on your desktop and launcher, a green confirmation banner reports success, and the card's buttons switch to Open and Uninstall.",
-      "blackboardText": "Professor Ri points at the + icon: built-in apps already ship with carn.si, so installing one flips its per-profile hidden flag to false — instant installation with zero extra download wait!",
+      "blackboardText": "Ri points at the + icon: built-in apps already ship with carn.si, so installing one flips its per-profile hidden flag to false — instant installation with zero extra download wait!",
       "blackboardDiagram": "[Click + Install Button]\n          |\n          v\n[onToggleHidden(slug, false)]\n          |\n          v\n[Profile Desktop Updated + Success Banner]\n          |\n          v\n[Card Swaps to Open & Uninstall]",
       "architectureDiagram": {
         "nodes": [
@@ -200,7 +200,7 @@
     {
       "name": "Open App Button (Door Icon)",
       "summary": "Once an app is installed (either built-in or custom External), the door icon button launches it directly from Marketplace via launchApp(slug). On desktop it opens or focuses the app window right away; on mobile it closes the Marketplace overlay and opens the app view.",
-      "blackboardText": "Professor Ri notes the door icon: keeping a direct launcher right beside the Installed status lets you try out newly enabled apps without hunting back through the desktop grid or Start menu.",
+      "blackboardText": "Ri notes the door icon: keeping a direct launcher right beside the Installed status lets you try out newly enabled apps without hunting back through the desktop grid or Start menu.",
       "blackboardDiagram": "[Click Door (Open) Button]\n            |\n            v\n    [launchApp(app.slug)]\n            |\n            v\n[Focus / Open App Window]",
       "architectureDiagram": {
         "nodes": [
@@ -249,7 +249,7 @@
     {
       "name": "Uninstall App Button (−)",
       "summary": "The minus (−) button handles two different paths depending on app source. For built-in apps, it hides the app from your profile right away so you can re-install it anytime. For custom External apps, it opens a danger confirmation dialog via RCDialog.confirm before permanently deleting stored IndexedDB files, closing the window, and clearing usage statistics.",
-      "blackboardText": "Professor Ri draws a safety shield next to custom apps: hiding a built-in app is reversible with one click, whereas removing an External app destroys its IndexedDB bundle — so carn.si always confirms first!",
+      "blackboardText": "Ri draws a safety shield next to custom apps: hiding a built-in app is reversible with one click, whereas removing an External app destroys its IndexedDB bundle — so carn.si always confirms first!",
       "blackboardDiagram": "[Click − Uninstall]\n         |\n   +-----+------+\n   v            v\n[Built-in]   [Custom External]\n   |            |\n[Hide Flag]  [RCDialog.confirm -> Delete IDB + Stats]",
       "architectureDiagram": {
         "nodes": [
@@ -298,7 +298,7 @@
     {
       "name": "Uninstall All Button (− ∀)",
       "summary": "The toolbar's red minus-for-all (− ∀) button bulk-uninstalls every currently installed marketplace app in one sweep. It stays disabled when zero marketplace apps are installed, prompts with a danger confirmation listing how many custom apps will lose stored files and statistics, processes each removal sequentially, and reports a summary banner with any failures.",
-      "blackboardText": "Professor Ri circles the mathematical ∀ (for all) symbol: combining dynamic disabled state with an explicit confirmation count prevents accidental wipes while making clean-slate profile resets effortless.",
+      "blackboardText": "Ri circles the mathematical ∀ (for all) symbol: combining dynamic disabled state with an explicit confirmation count prevents accidental wipes while making clean-slate profile resets effortless.",
       "blackboardDiagram": "[installedCount === 0] -> [Button Disabled]\n\n[Click − ∀] -> [RCDialog.confirm (count + custom note)]\n                     |\n                     v\n        [Loop: onUninstallCustom / onToggleHidden]\n                     |\n                     v\n           [Summary Banner + renderCatalog()]",
       "architectureDiagram": {
         "nodes": [
@@ -347,7 +347,7 @@
     {
       "name": "Install Custom App (+ Grid) & Package Validator",
       "summary": "The toolbar's + grid button opens the Install Custom App (.zip / .html) modal. Inside, you can drag and drop a package or click Browse..., toggle 'Allow access to host storage' (which switches the sandbox iframe between isolated and allow-same-origin), inspect AppStore's validation report (metadata table plus Accepted, Skipped, and Rejected file lists), then click Install App (or Replace Installed App), Cancel, or the × close button.",
-      "blackboardText": "Professor Ri taps his chalk on the sandbox notice: inspecting every file inside the ZIP/HTML before writing to IndexedDB stops bad manifests and warns you clearly before granting host storage access — zero outbound network, no popups!",
+      "blackboardText": "Ri taps his chalk on the sandbox notice: inspecting every file inside the ZIP/HTML before writing to IndexedDB stops bad manifests and warns you clearly before granting host storage access — zero outbound network, no popups!",
       "blackboardDiagram": "[Click + Grid] -> [Open Modal]\n                      |\n         [Drop File / Browse... (.zip | .html)]\n                      |\n                      v\n         [AppStore.inspectZip / inspectHtml]\n                      |\n    +-----------------+-----------------+\n    v                                   v\n[Accepted / Skipped / Rejected]  [Host Storage Checkbox]\n                      |\n                      v\n       [Install App / Replace | Cancel | ×]",
       "architectureDiagram": {
         "nodes": [
@@ -396,7 +396,7 @@
     {
       "name": "Organization IAM Settings Button (Group Icon)",
       "summary": "When signed in as an Organization Administrator, each card displays a group/people icon button (highlighted when overrides exist). Clicking it opens the per-app IAM Settings modal with Group Policies (Inherit / Allow / Deny), Member Role and App Access override dropdowns, Add Profile to invite local device profiles, Open Full IAM Settings to jump straight to the org console, and Close (or ×).",
-      "blackboardText": "Professor Ri draws a policy cascade arrow: Group Policies set defaults for teams while Member Overrides refine individual access — and listening to carnsi:iam-changed keeps every Marketplace card and open modal live-synced!",
+      "blackboardText": "Ri draws a policy cascade arrow: Group Policies set defaults for teams while Member Overrides refine individual access — and listening to carnsi:iam-changed keeps every Marketplace card and open modal live-synced!",
       "blackboardDiagram": "[Click Group Icon (Admin Only)]\n               |\n               v\n      [IAM Settings Modal]\n  |-- Group Policies: Inherit / Allow / Deny\n  |-- Member Controls: Role + App Override\n  |-- Add Profile + Open Full IAM Settings\n  +-- Close / ×",
       "architectureDiagram": {
         "nodes": [

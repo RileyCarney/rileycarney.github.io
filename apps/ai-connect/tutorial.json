@@ -4,7 +4,7 @@
     {
       "name": "Multi-Provider Connectors & Model Routing",
       "summary": "The header selects let you switch between Antigravity (Gemini), Claude Code (Anthropic), Codex (OpenAI), OpenRouter, and GitHub Copilot, then fetch live model lists from each provider origin through a unified connector registry.",
-      "blackboardText": "Professor Ri draws five lanes on the blackboard merging into one adapter interface: Gemini, Anthropic, OpenAI, OpenRouter, and GitHub Copilot each speak different request and streaming formats. A shared registry normalizes them so switching models never changes the chat UI or tool host, while Content Security Policy locks outbound traffic to approved provider origins.",
+      "blackboardText": "Ri draws five lanes on the blackboard merging into one adapter interface: Gemini, Anthropic, OpenAI, OpenRouter, and GitHub Copilot each speak different request and streaming formats. A shared registry normalizes them so switching models never changes the chat UI or tool host, while Content Security Policy locks outbound traffic to approved provider origins.",
       "blackboardDiagram": "[Provider Select] -> [connector-registry.js] -> [Provider Adapter]\n                                                |-- gemini.js\n                                                |-- anthropic.js\n                                                |-- openai.js\n                                                |-- openrouter.js\n                                                +-- github-copilot.js",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Encrypted API Key Vault & Provider Settings",
       "summary": "The key icon opens Provider API Keys backed by RCSecureStore, alongside dedicated OpenRouter routing/privacy settings and GitHub Copilot Agent Tasks or custom HTTPS proxy configuration.",
-      "blackboardText": "Professor Ri underlines 'never plaintext' in bright chalk: every API key is encrypted inside the signed-in user's RCSecureStore namespace and refused whenever the session is locked, a guest, or blocked by IAM policy. Only masked previews appear in the UI, and keys are sent strictly to their matching provider origin.",
+      "blackboardText": "Ri underlines 'never plaintext' in bright chalk: every API key is encrypted inside the signed-in user's RCSecureStore namespace and refused whenever the session is locked, a guest, or blocked by IAM policy. Only masked previews appear in the UI, and keys are sent strictly to their matching provider origin.",
       "blackboardDiagram": "[API Key Modal] -> [key-vault.js] -> [Policy & Unlock Check]\n                                       |\n                                       v\n                              [RCSecureStore] (encrypted)",
       "architectureDiagram": {
         "nodes": [
@@ -108,7 +108,7 @@
     {
       "name": "IAM Policy Engine & Kill Switch",
       "summary": "Preferences let you narrow allowed providers, tools, and approval rules strictly beneath your organization and group policy, while the red Kill Switch immediately aborts all running requests and active tool calls.",
-      "blackboardText": "Professor Ri draws a one-way ratchet: 'never' (0) < 'writes' (1) < 'always' (2). Personal preferences can only tighten org and group rules—never loosen them. If an admin changes RCIAM policy mid-stream, carnsi:iam-changed fires immediately and aborts active runs just like the Kill Switch.",
+      "blackboardText": "Ri draws a one-way ratchet: 'never' (0) < 'writes' (1) < 'always' (2). Personal preferences can only tighten org and group rules—never loosen them. If an admin changes RCIAM policy mid-stream, carnsi:iam-changed fires immediately and aborts active runs just like the Kill Switch.",
       "blackboardDiagram": "[Org + Group RCIAM] -> [User Narrowing] -> [Effective Policy]\n[Kill Switch / iam-changed] -------------> abortAll() immediately",
       "architectureDiagram": {
         "nodes": [
@@ -157,7 +157,7 @@
     {
       "name": "Dual Hash-Chained Conversation Logging",
       "summary": "The audit banner and sidebar manage profile-owned chats with search-filtered JSON export and deletion, while conversation-log.js silently maintains a separate SHA-256 hash-chained org audit log that only admins can read.",
-      "blackboardText": "Professor Ri splits the chalk diagram into two vaults: deleting a chat removes it from your personal profile log, not from the org's append-only SHA-256 hash chain. Before anything hits disk, redactSecrets strips API key patterns so credentials never leak into audit logs or monthly encrypted zip archives.",
+      "blackboardText": "Ri splits the chalk diagram into two vaults: deleting a chat removes it from your personal profile log, not from the org's append-only SHA-256 hash chain. Before anything hits disk, redactSecrets strips API key patterns so credentials never leak into audit logs or monthly encrypted zip archives.",
       "blackboardDiagram": "[Chat Event] -> [redactSecrets()]\n                   |-- Profile Log (encrypted, user-deletable)\n                   +-- Org Audit Log (SHA-256 chain, admin-only)",
       "architectureDiagram": {
         "nodes": [
@@ -206,7 +206,7 @@
     {
       "name": "Streaming Composer & Tool Permission Broker",
       "summary": "The message pane and composer stream responses strictly via textContent while tool-host.js mediates virtual /data/ files, encrypted drives, picker grants, shell commands, hub apps, and GitHub tools behind an exact-action approval modal.",
-      "blackboardText": "Professor Ri circles the approval gate in red chalk: model output and tool output are treated as untrusted text, rendered only with textContent (never raw innerHTML). Every tool call passes policy checks, timeout and 32 KB output caps, and SHA-256 argument auditing before returning to the model.",
+      "blackboardText": "Ri circles the approval gate in red chalk: model output and tool output are treated as untrusted text, rendered only with textContent (never raw innerHTML). Every tool call passes policy checks, timeout and 32 KB output caps, and SHA-256 argument auditing before returning to the model.",
       "blackboardDiagram": "[Composer] -> [chat-session.js] -> [Provider Stream]\n                                        |\n[Tool Output] <- [Timeout + 32 KB Cap] <- [tool-host.js + Approval Modal]",
       "architectureDiagram": {
         "nodes": [
@@ -255,7 +255,7 @@
     {
       "name": "Token Usage & Local Cost Estimator",
       "summary": "The status bar displays live request state alongside a token-stack button that opens a per-model usage breakdown table with estimated USD costs derived from live OpenRouter rates or built-in prefix pricing rules.",
-      "blackboardText": "Professor Ri jots the cost equation beside the token stack: (inputTokens * inRate + outputTokens * outRate) / 1,000,000. Live pricing from OpenRouter model discovery overrides the built-in fallback table, and any ':free' model automatically evaluates to $0.00.",
+      "blackboardText": "Ri jots the cost equation beside the token stack: (inputTokens * inRate + outputTokens * outRate) / 1,000,000. Live pricing from OpenRouter model discovery overrides the built-in fallback table, and any ':free' model automatically evaluates to $0.00.",
       "blackboardDiagram": "[Chat Usage] -> [lookupModelPricing()]\n                   |-- liveModelPricing (OpenRouter)\n                   +-- MODEL_PRICING_RULES (prefix fallback) -> [Est. USD Modal]",
       "architectureDiagram": {
         "nodes": [

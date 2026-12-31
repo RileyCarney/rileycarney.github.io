@@ -4,7 +4,7 @@
     {
       "name": "Terminal Container & Keyboard Focus",
       "summary": "The outer #term-shell container hosts the full terminal application surface with role='application'. It enforces a strict Content Security Policy with zero eval while integrating seamlessly with theme and no-zoom system scripts.",
-      "blackboardText": "Professor Ri taps the terminal border: wrapping output and input inside one dedicated application surface keeps scrolling, focus management, and accessible screen-reader labels predictable across desktop and mobile windows.",
+      "blackboardText": "Ri taps the terminal border: wrapping output and input inside one dedicated application surface keeps scrolling, focus management, and accessible screen-reader labels predictable across desktop and mobile windows.",
       "blackboardDiagram": "[apps/system/shell/index.html]\n              |\n        #term-shell\n              |\n   +----------+----------+\n   v                     v\n[#term-output]      [#term-form]",
       "architectureDiagram": {
         "nodes": [
@@ -53,7 +53,7 @@
     {
       "name": "Live Scrollback Output Pane",
       "summary": "Every executed command echoes its prompt line and appends stdout, stderr, and formatted tables into #term-output. Marked with aria-live='polite', it keeps diagnostics legible while supporting pipelines, loops, and redirections without blocking the UI.",
-      "blackboardText": "Professor Ri draws a pipeline arrow: passing stdinLines through executeStage() lets commands chain together like Unix pipes while routing stderr distinctly with the is-err styling class.",
+      "blackboardText": "Ri draws a pipeline arrow: passing stdinLines through executeStage() lets commands chain together like Unix pipes while routing stderr distinctly with the is-err styling class.",
       "blackboardDiagram": "[executeStage(stage, stdinLines)]\n               |\n      +--------+--------+\n      v                 v\n  [baseOut]         [baseErr]\n      |\n      v\n[#term-output aria-live=polite]",
       "architectureDiagram": {
         "nodes": [
@@ -102,7 +102,7 @@
     {
       "name": "Dynamic User & Directory Prompt",
       "summary": "The #term-prompt label reflects your active user identity and current working directory (such as guest@carn.si:/$). Updating dynamically as you sign in, change directories, or switch between Bash and CMD modes keeps your context clear.",
-      "blackboardText": "Professor Ri underlines the prompt label: linking the label element directly to #term-input via the for attribute gives both accessibility tools and interactive users immediate awareness of where the next command will run.",
+      "blackboardText": "Ri underlines the prompt label: linking the label element directly to #term-input via the for attribute gives both accessibility tools and interactive users immediate awareness of where the next command will run.",
       "blackboardDiagram": "[Active User + Virtual CWD]\n             |\n             v\n   [#term-prompt label]\n    guest@carn.si:/$",
       "architectureDiagram": {
         "nodes": [
@@ -151,7 +151,7 @@
     {
       "name": "Command Input & Handwritten Parser",
       "summary": "Type commands, scripts, pipes, or arithmetic expressions into #term-input. Every line is parsed locally by the handwritten recursive-descent parser in shell-parser.js with spellcheck and autocorrect disabled for precise syntax entry.",
-      "blackboardText": "Professor Ri circles tokenizeArithmetic(): writing a tiny recursive-descent tokenizer and evaluator avoids eval() entirely, keeping the shell immune to arbitrary JavaScript injection while supporting real integer math.",
+      "blackboardText": "Ri circles tokenizeArithmetic(): writing a tiny recursive-descent tokenizer and evaluator avoids eval() entirely, keeping the shell immune to arbitrary JavaScript injection while supporting real integer math.",
       "blackboardDiagram": "[#term-input Command Text]\n            |\n            v\n[shell-parser.js Tokenizer]\n            |\n            v\n[Safe AST / Arithmetic Eval]",
       "architectureDiagram": {
         "nodes": [
@@ -200,7 +200,7 @@
     {
       "name": "Submit Row & Interactive Dispatch",
       "summary": "The #term-form row wraps the prompt and input so pressing Enter intercepts submission cleanly without reloading the page. If a command is waiting for interactive confirmation, your input routes right back to the active prompt handler.",
-      "blackboardText": "Professor Ri checks off e.preventDefault(): routing form submission through one handler ensures both top-level commands and interactive read prompts share the exact same echo, history, and execution pipeline.",
+      "blackboardText": "Ri checks off e.preventDefault(): routing form submission through one handler ensures both top-level commands and interactive read prompts share the exact same echo, history, and execution pipeline.",
       "blackboardDiagram": "[Enter / Submit on #term-form]\n             |\n       e.preventDefault()\n             v\n   [pendingInteractive?]\n    |-- Yes -> resume prompt\n    +-- No  -> dispatch command",
       "architectureDiagram": {
         "nodes": [

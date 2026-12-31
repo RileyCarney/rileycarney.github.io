@@ -4,7 +4,7 @@
     {
       "name": "Local Bundled Map Manifests & Regional Layers",
       "summary": "maps/ stores bundled regional vector/map datasets and manifests covering overview, United States, Canada, Mexico, Pacific Northwest, Vancouver, and street/road views so geographic browsing requires zero third-party API requests.",
-      "blackboardText": "Professor Ri adjusts his glasses and sketches stacked transparency sheets on the blackboard: layering coarse continent outlines beneath regional and street manifests lets the map render instantaneously offline while loading higher detail only where the user zooms!",
+      "blackboardText": "Ri adjusts his glasses and sketches stacked transparency sheets on the blackboard: layering coarse continent outlines beneath regional and street manifests lets the map render instantaneously offline while loading higher detail only where the user zooms!",
       "blackboardDiagram": "[Overview Layer] -> [Country Layer (US/CA/MX)] -> [Regional / Street Layer]\n                    (all bundled locally under maps/)",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Itinerary & Saved Places Organization",
       "summary": "index.html and app.js organize destinations, notes, dates, and travel plans locally inside window.RCSecureStore, keeping personal itineraries protected per user profile while running cleanly offline.",
-      "blackboardText": "Professor Ri draws a pin linked to a date card: coupling geographic coordinates with structured itinerary metadata turns a static map into a chronological planner where places map naturally onto trip days.",
+      "blackboardText": "Ri draws a pin linked to a date card: coupling geographic coordinates with structured itinerary metadata turns a static map into a chronological planner where places map naturally onto trip days.",
       "blackboardDiagram": "[Place Record: Name, Coords, Region, Dates, Notes] -> [RCSecureStore]\n                                                            |\n                       [Map Pins + Trip List] <-------------+",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Cross-App Calendar Synchronization",
       "summary": "Travel Planner shares event data with apps/calendar/ (CarnsiCalendar / rc_calendar_events_v1), letting trip dates and scheduled stops appear coherently across both Travel Planner and the hub taskbar calendar popup.",
-      "blackboardText": "Professor Ri points his chalk stick between two connected boxes: sharing one normalized date/event schema across apps prevents double-entry drift — update a flight or hotel date once and every schedule surface stays in sync.",
+      "blackboardText": "Ri points his chalk stick between two connected boxes: sharing one normalized date/event schema across apps prevents double-entry drift — update a flight or hotel date once and every schedule surface stays in sync.",
       "blackboardDiagram": "[Travel Planner] <--> [rc_calendar_events_v1] <--> [Calendar & Taskbar]",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Hub AI & Place Action Bridge",
       "summary": "Travel Planner exposes listPlaces (read) and addPlace (write, requires confirm: true) via CarnSiAI / WebMCP (apps/rc-travel/openapi.json), letting assistants review saved destinations or propose new stops under explicit user confirmation.",
-      "blackboardText": "Professor Ri circles the confirmation gate in yellow chalk: read-only queries (listPlaces) can help summarize an itinerary automatically, while adding new places (addPlace) requires explicit confirmation so personal trip plans never mutate silently.",
+      "blackboardText": "Ri circles the confirmation gate in yellow chalk: read-only queries (listPlaces) can help summarize an itinerary automatically, while adding new places (addPlace) requires explicit confirmation so personal trip plans never mutate silently.",
       "blackboardDiagram": "[CarnSiAI / WebMCP] -> listPlaces (read)            -> Saved Destinations\n                    -> addPlace (write + confirm)   -> New Trip Stop",
       "architectureDiagram": {
         "nodes": [

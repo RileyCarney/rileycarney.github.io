@@ -4,7 +4,7 @@
     {
       "name": "Code Viewer Toolbar & File Metadata",
       "summary": "The top toolbar houses the monospace metadata label showing the opened file path, line count, and byte size so you can immediately verify which file you are inspecting before copying or launching a live preview.",
-      "blackboardText": "Professor Ri points at the metadata strip: surfacing the exact path and line statistics directly above the code well anchors you when multiple Code windows are open side by side.",
+      "blackboardText": "Ri points at the metadata strip: surfacing the exact path and line statistics directly above the code well anchors you when multiple Code windows are open side by side.",
       "blackboardDiagram": "[openCodeWindow(rawPath)]\n            |\n            v\n[.code-win-toolbar]\n  .code-win-meta: path / stats",
       "architectureDiagram": {
         "nodes": [
@@ -53,7 +53,7 @@
     {
       "name": "Copy & Preview Action Buttons",
       "summary": "The right-hand toolbar actions let you copy the entire file text to your clipboard or jump straight into a rendered Preview window for HTML, Markdown, SVG, JSON, and media files without leaving the desktop.",
-      "blackboardText": "Professor Ri highlights the primary Preview button: pairing raw source inspection with a one-click Preview handoff lets you compare markup directly against its live rendered output.",
+      "blackboardText": "Ri highlights the primary Preview button: pairing raw source inspection with a one-click Preview handoff lets you compare markup directly against its live rendered output.",
       "blackboardDiagram": "[.code-win-actions]\n  |-- Copy -> Clipboard\n  +-- Preview -> openPreviewWindow(path)",
       "architectureDiagram": {
         "nodes": [
@@ -102,7 +102,7 @@
     {
       "name": "Line-Numbered Source Scroller",
       "summary": "The scrollable code pane builds every line as pure DOM spans (.code-win-ln for line numbers and .code-win-text for content), guaranteeing that even raw HTML or untrusted script files render safely with zero XSS risk.",
-      "blackboardText": "Professor Ri circles textContent: constructing line rows with createElement() and textContent prevents embedded HTML tags from ever executing inside the viewer while keeping line numbers crisp and aligned.",
+      "blackboardText": "Ri circles textContent: constructing line rows with createElement() and textContent prevents embedded HTML tags from ever executing inside the viewer while keeping line numbers crisp and aligned.",
       "blackboardDiagram": "[Source Text Split by \\n]\n            |\n            v\n[.code-win-line]\n  |-- .code-win-ln (1..N)\n  +-- .code-win-text (textContent)",
       "architectureDiagram": {
         "nodes": [
@@ -151,7 +151,7 @@
     {
       "name": "Interactive Canvas Minimap",
       "summary": "The right-hand minimap draws a scaled HiDPI canvas overview of the file alongside a live viewport indicator box. As you scroll, aria-valuenow updates with the percentage position, and clicking or dragging lets you jump straight through long files.",
-      "blackboardText": "Professor Ri notes the devicePixelRatio cap: scaling the minimap canvas by Math.min(devicePixelRatio || 1, 2) keeps lines razor-sharp on Retina displays without burning excessive memory on oversized files.",
+      "blackboardText": "Ri notes the devicePixelRatio cap: scaling the minimap canvas by Math.min(devicePixelRatio || 1, 2) keeps lines razor-sharp on Retina displays without burning excessive memory on oversized files.",
       "blackboardDiagram": "[scrollTop / maxScroll = frac]\n              |\n              v\n[vpTop & vpH -> .code-win-minimap-viewport]\n              |\n              v\n[drawMinimap() on HiDPI Canvas]",
       "architectureDiagram": {
         "nodes": [

@@ -4,7 +4,7 @@
     {
       "name": "Worker-Backed .har Parser",
       "summary": "har-parse.js and worker.js parse JSON HTTP Archive payloads off the main thread, extracting request/response metadata, headers, timings, MIME types, and status codes safely while keeping the UI responsive on large captures.",
-      "blackboardText": "Professor Ri adjusts his glasses and draws a main-thread vs worker split on the blackboard: a single page reload can produce tens of megabytes of .har JSON. Parsing inside a dedicated Web Worker keeps scrolling and clicks smooth even on huge traces.",
+      "blackboardText": "Ri adjusts his glasses and draws a main-thread vs worker split on the blackboard: a single page reload can produce tens of megabytes of .har JSON. Parsing inside a dedicated Web Worker keeps scrolling and clicks smooth even on huge traces.",
       "blackboardDiagram": "[.har File] -> [worker.js] -> [har-parse.js] -> Normalized Entries[]\n                                                      |\n                     [Main Thread UI Summary] <-------+",
       "architectureDiagram": {
         "nodes": [
@@ -59,7 +59,7 @@
     {
       "name": "Metrics Aggregation & Issue Detector",
       "summary": "analyze.js aggregates status code distributions, resource type breakdowns, top hosts, payload weights, and slowest requests, flagging common performance and reliability issues automatically.",
-      "blackboardText": "Professor Ri taps his chalk stick on the funnel diagram: raw trace entries are noisy. Grouping by status class (2xx/3xx/4xx/5xx), host, and MIME type quickly surfaces the single slow API or bloated image causing page lag.",
+      "blackboardText": "Ri taps his chalk stick on the funnel diagram: raw trace entries are noisy. Grouping by status class (2xx/3xx/4xx/5xx), host, and MIME type quickly surfaces the single slow API or bloated image causing page lag.",
       "blackboardDiagram": "[Entries[]] -> [analyze.js] -> Status Buckets | Top Hosts | Slowest Calls\n                            -> Automated Issue Flags (4xx/5xx, large assets)",
       "architectureDiagram": {
         "nodes": [
@@ -114,7 +114,7 @@
     {
       "name": "Configurable Secret & PII Sanitizer",
       "summary": "sanitize.js applies configurable redaction rules to strip cookies, Authorization headers, API tokens, passwords, and sensitive query parameters before a .har capture is shared with support or engineering teams.",
-      "blackboardText": "Professor Ri writes SCRUB BEFORE SHARING in bold yellow chalk: .har files routinely contain live session cookies and bearer tokens that grant full account access. Redacting them locally before uploading to a ticket prevents credential leaks.",
+      "blackboardText": "Ri writes SCRUB BEFORE SHARING in bold yellow chalk: .har files routinely contain live session cookies and bearer tokens that grant full account access. Redacting them locally before uploading to a ticket prevents credential leaks.",
       "blackboardDiagram": "[Raw HAR Entry] -> [Header / Cookie / Query Rules] -> [REDACTED]\n                -> [Body Pattern Scrubbers]        -> Safe Shareable HAR",
       "architectureDiagram": {
         "nodes": [
@@ -169,7 +169,7 @@
     {
       "name": "Summary Exporter & Browser Capture Guide",
       "summary": "export.js, app.js, and index.html generate sanitized .har downloads and concise analysis summaries, paired with built-in capture instructions for Chrome, Edge, Firefox, and Safari, plus CarnSiAI actions (analyzeHar, sanitizeHar).",
-      "blackboardText": "Professor Ri points at the final chalk arrow: good security tooling closes the loop by helping users capture clean input, inspect metrics, verify redactions, and export only what is needed to diagnose the bug.",
+      "blackboardText": "Ri points at the final chalk arrow: good security tooling closes the loop by helping users capture clean input, inspect metrics, verify redactions, and export only what is needed to diagnose the bug.",
       "blackboardDiagram": "[Browser Capture Guide] -> [Import] -> [Analyze + Sanitize] -> [Export Report]",
       "architectureDiagram": {
         "nodes": [
