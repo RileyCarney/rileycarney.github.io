@@ -59,6 +59,17 @@
     });
   }
 
+  function validateOrderGroupName(name) {
+    const trimmed = normalizeName(name);
+    if (!trimmed) {
+      return { ok: false, error: 'Order group name is required.' };
+    }
+    if (trimmed.length > 80) {
+      return { ok: false, error: 'Order group name must be 80 characters or fewer.' };
+    }
+    return { ok: true, value: trimmed };
+  }
+
   function validateOrderId(orderId) {
     const trimmed = normalizeName(orderId);
     if (!trimmed) {
@@ -143,6 +154,28 @@
       });
     }
 
+    const orderGroups = [];
+    if (raw.orderGroups !== undefined) {
+      if (!Array.isArray(raw.orderGroups)) {
+        return { ok: false, error: 'Invalid backup: "orderGroups" must be an array.' };
+      }
+      for (let i = 0; i < raw.orderGroups.length; i++) {
+        const g = raw.orderGroups[i];
+        if (!isPlainObject(g)) {
+          return { ok: false, error: `Invalid orderGroups[${i}]: expected an object.` };
+        }
+        const nameCheck = validateOrderGroupName(g.name);
+        if (!nameCheck.ok) {
+          return { ok: false, error: `Invalid orderGroups[${i}]: ${nameCheck.error}` };
+        }
+        orderGroups.push({
+          id: typeof g.id === 'string' && g.id.trim() ? g.id.trim() : generateUid(),
+          name: nameCheck.value,
+          createdAt: typeof g.createdAt === 'number' && Number.isFinite(g.createdAt) ? g.createdAt : Date.now()
+        });
+      }
+    }
+
     const orders = [];
     for (let i = 0; i < raw.orders.length; i++) {
       const o = raw.orders[i];
@@ -159,6 +192,9 @@
       };
       if (typeof o.placedDate === 'string' && normalizeName(o.placedDate)) {
         sanitizedOrder.placedDate = normalizeName(o.placedDate);
+      }
+      if (typeof o.groupId === 'string' && o.groupId.trim()) {
+        sanitizedOrder.groupId = o.groupId.trim();
       }
       orders.push(sanitizedOrder);
     }
@@ -214,13 +250,14 @@
         version: SCHEMA_VERSION,
         exportedAt: typeof raw.exportedAt === 'string' ? raw.exportedAt : new Date().toISOString(),
         returnTypes,
+        orderGroups,
         orders,
         items
       }
     };
   }
 
-  function buildExportPayload({ returnTypes, orders, items }) {
+  function buildExportPayload({ returnTypes, orderGroups, orders, items }) {
     const typeList = (returnTypes || [])
       .slice()
       .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || (a.id ?? 0) - (b.id ?? 0))
@@ -232,6 +269,12 @@
 
     const typeById = new Map(typeList.map((t) => [t.id, t]));
 
+    const groupList = (orderGroups || []).map((g) => ({
+      id: g.id,
+      name: g.name,
+      createdAt: g.createdAt
+    }));
+
     const orderList = (orders || []).map((o) => {
       const out = {
         orderId: o.orderId,
@@ -239,6 +282,9 @@
       };
       if (typeof o.placedDate === 'string' && normalizeName(o.placedDate)) {
         out.placedDate = normalizeName(o.placedDate);
+      }
+      if (typeof o.groupId === 'string' && o.groupId.trim()) {
+        out.groupId = o.groupId.trim();
       }
       return out;
     });
@@ -275,6 +321,7 @@
       version: SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
       returnTypes: typeList,
+      orderGroups: groupList,
       orders: orderList,
       items: itemList
     };
@@ -282,10 +329,12 @@
 
   function planMerge({ existing, incoming }) {
     const existingTypes = Array.isArray(existing?.returnTypes) ? existing.returnTypes : [];
+    const existingGroups = Array.isArray(existing?.orderGroups) ? existing.orderGroups : [];
     const existingOrders = Array.isArray(existing?.orders) ? existing.orders : [];
     const existingItems = Array.isArray(existing?.items) ? existing.items : [];
 
     const incomingTypes = Array.isArray(incoming?.returnTypes) ? incoming.returnTypes : [];
+    const incomingGroups = Array.isArray(incoming?.orderGroups) ? incoming.orderGroups : [];
     const incomingOrders = Array.isArray(incoming?.orders) ? incoming.orders : [];
     const incomingItems = Array.isArray(incoming?.items) ? incoming.items : [];
 
@@ -329,6 +378,39 @@
       }
     }
 
+    // Order groups matched by case-insensitive trimmed name.
+    const existingGroupByKey = new Map();
+    const existingGroupIds = new Set();
+    for (const g of existingGroups) {
+      existingGroupByKey.set(nameKey(g.name), g);
+      if (g.id) existingGroupIds.add(g.id);
+    }
+    const newOrderGroups = [];
+    const groupIdMap = new Map();
+    const addedGroupByKey = new Map();
+    for (const g of incomingGroups) {
+      const k = nameKey(g.name);
+      if (!k) continue;
+      if (existingGroupByKey.has(k)) {
+        groupIdMap.set(g.id, existingGroupByKey.get(k).id);
+      } else if (addedGroupByKey.has(k)) {
+        groupIdMap.set(g.id, addedGroupByKey.get(k).id);
+      } else {
+        const nextId = (typeof g.id === 'string' && g.id.trim() && !existingGroupIds.has(g.id.trim()))
+          ? g.id.trim()
+          : generateUid();
+        existingGroupIds.add(nextId);
+        const entry = {
+          id: nextId,
+          name: normalizeName(g.name),
+          createdAt: typeof g.createdAt === 'number' ? g.createdAt : Date.now()
+        };
+        newOrderGroups.push(entry);
+        addedGroupByKey.set(k, entry);
+        groupIdMap.set(g.id, nextId);
+      }
+    }
+
     // Orders matched by exact trimmed orderId.
     const validOrderIds = new Set(existingOrders.map((o) => o.orderId));
     const newOrders = [];
@@ -346,6 +428,10 @@
         };
         if (typeof o.placedDate === 'string' && normalizeName(o.placedDate)) {
           orderEntry.placedDate = normalizeName(o.placedDate);
+        }
+        if (typeof o.groupId === 'string' && o.groupId.trim()) {
+          const mappedGroupId = groupIdMap.get(o.groupId.trim()) || (existingGroupIds.has(o.groupId.trim()) ? o.groupId.trim() : null);
+          if (mappedGroupId) orderEntry.groupId = mappedGroupId;
         }
         newOrders.push(orderEntry);
       }
@@ -416,6 +502,7 @@
     return {
       newReturnTypes: newReturnTypes.map(({ name, sort }) => ({ name, sort })),
       returnTypeIdMap,
+      newOrderGroups,
       newOrders,
       newItems,
       stats: {
@@ -495,6 +582,7 @@
     normalizeName,
     nameKey,
     isDuplicateTypeName,
+    validateOrderGroupName,
     validateOrderId,
     validateImageFile,
     validatePayload,

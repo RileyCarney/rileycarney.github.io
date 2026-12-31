@@ -464,3 +464,49 @@ The seller has approved your return request.
   assert.equal(badCheck.ok, true);
   assert.equal(badCheck.data.items[0].imageUrl, undefined);
 });
+
+test('orderGroups validate, round-trip through export/import, and merge with order groupId remapping', () => {
+  assert.equal(IO.validateOrderGroupName('   ').ok, false);
+  assert.equal(IO.validateOrderGroupName('December Returns').ok, true);
+
+  const payload = IO.buildExportPayload({
+    returnTypes: [{ id: 1, name: 'UPS', sort: 0 }],
+    orderGroups: [{ id: 'grp-1', name: 'Holiday Batch', createdAt: 1700000000000 }],
+    orders: [
+      { orderId: '113-1111111-1111111', createdAt: 1700000000001, groupId: 'grp-1' },
+      { orderId: '113-2222222-2222222', createdAt: 1700000000002 }
+    ],
+    items: []
+  });
+
+  const check = IO.validatePayload(payload);
+  assert.equal(check.ok, true);
+  assert.equal(check.data.orderGroups.length, 1);
+  assert.equal(check.data.orderGroups[0].name, 'Holiday Batch');
+  assert.equal(check.data.orders[0].groupId, 'grp-1');
+  assert.equal(check.data.orders[1].groupId, undefined);
+
+  // Merging into existing DB with same group name (different casing & id) remaps order.groupId
+  const mergePlan = IO.planMerge({
+    existing: {
+      returnTypes: [],
+      orderGroups: [{ id: 'existing-grp-id', name: 'holiday batch', createdAt: 1600000000000 }],
+      orders: [],
+      items: []
+    },
+    incoming: check.data
+  });
+
+  assert.equal(mergePlan.newOrderGroups.length, 0);
+  assert.equal(mergePlan.newOrders.length, 2);
+  assert.equal(mergePlan.newOrders[0].groupId, 'existing-grp-id');
+  assert.equal(mergePlan.newOrders[1].groupId, undefined);
+
+  // Merging a brand-new group preserves it and links orders to it
+  const freshMerge = IO.planMerge({
+    existing: { returnTypes: [], orderGroups: [], orders: [], items: [] },
+    incoming: check.data
+  });
+  assert.equal(freshMerge.newOrderGroups.length, 1);
+  assert.equal(freshMerge.newOrders[0].groupId, freshMerge.newOrderGroups[0].id);
+});

@@ -75,6 +75,13 @@
         </button>
       </div>
       <div class="toolbar-group">
+        <button type="button" id="btn-order-group" class="btn" title="Group orders together" aria-label="Create order group">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <path d="M3 6h6l2 2h10v11H3V6z"/>
+            <path d="M7 12h10M7 15h6"/>
+          </svg>
+          <span>Order group</span>
+        </button>
         <button type="button" id="btn-new-order" class="btn" title="Create order group" aria-label="Create new order group">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
             <path d="M3 6h6l2 2h10v11H3V6z"/>
@@ -211,6 +218,39 @@
       <div class="modal-footer">
         <button type="button" id="btn-order-cancel" class="btn">Cancel</button>
         <button type="submit" id="btn-order-save" class="btn btn-primary">Create Order</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Order Group Modal -->
+  <div id="order-group-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="order-group-modal-title" hidden>
+    <form id="order-group-form" class="modal-box" novalidate>
+      <div class="modal-header">
+        <h2 id="order-group-modal-title" class="modal-title">Order Group</h2>
+        <button type="button" id="btn-order-group-close" class="btn btn-sm btn-icon" aria-label="Close order group dialog">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="order-group-form-error" class="field-error" role="alert" hidden></div>
+        <div class="field">
+          <label for="order-group-name-input" class="field-label">Group Name</label>
+          <input type="text" id="order-group-name-input" class="input" placeholder="e.g. Whole Foods Batch or December Returns" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <span class="field-label">Orders in This Group</span>
+          <div id="order-group-orders-list" class="order-group-checklist" aria-label="Select orders for this group"></div>
+          <span class="field-hint">Selected orders will be nested inside this group on the main list. Deleting a group only ungroups its orders.</span>
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-split">
+        <button type="button" id="btn-order-group-delete" class="btn btn-danger" hidden>Ungroup &amp; Delete</button>
+        <div class="toolbar-group">
+          <button type="button" id="btn-order-group-cancel" class="btn">Cancel</button>
+          <button type="submit" id="btn-order-group-save" class="btn btn-primary">Save Group</button>
+        </div>
       </div>
     </form>
   </div>

@@ -8,12 +8,15 @@
   const state = {
     items: [],
     orders: [],
+    orderGroups: [],
     returnTypes: [],
     nextItemId: 1,
     removeMode: false,
     searchQuery: '',
     selectedItemIds: new Set(),
     collapsedGroups: new Set(),
+    collapsedOrderGroups: new Set(),
+    editingOrderGroupId: null,
     editingItemId: null,
     draftImageBlob: null,
     draftImageChanged: false,
@@ -75,6 +78,13 @@
     return svg;
   }
 
+  function makeEditSvg() {
+    const svg = svgEl('svg', { viewBox: '0 0 24 24', width: 14, height: 14, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'square', 'aria-hidden': 'true' });
+    svg.appendChild(svgEl('path', { d: 'M4 20h4l10.5-10.5-4-4L4 16v4z' }));
+    svg.appendChild(svgEl('path', { d: 'M13.5 6.5l4 4' }));
+    return svg;
+  }
+
   function makeQrPlaceholderSvg() {
     const svg = svgEl('svg', { viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'square', 'aria-hidden': 'true' });
     svg.appendChild(svgEl('rect', { x: 3, y: 3, width: 7, height: 7 }));
@@ -126,6 +136,12 @@
     return raw.trim().toLowerCase().split(/\s+/).filter(Boolean);
   }
 
+  function orderGroupMatchesTokens(group, tokens) {
+    if (tokens.length === 0) return true;
+    const hay = String(group.name || '').toLowerCase();
+    return tokens.every((tok) => hay.includes(tok));
+  }
+
   function orderMatchesTokens(order, tokens) {
     if (tokens.length === 0) return true;
     const hay = [
@@ -157,6 +173,44 @@
     return tokens.every((tok) => hay.includes(tok));
   }
 
+  function getVisibleItems() {
+    const tokens = tokenizeQuery(state.searchQuery);
+    if (tokens.length === 0) return state.items;
+
+    const orderSet = new Set(state.orders.map((o) => o.orderId));
+    const grouped = new Map();
+    for (const o of state.orders) {
+      grouped.set(o.orderId, []);
+    }
+    const unassigned = [];
+    for (const it of state.items) {
+      if (it.orderId && orderSet.has(it.orderId)) {
+        grouped.get(it.orderId).push(it);
+      } else {
+        unassigned.push(it);
+      }
+    }
+
+    const visible = [];
+    const groupById = new Map(state.orderGroups.map((g) => [g.id, g]));
+    for (const o of state.orders) {
+      const allGroupItems = grouped.get(o.orderId) || [];
+      const parentGroup = o.groupId ? groupById.get(o.groupId) : null;
+      const parentMatches = parentGroup ? orderGroupMatchesTokens(parentGroup, tokens) : false;
+      if (parentMatches || orderMatchesTokens(o, tokens)) {
+        visible.push(...allGroupItems);
+      } else {
+        for (const it of allGroupItems) {
+          if (itemMatchesTokens(it, tokens, o.placedDate)) visible.push(it);
+        }
+      }
+    }
+    for (const it of unassigned) {
+      if (itemMatchesTokens(it, tokens, '')) visible.push(it);
+    }
+    return visible;
+  }
+
   function clearSearch(shouldFocus) {
     state.searchQuery = '';
     const input = $('search-input');
@@ -170,6 +224,7 @@
   function applyDbState(dbState) {
     state.items = dbState.items;
     state.orders = dbState.orders;
+    state.orderGroups = Array.isArray(dbState.orderGroups) ? dbState.orderGroups : [];
     state.returnTypes = dbState.returnTypes;
     state.nextItemId = dbState.nextItemId;
 
@@ -234,7 +289,49 @@
     let renderedGroups = 0;
     let visibleItems = 0;
 
+    // Partition orders into user-defined Order Groups and top-level ungrouped orders.
+    const orderGroupMap = new Map(state.orderGroups.map((g) => [g.id, g]));
+    const ordersByGroupId = new Map();
+    for (const g of state.orderGroups) {
+      ordersByGroupId.set(g.id, []);
+    }
+    const ungroupedOrders = [];
     for (const o of state.orders) {
+      if (o.groupId && orderGroupMap.has(o.groupId)) {
+        ordersByGroupId.get(o.groupId).push(o);
+      } else {
+        ungroupedOrders.push(o);
+      }
+    }
+
+    for (const g of state.orderGroups) {
+      const memberOrders = ordersByGroupId.get(g.id) || [];
+      const groupEntries = [];
+      let groupVisibleItemCount = 0;
+      const groupNameMatches = isSearching && orderGroupMatchesTokens(g, tokens);
+
+      for (const o of memberOrders) {
+        const allGroupItems = grouped.get(o.orderId) || [];
+        if (isSearching && !groupNameMatches) {
+          const orderMatches = orderMatchesTokens(o, tokens);
+          const matchingItems = allGroupItems.filter((it) => itemMatchesTokens(it, tokens, o.placedDate));
+          if (!orderMatches && matchingItems.length === 0) continue;
+          const displayItems = orderMatches ? allGroupItems : matchingItems;
+          groupVisibleItemCount += displayItems.length;
+          groupEntries.push({ order: o, displayItems, forceExpanded: true });
+        } else {
+          groupVisibleItemCount += allGroupItems.length;
+          groupEntries.push({ order: o, displayItems: allGroupItems, forceExpanded: isSearching });
+        }
+      }
+
+      if (isSearching && !groupNameMatches && groupEntries.length === 0) continue;
+      visibleItems += groupVisibleItemCount;
+      renderedGroups++;
+      container.appendChild(renderOrderGroup(g, groupEntries, isSearching));
+    }
+
+    for (const o of ungroupedOrders) {
       const allGroupItems = grouped.get(o.orderId) || [];
       if (isSearching) {
         const orderMatches = orderMatchesTokens(o, tokens);
@@ -276,6 +373,93 @@
     }
 
     updateRemoveFooter();
+  }
+
+  function renderOrderGroup(group, orderEntries, forceExpanded) {
+    const collapsed = !forceExpanded && state.collapsedOrderGroups.has(group.id);
+    const superEl = el('section', { className: 'order-supergroup' + (collapsed ? ' is-collapsed' : '') });
+    const allGroupItems = [];
+    for (const entry of orderEntries) {
+      allGroupItems.push(...entry.displayItems);
+    }
+
+    const headerLeftChildren = [];
+    if (state.removeMode && allGroupItems.length > 0) {
+      const allSelected = allGroupItems.every((it) => state.selectedItemIds.has(it.id));
+      const someSelected = allGroupItems.some((it) => state.selectedItemIds.has(it.id));
+      const selectAllCb = el('input', {
+        type: 'checkbox',
+        className: 'order-select-all',
+        'aria-label': `Select all items in order group ${group.name}`,
+        onchange: (e) => {
+          if (e.target.checked) {
+            allGroupItems.forEach((it) => state.selectedItemIds.add(it.id));
+          } else {
+            allGroupItems.forEach((it) => state.selectedItemIds.delete(it.id));
+          }
+          render();
+        }
+      });
+      selectAllCb.checked = allSelected;
+      selectAllCb.indeterminate = !allSelected && someSelected;
+      headerLeftChildren.push(selectAllCb);
+    }
+
+    const orderCountLabel = orderEntries.length === 1 ? '1 order' : `${orderEntries.length} orders`;
+    const toggleBtn = el('button', {
+      type: 'button',
+      className: 'order-toggle',
+      'aria-expanded': collapsed ? 'false' : 'true',
+      onclick: () => {
+        if (state.collapsedOrderGroups.has(group.id)) state.collapsedOrderGroups.delete(group.id);
+        else state.collapsedOrderGroups.add(group.id);
+        render();
+      }
+    }, [
+      el('span', { className: 'order-chevron' }, [makeChevronSvg()]),
+      el('span', { className: 'order-supergroup-badge', text: 'Group' }),
+      el('span', { className: 'order-supergroup-title', text: group.name }),
+      el('span', { className: 'order-date', text: orderCountLabel }),
+      el('span', { className: 'order-count', text: String(allGroupItems.length) })
+    ]);
+    headerLeftChildren.push(toggleBtn);
+
+    const headerActions = [];
+    if (!state.removeMode) {
+      headerActions.push(el('button', {
+        type: 'button',
+        className: 'btn btn-sm btn-icon',
+        title: `Edit order group ${group.name}`,
+        'aria-label': `Edit order group ${group.name}`,
+        onclick: () => openOrderGroupModal(group)
+      }, [makeEditSvg()]));
+      headerActions.push(el('button', {
+        type: 'button',
+        className: 'btn btn-sm btn-icon',
+        title: `Ungroup and delete ${group.name}`,
+        'aria-label': `Ungroup and delete ${group.name}`,
+        onclick: () => promptDeleteOrderGroup(group, orderEntries.length)
+      }, [makeTrashSvg()]));
+    }
+
+    superEl.appendChild(el('div', { className: 'order-supergroup-header' }, [
+      el('div', { className: 'order-header-left' }, headerLeftChildren),
+      headerActions.length > 0 ? el('div', { className: 'order-header-actions' }, headerActions) : null
+    ]));
+
+    if (!collapsed) {
+      const childrenEl = el('div', { className: 'order-supergroup-children' });
+      if (orderEntries.length === 0) {
+        childrenEl.appendChild(el('div', { className: 'order-supergroup-empty', text: 'No orders in this group yet. Click the edit icon to assign orders.' }));
+      } else {
+        for (const entry of orderEntries) {
+          childrenEl.appendChild(renderGroup(entry.order.orderId, entry.order.orderId, entry.displayItems, false, entry.forceExpanded, entry.order.placedDate));
+        }
+      }
+      superEl.appendChild(childrenEl);
+    }
+
+    return superEl;
   }
 
   function renderGroup(groupKey, label, items, isUnassigned, forceExpanded, placedDate) {
@@ -423,8 +607,12 @@
     const cb = $('cb-select-all');
     const label = $('select-all-label');
     if (!cb) return;
-    const total = state.items.length;
-    if (total === 0) {
+    const isSearching = tokenizeQuery(state.searchQuery).length > 0;
+    const tooltip = isSearching ? 'Select all filtered return items' : 'Select all return items';
+    cb.setAttribute('aria-label', tooltip);
+    if (label) label.title = tooltip;
+    const visibleItems = getVisibleItems();
+    if (visibleItems.length === 0) {
       cb.checked = false;
       cb.indeterminate = false;
       cb.disabled = true;
@@ -433,8 +621,8 @@
     }
     cb.disabled = false;
     if (label) label.classList.remove('is-disabled');
-    const allSelected = state.items.every((it) => state.selectedItemIds.has(it.id));
-    const someSelected = state.items.some((it) => state.selectedItemIds.has(it.id));
+    const allSelected = visibleItems.every((it) => state.selectedItemIds.has(it.id));
+    const someSelected = visibleItems.some((it) => state.selectedItemIds.has(it.id));
     cb.checked = allSelected;
     cb.indeterminate = !allSelected && someSelected;
   }
@@ -625,6 +813,110 @@
     } catch (err) {
       setItemFormError(err.message || 'Could not save item.');
     }
+  }
+
+  // Order Group Modal (group multiple orders under a parent section)
+  function openOrderGroupModal(group) {
+    $('order-group-form-error').hidden = true;
+    const isEditing = Boolean(group);
+    state.editingOrderGroupId = isEditing ? group.id : null;
+    $('order-group-modal-title').textContent = isEditing ? 'Edit Order Group' : 'Order Group';
+    $('order-group-name-input').value = isEditing ? group.name : '';
+    $('btn-order-group-delete').hidden = !isEditing;
+    $('btn-order-group-save').textContent = isEditing ? 'Save Changes' : 'Create Group';
+
+    const list = $('order-group-orders-list');
+    list.textContent = '';
+
+    const itemCounts = new Map();
+    for (const it of state.items) {
+      if (it.orderId) itemCounts.set(it.orderId, (itemCounts.get(it.orderId) || 0) + 1);
+    }
+    const groupNames = new Map(state.orderGroups.map((g) => [g.id, g.name]));
+
+    if (state.orders.length === 0) {
+      list.appendChild(el('div', { className: 'order-empty-note', text: 'No orders yet. You can create an empty group or add orders first.' }));
+    } else {
+      for (const o of state.orders) {
+        const cb = el('input', {
+          type: 'checkbox',
+          value: o.orderId
+        });
+        cb.checked = isEditing && o.groupId === group.id;
+        const count = itemCounts.get(o.orderId) || 0;
+        const subChildren = [
+          el('span', { text: count === 1 ? '1 item' : `${count} items` })
+        ];
+        if (o.placedDate) subChildren.push(el('span', { text: o.placedDate }));
+        if (o.groupId && (!isEditing || o.groupId !== group.id) && groupNames.has(o.groupId)) {
+          subChildren.push(el('span', { className: 'order-group-check-tag', text: `in ${groupNames.get(o.groupId)}` }));
+        }
+        list.appendChild(el('label', { className: 'order-group-check-row' }, [
+          cb,
+          el('div', { className: 'order-group-check-meta' }, [
+            el('span', { className: 'order-group-check-id', text: o.orderId }),
+            el('div', { className: 'order-group-check-sub' }, subChildren)
+          ])
+        ]));
+      }
+    }
+
+    $('order-group-modal').hidden = false;
+    $('order-group-name-input').focus();
+  }
+
+  function closeOrderGroupModal() {
+    $('order-group-modal').hidden = true;
+    state.editingOrderGroupId = null;
+  }
+
+  async function onOrderGroupFormSubmit(e) {
+    e.preventDefault();
+    const errBox = $('order-group-form-error');
+    errBox.hidden = true;
+    const name = $('order-group-name-input').value;
+    const checkedBoxes = $('order-group-orders-list').querySelectorAll('input[type="checkbox"]:checked');
+    const orderIds = Array.from(checkedBoxes, (cb) => cb.value);
+    try {
+      if (state.editingOrderGroupId) {
+        const updated = await DB.updateOrderGroup(state.editingOrderGroupId, name, orderIds);
+        closeOrderGroupModal();
+        await refresh();
+        showBanner(`Updated order group "${updated.name}".`, 'ok');
+      } else {
+        const created = await DB.addOrderGroup(name, orderIds);
+        closeOrderGroupModal();
+        await refresh();
+        showBanner(`Created order group "${created.name}".`, 'ok');
+      }
+    } catch (err) {
+      errBox.textContent = err.message || 'Could not save order group.';
+      errBox.hidden = false;
+    }
+  }
+
+  function promptDeleteOrderGroup(group, orderCount) {
+    const msg = orderCount > 0
+      ? `Delete order group "${group.name}"? Its ${orderCount} order(s) will NOT be deleted — they will return to the top level.`
+      : `Delete empty order group "${group.name}"?`;
+    openConfirm({
+      title: 'Delete Order Group',
+      message: msg,
+      okLabel: 'Ungroup & Delete',
+      okDanger: true,
+      onConfirm: async () => {
+        const moved = await DB.deleteOrderGroup(group.id);
+        state.collapsedOrderGroups.delete(group.id);
+        closeOrderGroupModal();
+        await refresh();
+        showBanner(
+          moved > 0
+            ? `Deleted order group "${group.name}"; ungrouped ${moved} order(s).`
+            : `Deleted order group "${group.name}".`,
+          'ok'
+        );
+      }
+    });
   }
 
   // New Order Modal
@@ -926,6 +1218,7 @@
       }
       const payload = IO.buildExportPayload({
         returnTypes: dbState.returnTypes,
+        orderGroups: dbState.orderGroups,
         orders: dbState.orders,
         items: itemsWithUrls
       });
@@ -1051,6 +1344,8 @@
   function mergePayloadsForReplace(payloads) {
     const mergedReturnTypes = [];
     const seenTypes = new Set();
+    const mergedOrderGroups = [];
+    const seenGroups = new Set();
     const mergedOrders = [];
     const seenOrders = new Set();
     const mergedItems = [];
@@ -1066,6 +1361,12 @@
           name: t.name,
           sort: mergedReturnTypes.length
         });
+      }
+      for (const g of (p.orderGroups || [])) {
+        const key = g.id || IO.nameKey(g.name);
+        if (!key || seenGroups.has(key)) continue;
+        seenGroups.add(key);
+        mergedOrderGroups.push(g);
       }
       for (const o of (p.orders || [])) {
         if (!o.orderId || seenOrders.has(o.orderId)) continue;
@@ -1084,6 +1385,7 @@
       version: IO.SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
       returnTypes: mergedReturnTypes,
+      orderGroups: mergedOrderGroups,
       orders: mergedOrders,
       items: mergedItems
     };
@@ -1455,15 +1757,16 @@
     }
     $('btn-add-item').addEventListener('click', () => openItemModal(null));
     $('cb-select-all').addEventListener('change', (e) => {
-      if (state.items.length === 0) {
+      const visibleItems = getVisibleItems();
+      if (visibleItems.length === 0) {
         e.target.checked = false;
         return;
       }
       if (e.target.checked) {
         state.removeMode = true;
-        state.items.forEach((it) => state.selectedItemIds.add(it.id));
+        visibleItems.forEach((it) => state.selectedItemIds.add(it.id));
       } else {
-        state.selectedItemIds.clear();
+        visibleItems.forEach((it) => state.selectedItemIds.delete(it.id));
       }
       render();
     });
@@ -1478,6 +1781,7 @@
       render();
     });
     $('btn-remove-confirm').addEventListener('click', promptDeleteSelectedItems);
+    $('btn-order-group').addEventListener('click', () => openOrderGroupModal(null));
     $('btn-new-order').addEventListener('click', openOrderModal);
     $('btn-settings').addEventListener('click', openSettingsModal);
 
@@ -1562,6 +1866,18 @@
       updateDraftPreview();
     });
 
+    // Order group modal
+    $('order-group-form').addEventListener('submit', onOrderGroupFormSubmit);
+    $('btn-order-group-close').addEventListener('click', closeOrderGroupModal);
+    $('btn-order-group-cancel').addEventListener('click', closeOrderGroupModal);
+    $('btn-order-group-delete').addEventListener('click', () => {
+      if (!state.editingOrderGroupId) return;
+      const g = state.orderGroups.find((x) => x.id === state.editingOrderGroupId);
+      if (!g) return;
+      const count = state.orders.filter((o) => o.groupId === g.id).length;
+      promptDeleteOrderGroup(g, count);
+    });
+
     // Order modal
     $('order-form').addEventListener('submit', onOrderFormSubmit);
     $('btn-order-close').addEventListener('click', closeOrderModal);
@@ -1620,6 +1936,7 @@
     // Backdrop clicks close modals
     [
       ['item-modal', closeItemModal],
+      ['order-group-modal', closeOrderGroupModal],
       ['order-modal', closeOrderModal],
       ['types-modal', closeTypesModal],
       ['settings-modal', closeSettingsModal],
@@ -1636,6 +1953,7 @@
       if (!$('lightbox').hidden) closeLightbox();
       else if (!$('confirm-modal').hidden) closeConfirm();
       else if (!$('types-modal').hidden) closeTypesModal();
+      else if (!$('order-group-modal').hidden) closeOrderGroupModal();
       else if (!$('order-modal').hidden) closeOrderModal();
       else if (!$('settings-modal').hidden) closeSettingsModal();
       else if (!$('item-modal').hidden) closeItemModal();
@@ -1670,7 +1988,7 @@
   window.addEventListener('carnsi:auth-changed', function (ev) {
     const authed = Boolean(ev && ev.detail && ev.detail.authenticated);
     if (!authed) {
-      try { applyDbState({ items: [], orders: [], returnTypes: [], lastAllocatedId: 0 }); } catch (_e) { /* ignore */ }
+      try { applyDbState({ items: [], orders: [], orderGroups: [], returnTypes: [], lastAllocatedId: 0 }); } catch (_e) { /* ignore */ }
       return;
     }
     boot();

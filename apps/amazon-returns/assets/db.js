@@ -4,7 +4,7 @@
 
   const IO = root.AmazonReturnsIO;
   const DB_NAME = 'amazon-returns';
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
 
   let dbPromise = null;
 
@@ -55,6 +55,9 @@
         if (!db.objectStoreNames.contains('meta')) {
           db.createObjectStore('meta', { keyPath: 'key' });
         }
+        if (!db.objectStoreNames.contains('orderGroups')) {
+          db.createObjectStore('orderGroups', { keyPath: 'id' });
+        }
       };
       req.onsuccess = () => resolve(req.result);
       req.onblocked = () => {
@@ -93,16 +96,18 @@
 
   async function getAllState() {
     const db = await openDb();
-    const tx = db.transaction(['items', 'orders', 'returnTypes', 'meta'], 'readonly');
-    const [items, orders, returnTypes, lastIdRec] = await Promise.all([
+    const tx = db.transaction(['items', 'orders', 'orderGroups', 'returnTypes', 'meta'], 'readonly');
+    const [items, orders, orderGroups, returnTypes, lastIdRec] = await Promise.all([
       reqToPromise(tx.objectStore('items').getAll()),
       reqToPromise(tx.objectStore('orders').getAll()),
+      reqToPromise(tx.objectStore('orderGroups').getAll()),
       reqToPromise(tx.objectStore('returnTypes').getAll()),
       reqToPromise(tx.objectStore('meta').get('lastAllocatedId'))
     ]);
     await txDone(tx);
 
     returnTypes.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || a.id - b.id);
+    orderGroups.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0) || a.name.localeCompare(b.name));
     orders.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0) || a.orderId.localeCompare(b.orderId));
     items.sort((a, b) => (b.id ?? 0) - (a.id ?? 0));
 
@@ -115,6 +120,7 @@
     return {
       items,
       orders,
+      orderGroups,
       returnTypes,
       nextItemId: lastAllocatedId + 1
     };
@@ -222,6 +228,84 @@
     return affected.length;
   }
 
+  async function addOrderGroup(name, orderIds) {
+    const check = IO.validateOrderGroupName(name);
+    if (!check.ok) throw new Error(check.error);
+    const db = await openDb();
+    const tx = db.transaction(['orderGroups', 'orders'], 'readwrite');
+    const groupsStore = tx.objectStore('orderGroups');
+    const ordersStore = tx.objectStore('orders');
+    const existingGroups = await reqToPromise(groupsStore.getAll());
+    const key = IO.nameKey(check.value);
+    if (existingGroups.some((g) => IO.nameKey(g.name) === key)) {
+      throw new Error(`Order group "${check.value}" already exists.`);
+    }
+    const record = {
+      id: IO.generateUid(),
+      name: check.value,
+      createdAt: Date.now()
+    };
+    await reqToPromise(groupsStore.add(record));
+    const selected = new Set(Array.isArray(orderIds) ? orderIds : []);
+    if (selected.size > 0) {
+      const allOrders = await reqToPromise(ordersStore.getAll());
+      for (const o of allOrders) {
+        if (selected.has(o.orderId)) {
+          ordersStore.put({ ...o, groupId: record.id });
+        }
+      }
+    }
+    await txDone(tx);
+    return record;
+  }
+
+  async function updateOrderGroup(id, name, orderIds) {
+    const check = IO.validateOrderGroupName(name);
+    if (!check.ok) throw new Error(check.error);
+    const db = await openDb();
+    const tx = db.transaction(['orderGroups', 'orders'], 'readwrite');
+    const groupsStore = tx.objectStore('orderGroups');
+    const ordersStore = tx.objectStore('orders');
+    const existingGroups = await reqToPromise(groupsStore.getAll());
+    const target = existingGroups.find((g) => g.id === id);
+    if (!target) throw new Error('Order group not found.');
+    const key = IO.nameKey(check.value);
+    if (existingGroups.some((g) => g.id !== id && IO.nameKey(g.name) === key)) {
+      throw new Error(`Order group "${check.value}" already exists.`);
+    }
+    const updated = { ...target, name: check.value };
+    await reqToPromise(groupsStore.put(updated));
+    const selected = new Set(Array.isArray(orderIds) ? orderIds : []);
+    const allOrders = await reqToPromise(ordersStore.getAll());
+    for (const o of allOrders) {
+      if (selected.has(o.orderId) && o.groupId !== id) {
+        ordersStore.put({ ...o, groupId: id });
+      } else if (!selected.has(o.orderId) && o.groupId === id) {
+        ordersStore.put({ ...o, groupId: null });
+      }
+    }
+    await txDone(tx);
+    return updated;
+  }
+
+  async function deleteOrderGroup(id) {
+    const db = await openDb();
+    const tx = db.transaction(['orderGroups', 'orders'], 'readwrite');
+    const groupsStore = tx.objectStore('orderGroups');
+    const ordersStore = tx.objectStore('orders');
+    const allOrders = await reqToPromise(ordersStore.getAll());
+    let moved = 0;
+    for (const o of allOrders) {
+      if (o.groupId === id) {
+        ordersStore.put({ ...o, groupId: null });
+        moved++;
+      }
+    }
+    groupsStore.delete(id);
+    await txDone(tx);
+    return moved;
+  }
+
   async function addReturnType(name) {
     const trimmed = IO.normalizeName(name);
     if (!trimmed) throw new Error('Return type name is required.');
@@ -323,21 +407,23 @@
 
   async function importMerge(incoming) {
     const db = await openDb();
-    const tx = db.transaction(['items', 'orders', 'returnTypes', 'meta'], 'readwrite');
+    const tx = db.transaction(['items', 'orders', 'orderGroups', 'returnTypes', 'meta'], 'readwrite');
     const itemsStore = tx.objectStore('items');
     const ordersStore = tx.objectStore('orders');
+    const groupsStore = tx.objectStore('orderGroups');
     const typesStore = tx.objectStore('returnTypes');
     const metaStore = tx.objectStore('meta');
 
-    const [existingItems, existingOrders, existingTypes, lastIdRec] = await Promise.all([
+    const [existingItems, existingOrders, existingGroups, existingTypes, lastIdRec] = await Promise.all([
       reqToPromise(itemsStore.getAll()),
       reqToPromise(ordersStore.getAll()),
+      reqToPromise(groupsStore.getAll()),
       reqToPromise(typesStore.getAll()),
       reqToPromise(metaStore.get('lastAllocatedId'))
     ]);
 
     const plan = IO.planMerge({
-      existing: { items: existingItems, orders: existingOrders, returnTypes: existingTypes },
+      existing: { items: existingItems, orders: existingOrders, orderGroups: existingGroups, returnTypes: existingTypes },
       incoming
     });
 
@@ -348,10 +434,16 @@
       addedTypeIds.push(newTypeId);
     }
 
+    // Add missing order groups.
+    for (const g of plan.newOrderGroups) {
+      await reqToPromise(groupsStore.add({ id: g.id, name: g.name, createdAt: g.createdAt }));
+    }
+
     // Add missing orders.
     for (const o of plan.newOrders) {
       const orderRecord = { orderId: o.orderId, createdAt: o.createdAt };
       if (o.placedDate) orderRecord.placedDate = o.placedDate;
+      if (o.groupId) orderRecord.groupId = o.groupId;
       await reqToPromise(ordersStore.add(orderRecord));
     }
 
@@ -404,15 +496,17 @@
 
   async function importReplace(incoming) {
     const db = await openDb();
-    const tx = db.transaction(['items', 'orders', 'returnTypes', 'meta'], 'readwrite');
+    const tx = db.transaction(['items', 'orders', 'orderGroups', 'returnTypes', 'meta'], 'readwrite');
     const itemsStore = tx.objectStore('items');
     const ordersStore = tx.objectStore('orders');
+    const groupsStore = tx.objectStore('orderGroups');
     const typesStore = tx.objectStore('returnTypes');
     const metaStore = tx.objectStore('meta');
 
     await Promise.all([
       reqToPromise(itemsStore.clear()),
       reqToPromise(ordersStore.clear()),
+      reqToPromise(groupsStore.clear()),
       reqToPromise(typesStore.clear())
     ]);
 
@@ -436,6 +530,21 @@
       typeNameMap.set(IO.nameKey(t.name), newId);
     }
 
+    const validGroupIds = new Set();
+    for (const g of (incoming.orderGroups || [])) {
+      const gName = IO.normalizeName(g.name);
+      if (!gName) continue;
+      const gid = typeof g.id === 'string' && g.id.trim() && !validGroupIds.has(g.id.trim())
+        ? g.id.trim()
+        : IO.generateUid();
+      validGroupIds.add(gid);
+      await reqToPromise(groupsStore.add({
+        id: gid,
+        name: gName,
+        createdAt: typeof g.createdAt === 'number' ? g.createdAt : Date.now()
+      }));
+    }
+
     const validOrderIds = new Set();
     let ordersAdded = 0;
     for (const o of (incoming.orders || [])) {
@@ -448,6 +557,9 @@
       };
       if (typeof o.placedDate === 'string' && IO.normalizeName(o.placedDate)) {
         orderRecord.placedDate = IO.normalizeName(o.placedDate);
+      }
+      if (typeof o.groupId === 'string' && validGroupIds.has(o.groupId.trim())) {
+        orderRecord.groupId = o.groupId.trim();
       }
       await reqToPromise(ordersStore.add(orderRecord));
       ordersAdded++;
@@ -526,6 +638,9 @@
     deleteItems,
     addOrder,
     deleteOrder,
+    addOrderGroup,
+    updateOrderGroup,
+    deleteOrderGroup,
     addReturnType,
     renameReturnType,
     reorderReturnTypes,
