@@ -139,37 +139,25 @@ test('default always-locked entries are seeded and immutable for guests, members
   VFS.resetConfig();
 });
 
-test('guest users can import audio files, create nested folders, move, read, and delete unlocked items under /data/', async () => {
+test('guest users are blocked from unencrypted file writes under /data/', async () => {
   const storage = makeMemoryVfsStorage();
   VFS.resetConfig();
   VFS.configure({ storage, session: makeGuestSession(), iam: null });
 
-  const folder = await VFS.createFolder('/data/music/synth/80s');
-  assert.equal(folder.path, '/data/music/synth/80s');
-  assert.equal(folder.type, 'dir');
-
   const fakeMp3 = new Uint8Array([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00]);
-  const stored = await VFS.putFile('/data/music/synth/80s/neon.mp3', fakeMp3, 'audio/mpeg');
-  assert.equal(stored.size, fakeMp3.byteLength);
-  assert.equal(stored.mimeType, 'audio/mpeg');
+  await assert.rejects(
+    () => VFS.putFile('/data/music/synth/80s/neon.mp3', fakeMp3, 'audio/mpeg'),
+    (e) => e && e.code === 'AUTH_REQUIRED'
+  );
+  await assert.rejects(
+    () => VFS.putFile('/data/notes.txt', 'hello world', 'text/plain'),
+    (e) => e && e.code === 'AUTH_REQUIRED'
+  );
 
-  await VFS.putFile('/data/notes.txt', 'hello world', 'text/plain');
-
-  const audioList = await VFS.listAudioFiles('/data');
-  assert.equal(audioList.length, 1);
-  assert.equal(audioList[0].path, '/data/music/synth/80s/neon.mp3');
-
-  const read = await VFS.readFile('/data/music/synth/80s/neon.mp3');
-  assert.deepEqual(Array.from(read.bytes), Array.from(fakeMp3));
-
-  const moved = await VFS.moveEntry('/data/music/synth/80s/neon.mp3', '/data/music/neon.mp3');
-  assert.equal(moved.path, '/data/music/neon.mp3');
-
-  await VFS.deleteEntry('/data/music/neon.mp3');
+  // Guests can still read seeded system defaults
+  const readme = await VFS.readFile('/data/README.txt');
+  assert.ok(readme && typeof readme.text === 'string');
   assert.equal((await VFS.listAudioFiles('/data')).length, 0);
-
-  await VFS.deleteEntry('/data/music/synth');
-  assert.equal(await VFS.getEntry('/data/music/synth'), null);
 
   VFS.resetConfig();
 });
@@ -310,7 +298,7 @@ test('apps/music-player/index.html defines strict CSP with media-src, no-referre
   assert.ok(!/<script\b(?![^>]*\bsrc=)[^>]*>/i.test(html), 'music-player/index.html must not contain inline scripts');
 });
 
-test('LOGS_ROOT and user logs folders are default-locked and support guest and encrypted .log files', async () => {
+test('LOGS_ROOT and user logs folders are default-locked, block guest writes, and encrypt signed-in .log files', async () => {
   assert.equal(VFS.LOGS_ROOT, '/data/logs');
   const rawLs = makeMemoryLocalStorage();
   const org = RCIAM.createOrg('Log Org', 'alice', { rawStorage: rawLs });
@@ -332,9 +320,10 @@ test('LOGS_ROOT and user logs folders are default-locked and support guest and e
   assert.ok(guestLogsDir, 'guest /data/logs must be seeded');
   assert.equal(guestLogsDir.defaultLocked, true);
 
-  await VFS.putFile('/data/logs/session-guest.log', '[12:00:00] Guest boot\n', 'text/plain; charset=utf-8', guestOpts);
-  const guestLog = await VFS.readFile('/data/logs/session-guest.log', guestOpts);
-  assert.equal(guestLog.text, '[12:00:00] Guest boot\n');
+  await assert.rejects(
+    () => VFS.putFile('/data/logs/session-guest.log', '[12:00:00] Guest boot\n', 'text/plain; charset=utf-8', guestOpts),
+    (e) => e && e.code === 'AUTH_REQUIRED'
+  );
 
   assert.equal(VFS.getUserLogsRoot(bobOpts), '/data/bob/logs');
   const bobEntries = await VFS.listAll(bobOpts);

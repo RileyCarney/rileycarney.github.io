@@ -1178,29 +1178,10 @@
         createdBy: ctx.actor.username
       };
     } else {
-      const textVal = (typeof data === 'string')
-        ? data
-        : (isTextLike(name, resolvedMime) && bytes.byteLength <= 1024 * 1024 ? utf8Decode(bytes) : null);
-      record = {
-        path: norm,
-        parent: parentOf(norm),
-        name: name,
-        type: 'file',
-        mimeType: resolvedMime,
-        size: bytes.byteLength,
-        bytes: bytes,
-        text: textVal,
-        encrypted: false,
-        defaultLocked: false,
-        adminLock: null,
-        isProfileRoot: false,
-        ownerUsername: null,
-        ownerUserId: null,
-        orgId: null,
-        createdAt: existing ? (existing.createdAt || now) : now,
-        updatedAt: now,
-        createdBy: null
-      };
+      throw makeErr(
+        'AUTH_REQUIRED',
+        'Guest mode cannot write unencrypted files to /data/. Please sign in to save encrypted files.'
+      );
     }
 
     await ctx.storage.put(record);

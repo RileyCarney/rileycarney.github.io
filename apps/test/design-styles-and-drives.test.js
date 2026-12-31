@@ -80,15 +80,38 @@ test('design-style-catalog parses all 4 design apps with valid hex palettes and 
   assert.equal(Catalog.findCatalogMatches(deduped, 'icon:001')[0].source, 'icon-design');
 });
 
-test('encrypted-drives creates Vault v4 drives, encrypts files, enforces lock/unlock, and rejects traversal', async () => {
+test('encrypted-drives creates Vault v4 drives, encrypts files, enforces lock/unlock, blocks guests, and rejects traversal', async () => {
   const storage = makeMemoryDriveStorage();
-  Drives.resetConfig();
-  Drives.configure({ storage });
-
+  const guestSession = { getCurrentUser: () => null };
+  const userSession = { getCurrentUser: () => ({ id: 'u1', username: 'alice' }) };
   const passphrase = 'correct-horse-battery';
+
+  // Guests cannot create, list, unlock, or modify encrypted drives
+  Drives.resetConfig();
+  Drives.configure({ storage, session: guestSession });
+  assert.deepEqual(await Drives.listDrives(), []);
+  await assert.rejects(
+    () => Drives.createDrive({ name: 'GuestAttempt', passphrase, argon2: FAST_ARGON2 }),
+    (e) => e && e.code === 'AUTH_REQUIRED'
+  );
+
+  // Switch to signed-in user for normal encrypted drive operations
+  Drives.configure({ storage, session: userSession });
   const drv = await Drives.createDrive({ name: 'Secrets', passphrase, argon2: FAST_ARGON2 });
   assert.equal(drv.name, 'Secrets');
   assert.equal(drv.unlocked, true);
+
+  // Guest session cannot access or modify an existing drive even if previously created
+  Drives.configure({ storage, session: guestSession });
+  assert.deepEqual(await Drives.listDrives(), []);
+  await assert.rejects(() => Drives.unlockDrive(drv.id, passphrase), (e) => e && e.code === 'AUTH_REQUIRED');
+  await assert.rejects(() => Drives.listFiles(drv.id), (e) => e && e.code === 'AUTH_REQUIRED');
+  await assert.rejects(() => Drives.readFile(drv.id, 'notes/private.txt'), (e) => e && e.code === 'AUTH_REQUIRED');
+  await assert.rejects(() => Drives.putFile(drv.id, 'notes/guest.txt', 'nope'), (e) => e && e.code === 'AUTH_REQUIRED');
+  await assert.rejects(() => Drives.createFolder(drv.id, 'guest'), (e) => e && e.code === 'AUTH_REQUIRED');
+  await assert.rejects(() => Drives.deleteFile(drv.id, 'notes/private.txt'), (e) => e && e.code === 'AUTH_REQUIRED');
+  await assert.rejects(() => Drives.deleteDrive(drv.id), (e) => e && e.code === 'AUTH_REQUIRED');
+  Drives.configure({ storage, session: userSession });
 
   // Raw stored drive must never contain plaintext passphrase
   const rawDriveJson = JSON.stringify(storage._drives.get(drv.id));

@@ -38,6 +38,7 @@
 
   const _unlocked = new Map(); // driveId -> { ek, dk, pwBind, v4Context }
   let _storageOverride = null;
+  let _sessionOverride = null;
   let _dbPromise = null;
   let _lifecycleBound = false;
 
@@ -49,12 +50,37 @@
 
   function configure(deps) {
     _storageOverride = (deps && deps.storage) || null;
+    _sessionOverride = (deps && deps.session !== undefined) ? deps.session : null;
   }
 
   function resetConfig() {
     lockAll();
     _storageOverride = null;
+    _sessionOverride = null;
     resetDbConnection();
+  }
+
+  function getActiveUser() {
+    const session = _sessionOverride !== null ? _sessionOverride : (root && root.RCSession) || null;
+    if (!session || typeof session.getCurrentUser !== 'function') return null;
+    try {
+      const user = session.getCurrentUser();
+      if (user && typeof user.username === 'string' && user.username.trim()) {
+        return user;
+      }
+    } catch (_e) { /* ignore */ }
+    return null;
+  }
+
+  function requireSignedIn() {
+    const user = getActiveUser();
+    if (!user) {
+      throw makeErr(
+        'AUTH_REQUIRED',
+        'Sign in to access encrypted drives. Guests cannot create, unlock, or modify encrypted drives.'
+      );
+    }
+    return user;
   }
 
   function resetDbConnection() {
@@ -283,6 +309,7 @@
 
   async function createDrive(opts) {
     bindLifecycle();
+    requireSignedIn();
     const options = opts && typeof opts === 'object' ? opts : {};
     const name = String(options.name || '').trim();
     const passphrase = String(options.passphrase || '');
@@ -337,6 +364,7 @@
 
   async function listDrives() {
     bindLifecycle();
+    if (!getActiveUser()) return [];
     const all = await getStore().getAllDrives();
     all.sort(function (a, b) {
       return String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base' });
@@ -346,6 +374,7 @@
 
   async function unlockDrive(driveId, passphrase) {
     bindLifecycle();
+    requireSignedIn();
     const id = String(driveId || '');
     const pw = String(passphrase || '');
     if (!id) throw makeErr('INVALID_PARAMS', 'Drive ID is required.');
@@ -370,6 +399,7 @@
   }
 
   async function deleteDrive(driveId) {
+    requireSignedIn();
     const id = String(driveId || '');
     lockDrive(id);
     await getStore().deleteDrive(id);
@@ -377,6 +407,7 @@
   }
 
   async function createFolder(driveId, folderPath) {
+    requireSignedIn();
     const id = String(driveId || '');
     requireUnlocked(id);
     const norm = normalizePath(folderPath);
@@ -398,6 +429,7 @@
   }
 
   async function putFile(driveId, filePath, content, mimeType) {
+    requireSignedIn();
     const id = String(driveId || '');
     const session = requireUnlocked(id);
     const norm = normalizePath(filePath);
@@ -436,6 +468,7 @@
   }
 
   async function listFiles(driveId) {
+    requireSignedIn();
     const id = String(driveId || '');
     requireUnlocked(id);
     const raw = await getStore().listFilesByDrive(id);
@@ -454,6 +487,7 @@
   }
 
   async function readFile(driveId, filePath) {
+    requireSignedIn();
     const id = String(driveId || '');
     const session = requireUnlocked(id);
     const norm = normalizePath(filePath);
@@ -474,6 +508,7 @@
   }
 
   async function deleteFile(driveId, filePath) {
+    requireSignedIn();
     const id = String(driveId || '');
     requireUnlocked(id);
     const norm = normalizePath(filePath);
