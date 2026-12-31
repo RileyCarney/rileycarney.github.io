@@ -60,6 +60,11 @@
   const APP_STATS_STORAGE_KEY = 'carnsi_apps_stats_v1';
   const MAX_SNIPPET_CHARS = 4096;
   const MAX_STORE_SAMPLE_RECORDS = 50;
+  const MAX_FILE_READ_BYTES = 1024 * 1024; // 1 MB cap per file for full-text search
+  const MAX_CONTENT_CHARS = 128 * 1024; // 128K chars stored per file
+  const CONTENT_FETCH_CONCURRENCY = 6;
+  const TEXT_EXT_RE = /\.(md|markdown|txt|json|jsonl|js|mjs|cjs|css|html|htm|xml|svg|csv|tsv|yml|yaml|sql|py|sh|bash|bat|cmd|ps1|log|ini|cfg|conf|ts|tsx|jsx|toml|env|gitignore)$/i;
+  const MINIFIED_EXT_RE = /\.min\.(js|css)$/i;
 
   let _shell = null;
   let _indexItems = [];
@@ -72,6 +77,9 @@
   };
   let _indexDirty = true;
   let _indexPromise = null;
+  let _siteContentCache = new Map();
+  let _contentIndexState = { running: false, indexed: 0, total: 0, done: false };
+  let _contentIndexRunId = 0;
   let _ui = null;
   let _isOpen = false;
   let _activeCategory = 'all';
@@ -203,6 +211,96 @@
   function isInternalRawKey(key) {
     const k = String(key || '');
     return k.startsWith('u:') || k === 'carnsi_profiles_v1' || k === 'carnsi_iam_v1';
+  }
+
+  function isTextSearchableFile(name, mimeType) {
+    const m = String(mimeType || '').toLowerCase();
+    if (m) {
+      if (m.startsWith('text/')) return true;
+      if (m === 'application/json' || m === 'application/javascript' || m === 'application/x-javascript' || m === 'application/xml' || m === 'application/sql' || m === 'application/x-sh' || m === 'image/svg+xml') {
+        return true;
+      }
+      if (m.startsWith('audio/') || m.startsWith('video/') || m.startsWith('image/') || m.startsWith('font/') || m === 'application/wasm' || m === 'application/pdf' || m === 'application/zip') {
+        return false;
+      }
+    }
+    const n = String(name || '');
+    if (!n || n.toLowerCase().endsWith('.app')) return false;
+    return TEXT_EXT_RE.test(n);
+  }
+
+  function isIndexableSiteFile(item) {
+    if (!item || item.category !== 'site-file') return false;
+    const name = item.name || baseNameOf(item.relPath || item.path);
+    if (MINIFIED_EXT_RE.test(name)) return false;
+    if (typeof item.size === 'number' && item.size > MAX_FILE_READ_BYTES) return false;
+    return isTextSearchableFile(name, '');
+  }
+
+  function buildMatchSnippet(item, tokens, maxLen) {
+    const limit = typeof maxLen === 'number' && maxLen > 0 ? maxLen : 200;
+    const body = item && typeof item.content === 'string' ? item.content : '';
+    const fallback = String((item && (item.description || item.snippet)) || '');
+    const tokList = Array.isArray(tokens) ? tokens.filter(Boolean) : [];
+
+    function excerptAround(source, matchIdx, matchLen, includeLineNo) {
+      const half = Math.max(20, Math.floor((limit - matchLen) / 2));
+      let start = Math.max(0, matchIdx - half);
+      let end = Math.min(source.length, matchIdx + matchLen + half);
+      if (start > 0) {
+        const ws = source.indexOf(' ', start);
+        if (ws !== -1 && ws < matchIdx - 8 && ws - start < 24) start = ws + 1;
+      }
+      if (end < source.length) {
+        const ws = source.lastIndexOf(' ', end);
+        if (ws !== -1 && ws > matchIdx + matchLen + 8 && end - ws < 24) end = ws;
+      }
+      let prefix = '';
+      if (includeLineNo) {
+        let line = 1;
+        for (let i = 0; i < matchIdx; i++) {
+          if (source.charCodeAt(i) === 10) line += 1;
+        }
+        prefix = 'L' + line + ': ';
+      }
+      const rawSlice = source.slice(start, end).replace(/\s+/g, ' ').trim();
+      return prefix + (start > 0 ? '…' : '') + rawSlice + (end < source.length ? '…' : '');
+    }
+
+    if (tokList.length > 0) {
+      if (body) {
+        const bodyLower = body.toLowerCase();
+        let bestIdx = -1;
+        let bestLen = 0;
+        for (let i = 0; i < tokList.length; i++) {
+          const idx = bodyLower.indexOf(tokList[i]);
+          if (idx !== -1 && (bestIdx === -1 || idx < bestIdx)) {
+            bestIdx = idx;
+            bestLen = tokList[i].length;
+          }
+        }
+        if (bestIdx !== -1) {
+          return excerptAround(body, bestIdx, bestLen, true);
+        }
+      }
+      if (fallback) {
+        const fbLower = fallback.toLowerCase();
+        let bestIdx = -1;
+        let bestLen = 0;
+        for (let i = 0; i < tokList.length; i++) {
+          const idx = fbLower.indexOf(tokList[i]);
+          if (idx !== -1 && (bestIdx === -1 || idx < bestIdx)) {
+            bestIdx = idx;
+            bestLen = tokList[i].length;
+          }
+        }
+        if (bestIdx !== -1 && bestIdx + bestLen > limit - 20) {
+          return excerptAround(fallback, bestIdx, bestLen, false);
+        }
+      }
+    }
+
+    return fallback.slice(0, limit);
   }
 
   function extractSearchableStrings(value, limit) {
@@ -610,6 +708,19 @@
             }
             vfCount += 1;
             const name = entry.name || baseNameOf(entry.path);
+            const vSize = typeof entry.size === 'number' ? entry.size : 0;
+            const vMime = entry.mimeType || 'application/octet-stream';
+            let vContent = '';
+            if (typeof vf.readFile === 'function' && vSize <= MAX_FILE_READ_BYTES && isTextSearchableFile(name, vMime)) {
+              try {
+                const vRead = await vf.readFile(entry.path);
+                if (vRead && typeof vRead.text === 'string') {
+                  vContent = vRead.text.slice(0, MAX_CONTENT_CHARS);
+                }
+              } catch (_e) {
+                // Skip locked or unreadable files gracefully
+              }
+            }
             items.push({
               id: 'virtual-file:' + entry.path,
               category: 'virtual-file',
@@ -617,12 +728,13 @@
               name: name,
               title: name,
               parentDir: entry.parent || parentDirOf(entry.path, true),
-              size: typeof entry.size === 'number' ? entry.size : 0,
-              mimeType: entry.mimeType || 'application/octet-stream',
+              size: vSize,
+              mimeType: vMime,
               updatedAt: entry.updatedAt || null,
               defaultLocked: Boolean(entry.defaultLocked),
               adminLock: entry.adminLock || null,
-              snippet: entry.mimeType || ''
+              snippet: vMime,
+              content: vContent
             });
           }
         }
@@ -666,6 +778,19 @@
                     if (!f || !f.path || f.type === 'dir') continue;
                     driveFileCount += 1;
                     const fname = f.name || baseNameOf(f.path);
+                    const fSize = typeof f.size === 'number' ? f.size : 0;
+                    const fMime = f.mimeType || 'application/octet-stream';
+                    let fContent = '';
+                    if (typeof drivesApi.readFile === 'function' && fSize <= MAX_FILE_READ_BYTES && isTextSearchableFile(fname, fMime)) {
+                      try {
+                        const dRead = await drivesApi.readFile(drv.id, f.path);
+                        if (dRead && typeof dRead.text === 'string') {
+                          fContent = dRead.text.slice(0, MAX_CONTENT_CHARS);
+                        }
+                      } catch (_e) {
+                        // Skip unreadable drive files gracefully
+                      }
+                    }
                     items.push({
                       id: 'drive-file:' + drv.id + ':' + f.path,
                       category: 'drive',
@@ -677,9 +802,10 @@
                       name: fname,
                       title: fname,
                       path: (drv.name || drv.id) + ':/' + String(f.path).replace(/^\/+/, ''),
-                      size: typeof f.size === 'number' ? f.size : 0,
-                      mimeType: f.mimeType || 'application/octet-stream',
-                      snippet: f.mimeType || 'Encrypted drive file'
+                      size: fSize,
+                      mimeType: fMime,
+                      snippet: fMime || 'Encrypted drive file',
+                      content: fContent
                     });
                   }
                 }
@@ -836,6 +962,21 @@
       if (idbStoreItems > 0) sources.push('IndexedDB (' + idbStoreItems + ' stores)');
     }
 
+    // Restore any already-cached site-file content into the fresh index
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (it && it.category === 'site-file' && it.relPath && _siteContentCache.has(it.relPath)) {
+        const cached = _siteContentCache.get(it.relPath);
+        if (cached && (it.size == null || cached.size === it.size)) {
+          it.content = cached.content;
+        }
+      }
+    }
+
+    if (d.includeSiteContent && !fileProtocol && fetchFn) {
+      await indexSiteFileContents(items, { fetch: fetchFn, location: loc, cache: d.cache });
+    }
+
     const meta = {
       builtAt: Date.now(),
       sources: sources,
@@ -850,6 +991,96 @@
       _indexDirty = false;
     }
     return { items: items, meta: meta };
+  }
+
+  async function indexSiteFileContents(items, deps) {
+    const d = deps || {};
+    const list = Array.isArray(items) ? items : _indexItems;
+    const fetchFn = d.fetch !== undefined ? d.fetch : (typeof fetch === 'function' ? fetch : null);
+    const loc = d.location !== undefined ? d.location : (typeof window !== 'undefined' ? window.location : null);
+    const cache = d.cache || _siteContentCache;
+    const isGlobalRun = !deps;
+
+    if (!fetchFn || isFileProtocol(loc)) {
+      if (isGlobalRun) _contentIndexState = { running: false, indexed: 0, total: 0, done: false };
+      return { indexed: 0, total: 0 };
+    }
+
+    const targets = [];
+    for (let i = 0; i < list.length; i++) {
+      const it = list[i];
+      if (!isIndexableSiteFile(it)) continue;
+      if (typeof it.content === 'string' && it.content.length > 0) continue;
+      const cached = cache.get(it.relPath);
+      if (cached && (it.size == null || cached.size === it.size)) {
+        it.content = cached.content;
+        continue;
+      }
+      targets.push(it);
+    }
+
+    const total = targets.length;
+    if (total === 0) {
+      if (isGlobalRun) _contentIndexState = { running: false, indexed: 0, total: 0, done: true };
+      return { indexed: 0, total: 0 };
+    }
+
+    const runId = isGlobalRun ? (++_contentIndexRunId) : 0;
+    let indexed = 0;
+    let nextIdx = 0;
+    let lastRenderAt = 0;
+
+    if (isGlobalRun) {
+      _contentIndexState = { running: true, indexed: 0, total: total, done: false };
+      if (_isOpen && _ui) updateStatusBar();
+    }
+
+    function maybeRenderProgress(force) {
+      if (!isGlobalRun || runId !== _contentIndexRunId) return;
+      _contentIndexState.indexed = indexed;
+      if (!_isOpen || !_ui) return;
+      const now = Date.now();
+      if (!force && now - lastRenderAt < 250) return;
+      lastRenderAt = now;
+      if (_ui.input && _ui.input.value.trim().length > 0 && !_viewerOpen) {
+        render();
+      } else {
+        updateStatusBar();
+      }
+    }
+
+    async function worker() {
+      while (nextIdx < total) {
+        if (isGlobalRun && runId !== _contentIndexRunId) return;
+        const item = targets[nextIdx++];
+        try {
+          const resp = await fetchFn('../' + item.relPath, { cache: 'default' });
+          if (resp && resp.ok && typeof resp.text === 'function') {
+            const txt = await resp.text();
+            const clipped = String(txt || '').slice(0, MAX_CONTENT_CHARS);
+            item.content = clipped;
+            cache.set(item.relPath, { size: item.size, content: clipped });
+          }
+        } catch (_e) {
+          // Ignore individual fetch errors (offline/CORS/404)
+        }
+        indexed += 1;
+        maybeRenderProgress(false);
+      }
+    }
+
+    const workerCount = Math.min(CONTENT_FETCH_CONCURRENCY, total);
+    const workers = [];
+    for (let i = 0; i < workerCount; i++) {
+      workers.push(worker());
+    }
+    await Promise.all(workers);
+
+    if (isGlobalRun && runId === _contentIndexRunId) {
+      _contentIndexState = { running: false, indexed: indexed, total: total, done: true };
+      maybeRenderProgress(true);
+    }
+    return { indexed: indexed, total: total };
   }
 
   /* ------------------------------------------------------------------
@@ -901,7 +1132,8 @@
     const tags = Array.isArray(item.tags) ? item.tags.join(' ').toLowerCase() : '';
     const desc = String(item.description || '').toLowerCase();
     const snippet = String(item.snippet || '').toLowerCase();
-    const combined = title + '\n' + name + '\n' + pathStr + '\n' + slug + '\n' + tags + '\n' + desc + '\n' + snippet;
+    const content = String(item.content || '').toLowerCase();
+    const combined = title + '\n' + name + '\n' + pathStr + '\n' + slug + '\n' + tags + '\n' + desc + '\n' + snippet + '\n' + content;
 
     let score = 0;
     for (let i = 0; i < tokens.length; i++) {
@@ -917,6 +1149,11 @@
       if (tags && tags.includes(tok)) score += 18;
       if (desc && desc.includes(tok)) score += 12;
       if (snippet && snippet.includes(tok)) score += 8;
+      if (content && content.includes(tok)) score += 6;
+    }
+
+    if (fullQuery && tokens.length > 1 && content && content.includes(fullQuery)) {
+      score += 18;
     }
 
     if (fullQuery && (title === fullQuery || name === fullQuery || slug === fullQuery)) {
@@ -1462,7 +1699,7 @@
     input.type = 'search';
     input.id = 'rc-global-search-input';
     input.className = 'rc-gsearch-input';
-    input.placeholder = 'Search apps, site files, /data, drives, and saved data...';
+    input.placeholder = 'Search apps, filenames, words inside files, /data, drives, and saved data...';
     input.setAttribute('autocomplete', 'off');
     input.setAttribute('spellcheck', 'false');
     input.setAttribute('aria-label', 'Search all apps, files, and saved data');
@@ -1788,10 +2025,7 @@
       : (counts.filesTotal + ' files • ' + counts.total + ' total items');
 
     // Status line
-    const srcText = _indexMeta.sources.length ? ('Sources: ' + _indexMeta.sources.join(', ')) : 'No items indexed yet';
-    ui.statusText.textContent = srcText;
-    ui.statusRight.textContent = _indexMeta.warnings.length ? ('Warnings: ' + _indexMeta.warnings.length) : '';
-    ui.statusRight.className = _indexMeta.warnings.length ? 'rc-gsearch-status-warn' : '';
+    updateStatusBar();
 
     // Overview panel (only on empty query & All tab)
     ui.overview.textContent = '';
@@ -1894,11 +2128,13 @@
       appendHighlightedText(metaEl, metaLine, tokens);
       main.appendChild(metaEl);
 
-      if (item.snippet || item.description) {
-        const snipEl = el('div', 'rc-gsearch-item-snippet');
-        const snipText = String(item.description || item.snippet).slice(0, 200);
-        appendHighlightedText(snipEl, snipText, tokens);
-        main.appendChild(snipEl);
+      if (item.snippet || item.description || item.content) {
+        const snipText = buildMatchSnippet(item, tokens, 200);
+        if (snipText) {
+          const snipEl = el('div', 'rc-gsearch-item-snippet');
+          appendHighlightedText(snipEl, snipText, tokens);
+          main.appendChild(snipEl);
+        }
       }
 
       const side = el('div', 'rc-gsearch-item-side');
@@ -2041,13 +2277,37 @@
      Public Lifecycle
      ------------------------------------------------------------------ */
 
+  function updateStatusBar() {
+    if (!_ui) return;
+    const srcText = _indexMeta.sources.length ? ('Sources: ' + _indexMeta.sources.join(', ')) : 'No items indexed yet';
+    if (_contentIndexState.running && _contentIndexState.total > 0) {
+      _ui.statusText.textContent = srcText + ' • Reading file contents (' + _contentIndexState.indexed + '/' + _contentIndexState.total + ')...';
+    } else if (_contentIndexState.done && _siteContentCache.size > 0) {
+      _ui.statusText.textContent = srcText + ' • Full-text indexed (' + _siteContentCache.size + ' site files)';
+    } else {
+      _ui.statusText.textContent = srcText;
+    }
+    _ui.statusRight.textContent = _indexMeta.warnings.length ? ('Warnings: ' + _indexMeta.warnings.length) : '';
+    _ui.statusRight.className = _indexMeta.warnings.length ? 'rc-gsearch-status-warn' : '';
+  }
+
   async function refreshIndex(force) {
-    if (!force && !_indexDirty && _indexItems.length > 0) return;
+    if (!force && !_indexDirty && _indexItems.length > 0) {
+      if (!_contentIndexState.running && !_contentIndexState.done) {
+        indexSiteFileContents(_indexItems);
+      }
+      return;
+    }
     if (_indexPromise) return _indexPromise;
+    if (force) {
+      _siteContentCache.clear();
+      _contentIndexState = { running: false, indexed: 0, total: 0, done: false };
+    }
     if (_ui) _ui.statusText.textContent = 'Indexing apps, files, and saved data...';
     _indexPromise = buildIndex().then(function () {
       _indexPromise = null;
       if (_isOpen) render();
+      indexSiteFileContents(_indexItems);
     }).catch(function () {
       _indexPromise = null;
       if (_isOpen) render();
@@ -2284,6 +2544,9 @@
     shouldTriggerSwipeDown,
     registerShell,
     buildIndex,
+    indexSiteFileContents,
+    buildMatchSnippet,
+    isTextSearchableFile,
     computeCounts,
     filterAndRank,
     recordRecentItem,

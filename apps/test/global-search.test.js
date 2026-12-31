@@ -389,3 +389,120 @@ test('getRecentItems merges recorded files/apps and app stats sorted most recent
   assert.equal(recents[1].slug, 'calendar');
   assert.equal(recents[1].title, 'Calendar Pro');
 });
+
+test('buildIndex indexes text content of virtual /data and unlocked drive files', async () => {
+  const virtualFiles = {
+    async listAll() {
+      return [
+        { path: '/data/journal.md', type: 'file', name: 'journal.md', parent: '/data', size: 120, mimeType: 'text/markdown' },
+        { path: '/data/secret-other.txt', type: 'file', name: 'secret-other.txt', parent: '/data', size: 80, mimeType: 'text/plain' },
+        { path: '/data/photo.png', type: 'file', name: 'photo.png', parent: '/data', size: 500, mimeType: 'image/png' }
+      ];
+    },
+    async readFile(p) {
+      if (p === '/data/journal.md') {
+        return { path: p, text: '# Morning Log\n\nMet with Eleanor about the quantum widget.' };
+      }
+      if (p === '/data/secret-other.txt') {
+        throw new Error('ENCRYPTED_FOR_OTHER_USER');
+      }
+      throw new Error('should not read binary');
+    }
+  };
+
+  const encryptedDrives = {
+    async listDrives() {
+      return [{ id: 'd1', name: 'WorkVault' }];
+    },
+    isUnlocked: () => true,
+    async listFiles() {
+      return [
+        { path: 'docs/roadmap.txt', type: 'file', name: 'roadmap.txt', size: 90, mimeType: 'text/plain' },
+        { path: 'assets/logo.png', type: 'file', name: 'logo.png', size: 400, mimeType: 'image/png' }
+      ];
+    },
+    async readFile(_id, p) {
+      if (p === 'docs/roadmap.txt') {
+        return { path: p, text: 'Q4 milestone: ship zephyr migration toolkit.' };
+      }
+      throw new Error('should not read binary');
+    }
+  };
+
+  const { items } = await GS.buildIndex({
+    shell: null,
+    fetch: null,
+    location: { protocol: 'file:', origin: 'null' },
+    virtualFiles,
+    encryptedDrives,
+    localStorage: null,
+    indexedDB: null
+  });
+
+  const vMatches = GS.filterAndRank(items, 'quantum widget', 'all');
+  assert.equal(vMatches.length, 1);
+  assert.equal(vMatches[0].path, '/data/journal.md');
+
+  const dMatches = GS.filterAndRank(items, 'zephyr', 'drive');
+  assert.equal(dMatches.length, 1);
+  assert.equal(dMatches[0].drivePath, 'docs/roadmap.txt');
+
+  // buildMatchSnippet includes line number and matched text
+  const snip = GS.buildMatchSnippet(vMatches[0], ['quantum'], 120);
+  assert.match(snip, /^L3:/);
+  assert.match(snip, /quantum widget/);
+});
+
+test('indexSiteFileContents fetches text site files, skips binaries/minified, and enables full-text search', async () => {
+  const requested = [];
+  const fileBodies = new Map([
+    ['../apps/notes/readme.md', 'Line one\nLine two\nContains supernova needle here.\nLine four'],
+    ['../apps/notes/app.js', 'function compute() { return "cobalt-falcon"; }']
+  ]);
+
+  const mockFetch = async (url) => {
+    requested.push(url);
+    if (fileBodies.has(url)) {
+      return { ok: true, text: async () => fileBodies.get(url) };
+    }
+    return { ok: false, status: 404, text: async () => '' };
+  };
+
+  const { items } = await GS.buildIndex({
+    shell: {
+      listApps: () => [],
+      getRepoFiles: async () => ({
+        branch: 'main',
+        source: 'builtin',
+        items: [
+          { path: 'apps/notes/readme.md', type: 'blob', size: 64 },
+          { path: 'apps/notes/app.js', type: 'blob', size: 48 },
+          { path: 'apps/notes/bundle.min.js', type: 'blob', size: 4000 },
+          { path: 'apps/notes/icon.webp', type: 'blob', size: 2000 },
+          { path: 'apps/notes/huge.js', type: 'blob', size: 2 * 1024 * 1024 }
+        ]
+      })
+    },
+    fetch: mockFetch,
+    location: { protocol: 'https:', origin: 'https://carn.si' },
+    includeSiteContent: true,
+    cache: new Map(),
+    virtualFiles: null,
+    encryptedDrives: null,
+    localStorage: null,
+    indexedDB: null
+  });
+
+  // Minified, binary, and oversized files must not be fetched
+  const fileFetches = requested.filter((u) => u.startsWith('../apps/')).sort();
+  assert.deepEqual(fileFetches, ['../apps/notes/app.js', '../apps/notes/readme.md']);
+
+  const mdMatches = GS.filterAndRank(items, 'supernova needle', 'site-file');
+  assert.equal(mdMatches.length, 1);
+  assert.equal(mdMatches[0].relPath, 'apps/notes/readme.md');
+  assert.match(GS.buildMatchSnippet(mdMatches[0], ['supernova'], 120), /^L3:.*supernova needle/);
+
+  const jsMatches = GS.filterAndRank(items, 'cobalt-falcon', 'all');
+  assert.equal(jsMatches.length, 1);
+  assert.equal(jsMatches[0].relPath, 'apps/notes/app.js');
+});
