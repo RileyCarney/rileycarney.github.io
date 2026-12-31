@@ -3258,7 +3258,7 @@
     if (Copilot && typeof Copilot.executeCopilotCommand === 'function') {
       register({
         name: 'copilot',
-        group: 'ai',
+        group: 'core',
         summary: 'GitHub Copilot CLI (IAM & lock-enforced file access)',
         usage: 'copilot [help|config|login|logout|model|init|completion|mcp|skill|app|update] [-p "<prompt>"] [--model <name>] [--add-dir <dir>] [--allow-all-tools]',
         run: async function (args, ctx) {
@@ -3279,7 +3279,7 @@
     if (Agy && typeof Agy.executeAgyCommand === 'function') {
       register({
         name: 'agy',
-        group: 'ai',
+        group: 'core',
         summary: 'Google Antigravity CLI (IAM & lock-enforced file access)',
         usage: 'agy [help|config|login|logout|model|usage|agentview|init|completion|mcp|plugin|update] [-p "<prompt>"] [--mode <mode>] [--model <name>] [--effort <level>] [--add-dir <dir>] [--project <dir>] [--sandbox] [--dangerously-skip-permissions]',
         run: async function (args, ctx) {
@@ -3312,14 +3312,14 @@
       };
       register({
         name: 'openrouter',
-        group: 'ai',
+        group: 'core',
         summary: 'OpenRouter / Codex CLI (IAM & lock-enforced file access)',
         usage: 'openrouter [exec|help|config|codex-config|login|logout|model|models|usage|init|completion|update] [-p "<prompt>"] [-m <slug>] [--effort <lvl>] [-C <dir>] [--add-dir <dir>] [--sort <mode>] [--zdr] [--full-auto]',
         run: runOpenRouter
       });
       register({
         name: 'codex',
-        group: 'ai',
+        group: 'core',
         summary: 'Alias for openrouter (Codex CLI backed by OpenRouter)',
         usage: 'codex [exec|help|config|codex-config|login|logout|model|models|usage|init|completion|update] [-p "<prompt>"] [-m <slug>] [--effort <lvl>] [-C <dir>] [--add-dir <dir>] [--sort <mode>] [--zdr] [--full-auto]',
         run: runOpenRouter
