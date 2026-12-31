@@ -90,18 +90,14 @@ body.rc-auth-screen-open > :not(.rc-bg):not(.rc-christmas-bg):not(.rc-auth-backd
 .rc-auth-window .retro-win-controls {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 3px;
 }
 
 .rc-auth-window .rc-replay-intro-btn {
-  width: auto;
-  min-width: auto;
-  padding: 0 8px;
-  margin-right: 40px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
 .rc-auth-body {

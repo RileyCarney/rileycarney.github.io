@@ -74,13 +74,46 @@
 
     const ctrls = el('div', 'retro-win-controls');
     if (o.showReplayIntro) {
-      const replayBtn = el('button', 'win-ctrl-btn rc-replay-intro-btn', 'Replay Intro');
+      const replayBtn = el('button', 'win-ctrl-btn rc-replay-intro-btn');
       replayBtn.type = 'button';
-      replayBtn.title = 'Replay welcome animation';
+      replayBtn.title = 'Replay intro';
       replayBtn.setAttribute('aria-label', 'Replay intro animation');
-      replayBtn.addEventListener('click', function () {
+      const svgNs = 'http://www.w3.org/2000/svg';
+      const icon = document.createElementNS(svgNs, 'svg');
+      icon.setAttribute('viewBox', '0 0 16 16');
+      icon.setAttribute('width', '12');
+      icon.setAttribute('height', '12');
+      icon.setAttribute('fill', 'none');
+      icon.setAttribute('stroke', 'currentColor');
+      icon.setAttribute('stroke-width', '1.5');
+      icon.setAttribute('aria-hidden', 'true');
+      const frame = document.createElementNS(svgNs, 'rect');
+      frame.setAttribute('x', '1.5');
+      frame.setAttribute('y', '3');
+      frame.setAttribute('width', '13');
+      frame.setAttribute('height', '10');
+      icon.appendChild(frame);
+      const tri = document.createElementNS(svgNs, 'polygon');
+      tri.setAttribute('points', '6.5,5.5 11,8 6.5,10.5');
+      tri.setAttribute('fill', 'currentColor');
+      tri.setAttribute('stroke', 'none');
+      icon.appendChild(tri);
+      replayBtn.appendChild(icon);
+      replayBtn.addEventListener('pointerdown', function (ev) {
+        ev.stopPropagation();
+      });
+      replayBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
         if (root.RCRiIntro && typeof root.RCRiIntro.play === 'function') {
-          root.RCRiIntro.play();
+          root.RCRiIntro.play({
+            onComplete: function () {
+              if (typeof onCancel === 'function') {
+                onCancel();
+              }
+            }
+          });
+        } else if (typeof onCancel === 'function') {
+          onCancel();
         }
       });
       ctrls.appendChild(replayBtn);

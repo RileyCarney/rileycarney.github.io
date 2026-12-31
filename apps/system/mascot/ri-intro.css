@@ -3,15 +3,10 @@
    One-time fullscreen welcome animation overlay for Mascot Ri.
    ========================================================================== */
 
-html.is-ri-intro-loading,
-html.is-ri-intro-loading body {
-  background: #000000 !important;
-}
-
 .ri-intro-curtain {
   position: fixed;
   inset: 0;
-  z-index: 2147483001;
+  z-index: 2147483646;
   background: #000000;
   pointer-events: none;
 }
@@ -19,7 +14,7 @@ html.is-ri-intro-loading body {
 .ri-intro-overlay {
   position: fixed;
   inset: 0;
-  z-index: 2147483000;
+  z-index: 2147483645;
   background: transparent;
   overflow: hidden;
   opacity: 1;

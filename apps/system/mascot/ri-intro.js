@@ -751,8 +751,6 @@
     canvas.className = 'ri-intro-canvas';
     overlay.appendChild(canvas);
 
-    document.documentElement.classList.add('is-ri-intro-loading');
-
     var curtain = document.createElement('div');
     curtain.className = 'ri-intro-curtain';
     document.body.appendChild(curtain);
@@ -781,7 +779,6 @@
         curtain.parentNode.removeChild(curtain);
       }
       curtain = null;
-      document.documentElement.classList.remove('is-ri-intro-loading');
     }
 
     function finishImmediate() {
@@ -790,7 +787,6 @@
       if (rafId) root.cancelAnimationFrame(rafId);
       root.removeEventListener('resize', resize);
       removeCurtain();
-      document.documentElement.classList.remove('is-ri-intro-loading');
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       if (activeCleanup === finishImmediate) activeCleanup = null;
       if (onDone) onDone();
