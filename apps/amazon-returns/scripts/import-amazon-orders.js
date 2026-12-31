@@ -8,9 +8,12 @@
  *   node apps/amazon-returns/scripts/import-amazon-orders.js <input-file> [options]
  *
  * Options:
- *   -o, --output <file>         Output JSON path (default: amazon-returns-import-YYYYMMDD.json)
+ *   -o, --output <file>         Output JSON path (default: amazon-returns-YYYYMMDD.json)
  *   --merge-with <backup.json>  Merge parsed orders into an existing Amazon Returns backup JSON
- *   --include-items             Also create placeholder return items for each parsed product
+ *   --include-items             Also create return items for each parsed product
+ *   --download-images           Download item pictures as offline data URLs (implies --include-items)
+ *   --no-images                 Skip downloading item pictures even with --include-items
+ *   --concurrency <n>           Concurrent image downloads (default: 8)
  *   --return-type <name>        Return type for created items (default: UPS)
  *   --needs-label <true|false>  Whether created items need a label (default: true)
  *   --parsed-out <file>         Also write full parsed order details (titles, ASINs, qty, URLs)
@@ -30,7 +33,10 @@ function printUsage() {
     'Options:',
     '  -o, --output <file>         Output backup JSON path (default: amazon-returns-YYYYMMDD.json)',
     '  --merge-with <backup.json>  Merge into an existing Amazon Returns backup JSON',
-    '  --include-items             Create placeholder return items for each parsed product',
+    '  --include-items             Create return items for each parsed product',
+    '  --download-images           Download item pictures into offline data URLs (implies --include-items)',
+    '  --no-images                 Skip downloading item pictures',
+    '  --concurrency <n>           Max concurrent image downloads (default: 8)',
     '  --return-type <name>        Return type for created items (default: UPS)',
     '  --needs-label <true|false>  Whether created items need a label (default: true)',
     '  --parsed-out <file>         Write rich parsed order details (titles, ASINs, qty, URLs)',
@@ -45,6 +51,9 @@ function parseArgs(argv) {
     output: null,
     mergeWith: null,
     includeItems: false,
+    downloadImages: false,
+    noImages: false,
+    concurrency: 8,
     returnType: 'UPS',
     needsLabel: true,
     parsedOut: null,
@@ -62,6 +71,14 @@ function parseArgs(argv) {
       opts.mergeWith = argv[++i];
     } else if (arg === '--include-items') {
       opts.includeItems = true;
+    } else if (arg === '--download-images') {
+      opts.downloadImages = true;
+      opts.includeItems = true;
+    } else if (arg === '--no-images') {
+      opts.noImages = true;
+    } else if (arg === '--concurrency') {
+      const n = parseInt(argv[++i], 10);
+      opts.concurrency = Number.isFinite(n) && n >= 1 ? Math.min(24, n) : 8;
     } else if (arg === '--return-type') {
       opts.returnType = argv[++i] || 'UPS';
     } else if (arg === '--needs-label') {
@@ -78,6 +95,111 @@ function parseArgs(argv) {
     }
   }
   return opts;
+}
+
+function inferImageMime(contentType, url) {
+  const ct = typeof contentType === 'string' ? contentType.split(';')[0].trim().toLowerCase() : '';
+  if (ct === 'image/svg+xml') return null;
+  if (ct.startsWith('image/')) return ct;
+  if (/\.png(?:\?|$)/i.test(url)) return 'image/png';
+  if (/\.webp(?:\?|$)/i.test(url)) return 'image/webp';
+  if (/\.gif(?:\?|$)/i.test(url)) return 'image/gif';
+  if (/\.jpe?g(?:\?|$)/i.test(url)) return 'image/jpeg';
+  return null;
+}
+
+async function fetchImageAsDataUrl(url, timeoutMs) {
+  if (!url || !/^https?:\/\//i.test(url) || Parser.isPlaceholderImageUrl(url)) {
+    return null;
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs || 10000);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      redirect: 'follow',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; AmazonReturnsImporter/1.0)'
+      }
+    });
+    if (!res.ok) return null;
+    const mime = inferImageMime(res.headers.get('content-type'), url);
+    if (!mime) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length === 0 || buf.length > IO.MAX_IMAGE_BYTES) return null;
+    return {
+      dataUrl: `data:${mime};base64,${buf.toString('base64')}`,
+      mime,
+      bytes: buf.length
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function downloadOrderImages(orders, concurrency) {
+  const uniqueUrls = [];
+  const seen = new Set();
+  for (const order of orders) {
+    for (const item of order.items || []) {
+      if (item.imageUrl && !Parser.isPlaceholderImageUrl(item.imageUrl) && !seen.has(item.imageUrl)) {
+        seen.add(item.imageUrl);
+        uniqueUrls.push(item.imageUrl);
+      }
+    }
+  }
+
+  const cache = new Map();
+  let nextIdx = 0;
+  let downloaded = 0;
+  let failed = 0;
+  let totalBytes = 0;
+
+  async function worker() {
+    while (nextIdx < uniqueUrls.length) {
+      const idx = nextIdx++;
+      const url = uniqueUrls[idx];
+      let result = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          result = await fetchImageAsDataUrl(url, 10000);
+          if (result) break;
+        } catch (_err) {
+          // retry once
+        }
+      }
+      if (result) {
+        cache.set(url, result);
+        downloaded++;
+        totalBytes += result.bytes;
+      } else {
+        failed++;
+      }
+    }
+  }
+
+  const workerCount = Math.min(Math.max(1, concurrency || 8), Math.max(1, uniqueUrls.length));
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
+  let attached = 0;
+  for (const order of orders) {
+    for (const item of order.items || []) {
+      const hit = item.imageUrl ? cache.get(item.imageUrl) : null;
+      if (hit) {
+        item.imageDataUrl = hit.dataUrl;
+        item.imageType = hit.mime;
+        attached++;
+      }
+    }
+  }
+
+  return {
+    uniqueUrls: uniqueUrls.length,
+    downloaded,
+    failed,
+    attached,
+    totalBytes
+  };
 }
 
 function applyMerge(existing, incoming) {
@@ -128,6 +250,7 @@ function applyMerge(existing, incoming) {
     if (it.asin) mergedItem.asin = it.asin;
     if (it.quantity) mergedItem.quantity = it.quantity;
     if (it.productUrl) mergedItem.productUrl = it.productUrl;
+    if (it.imageUrl) mergedItem.imageUrl = it.imageUrl;
     mergedItems.push(mergedItem);
   }
 
@@ -141,7 +264,7 @@ function applyMerge(existing, incoming) {
   };
 }
 
-function main() {
+async function main() {
   let opts;
   try {
     opts = parseArgs(process.argv.slice(2));
@@ -171,9 +294,11 @@ function main() {
 
   const summary = Parser.summarizeOrders(parsedOrders);
   console.log(
-    `Parsed ${summary.orderCount} order(s), ${summary.productCount} product line(s), ${summary.unitCount} total unit(s):`
+    `Parsed ${summary.orderCount} order(s), ${summary.productCount} product line(s), ${summary.unitCount} total unit(s).`
   );
-  for (const order of parsedOrders) {
+  const previewLimit = parsedOrders.length > 15 ? 10 : parsedOrders.length;
+  for (let i = 0; i < previewLimit; i++) {
+    const order = parsedOrders[i];
     const meta = [order.placedDate, order.total, order.shipTo ? `to ${order.shipTo}` : null]
       .filter(Boolean)
       .join(' | ');
@@ -181,8 +306,12 @@ function main() {
     for (const item of order.items) {
       const qty = item.quantity > 1 ? ` x${item.quantity}` : '';
       const asin = item.asin ? ` [${item.asin}]` : '';
-      console.log(`      • ${item.title}${qty}${asin}`);
+      const img = item.imageUrl ? ' [img]' : '';
+      console.log(`      • ${item.title}${qty}${asin}${img}`);
     }
+  }
+  if (parsedOrders.length > previewLimit) {
+    console.log(`  ... and ${parsedOrders.length - previewLimit} more order(s)`);
   }
 
   if (opts.parsedOut) {
@@ -193,6 +322,16 @@ function main() {
 
   if (opts.summaryOnly) {
     return;
+  }
+
+  const shouldDownloadImages = (opts.downloadImages || opts.includeItems) && !opts.noImages;
+  if (shouldDownloadImages) {
+    console.log(`Downloading item pictures (concurrency: ${opts.concurrency})...`);
+    const imgStats = await downloadOrderImages(parsedOrders, opts.concurrency);
+    const mb = (imgStats.totalBytes / (1024 * 1024)).toFixed(2);
+    console.log(
+      `Images: ${imgStats.downloaded}/${imgStats.uniqueUrls} downloaded (${mb} MB), ${imgStats.attached} item(s) attached, ${imgStats.failed} failed.`
+    );
   }
 
   const incomingPayload = Parser.toBackupPayload(parsedOrders, {
@@ -233,4 +372,7 @@ function main() {
   console.log(`Wrote Amazon Returns backup JSON to ${outputPath}`);
 }
 
-main();
+main().catch((err) => {
+  console.error(`Fatal error: ${err.message || err}`);
+  process.exit(1);
+});

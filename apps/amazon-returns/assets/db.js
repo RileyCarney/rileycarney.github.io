@@ -387,6 +387,7 @@
       if (it.asin) newRecord.asin = it.asin;
       if (it.quantity) newRecord.quantity = it.quantity;
       if (it.productUrl) newRecord.productUrl = it.productUrl;
+      if (it.imageUrl) newRecord.imageUrl = it.imageUrl;
       const newId = await reqToPromise(itemsStore.add(newRecord));
       if (newId > maxAllocated) maxAllocated = newId;
     }
@@ -477,6 +478,7 @@
       if (it.asin) record.asin = it.asin;
       if (it.quantity) record.quantity = it.quantity;
       if (it.productUrl) record.productUrl = it.productUrl;
+      if (it.imageUrl) record.imageUrl = it.imageUrl;
       if (typeof it.id === 'number' && Number.isInteger(it.id) && it.id > 0 && !seenIds.has(it.id)) {
         record.id = it.id;
         seenIds.add(it.id);

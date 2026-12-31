@@ -380,9 +380,73 @@ test('AmazonOrdersParser parses copied Amazon order history with aligned headers
   assert.equal(check2.data.items[3].quantity, 4);
   assert.match(check2.data.items[0].productUrl, /ingressAsin=B000WLW9TW/);
 
-  // Merging preserves title, asin, quantity, and productUrl
+  // Merging preserves title, asin, quantity, productUrl, and imageUrl
   const mergePlan = IO.planMerge({ existing: { returnTypes: [], orders: [], items: [] }, incoming: check2.data });
   assert.equal(mergePlan.newItems.length, 14);
   assert.equal(mergePlan.newItems[0].title, 'Organic Valley, Organic Cultured Buttermilk 1%, 32 oz');
+  assert.equal(mergePlan.newItems[0].imageUrl, 'https://m.media-amazon.com/images/I/711Fd9227xL._SS142_.jpg');
   assert.equal(mergePlan.newItems[2].quantity, 3);
+});
+
+test('AmazonOrdersParser handles nested brackets, empty alt text return cards, and placeholder GIFs', () => {
+  const md = `
+- Order placed
+    November 19, 2026
+- Total
+    $6.62
+- Order # 112-0324734-1077837
+
+---
+
+### Delivered November 21
+
+Your package was left near the front door or porch.
+
+- [![Prime Screen [10 Pack] Nicotine Tobacco Cotinine Urine Test Kit](https://m.media-amazon.com/images/I/81YjbEPvJnL._SS142_.jpg)](https://www.amazon.com/dp/B07CZRMQ6F?ref=ppx_yo2ov_dt_b_fed_asin_title)
+- [Track package](https://www.amazon.com/progress-tracker/package?orderId=112-0324734-1077837)
+
+- Order placed
+    October 5, 2026
+- Total
+    $36.42
+- Order # 113-4709038-6337868
+
+---
+
+### Return request approved
+
+The seller has approved your return request.
+
+- [![](https://m.media-amazon.com/images/I/01RmK+J4pJL._SS142_.gif)](https://www.amazon.com/dp/B0HFVV2XBB?ref=ppx_yo2ov_dt_b_fed_asin_title)
+    [Dog Halloween Costumes Skeleton for Dogs, Small](https://www.amazon.com/dp/B0HFVV2XBB?ref=ppx_yo2ov_dt_b_fed_asin_title)
+`;
+
+  const orders = AmazonParser.parseOrdersText(md);
+  assert.equal(orders.length, 2);
+  assert.equal(orders[0].orderId, '112-0324734-1077837');
+  assert.equal(orders[0].items.length, 1);
+  assert.equal(orders[0].items[0].title, 'Prime Screen [10 Pack] Nicotine Tobacco Cotinine Urine Test Kit');
+  assert.equal(orders[0].items[0].asin, 'B07CZRMQ6F');
+  assert.equal(orders[0].items[0].imageUrl, 'https://m.media-amazon.com/images/I/81YjbEPvJnL._SS142_.jpg');
+
+  assert.equal(orders[1].orderId, '113-4709038-6337868');
+  assert.equal(orders[1].status, 'Return request approved');
+  assert.equal(orders[1].items.length, 1);
+  assert.equal(orders[1].items[0].title, 'Dog Halloween Costumes Skeleton for Dogs, Small');
+  assert.equal(orders[1].items[0].asin, 'B0HFVV2XBB');
+  assert.equal(orders[1].items[0].imageUrl, null); // placeholder GIF filtered out
+
+  const payload = AmazonParser.toBackupPayload(orders, { createItems: true });
+  const check = IO.validatePayload(payload);
+  assert.equal(check.ok, true);
+  assert.equal(check.data.items[0].imageUrl, 'https://m.media-amazon.com/images/I/81YjbEPvJnL._SS142_.jpg');
+  assert.equal(check.data.items[1].imageUrl, undefined);
+
+  // Reject non-http imageUrl silently during validation
+  const badCheck = IO.validatePayload({
+    ...payload,
+    items: [{ ...payload.items[0], imageUrl: 'javascript:alert(1)' }]
+  });
+  assert.equal(badCheck.ok, true);
+  assert.equal(badCheck.data.items[0].imageUrl, undefined);
 });

@@ -15,10 +15,11 @@
   const ORDER_ID_RE = /\b(\d{3}-\d{7}-\d{7})\b/;
   const ORDER_HEADER_ID_RE = /Order\s*#\s*(\d{3}-\d{7}-\d{7})/i;
   const ORDER_URL_ID_RE = /(?:orderID|orderId|\/gr\/)(\d{3}-\d{7}-\d{7})/i;
-  const LINKED_IMAGE_RE = /\[!\[([^\]]*)\]\(([^)\s]+)\)\]\(([^)\s]+)\)(\d+)?/g;
+  const LINKED_IMAGE_RE = /\[!\[((?:\[[^\]]*\]|[^\]])*)\]\(([^)\s]+)\)\]\(([^)\s]+)\)(\d+)?/g;
   const RETURN_LINK_RE = /\[Return or Replace Items\]\(([^)\s]+)\)/i;
-  const STATUS_LINE_RE = /^(?:Your package was left[^\n]*|Delivered[^\n]*|Arriving[^\n]*|Shipped[^\n]*|Out for delivery[^\n]*|Ordered[^\n]*|Cancelled[^\n]*|Refunded[^\n]*)/im;
-  const HEADING_RE = /^(?:#{1,6}\s+)?([A-Za-z0-9][^\n]{2,80}Delivery[^\n]*|Amazon Now Delivery[^\n]*|Arriving[^\n]*|Delivered[^\n]*)/i;
+  const STATUS_LINE_RE = /^(?:Your package was left[^\n]*|Delivered[^\n]*|Arriving[^\n]*|Shipped[^\n]*|Out for delivery[^\n]*|Ordered[^\n]*|Cancelled[^\n]*|Refunded[^\n]*|The seller has approved your return[^\n]*|Your return is complete[^\n]*)/im;
+  const HEADING_RE = /^(?:#{1,6}\s+)?([A-Za-z0-9][^\n]{2,80}Delivery[^\n]*|Amazon Now Delivery[^\n]*|Arriving[^\n]*|Delivered[^\n]*|Return request approved[^\n]*|Return complete[^\n]*|Return started[^\n]*)/i;
+  const PLACEHOLDER_IMAGE_RE = /\/01RmK\+J4pJL\b/i;
   const ASIN_PATTERNS = [
     /[?&](?:ingressAsin|asin)=([A-Z0-9]{10})\b/i,
     /\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})\b/i
@@ -66,19 +67,46 @@
     return Number.isFinite(ms) ? ms : null;
   }
 
+  function isPlaceholderImageUrl(url) {
+    return typeof url === 'string' && PLACEHOLDER_IMAGE_RE.test(url);
+  }
+
+  function findFollowingLinkTitle(text, startIndex, productUrl) {
+    const tail = text.slice(startIndex, startIndex + 600);
+    const linkRe = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+    let m;
+    while ((m = linkRe.exec(tail)) !== null) {
+      const candidateTitle = (m[1] || '').trim();
+      const candidateUrl = (m[2] || '').trim();
+      if (!candidateTitle) continue;
+      if (candidateUrl === productUrl) {
+        return candidateTitle;
+      }
+      const targetAsin = extractAsin(productUrl);
+      if (targetAsin && extractAsin(candidateUrl) === targetAsin) {
+        return candidateTitle;
+      }
+    }
+    return '';
+  }
+
   function extractItemsFromSection(text) {
     const items = [];
     const seen = new Set();
     LINKED_IMAGE_RE.lastIndex = 0;
     let match;
     while ((match = LINKED_IMAGE_RE.exec(text)) !== null) {
-      const rawTitle = (match[1] || '').trim();
+      let rawTitle = (match[1] || '').trim();
       const imageUrl = (match[2] || '').trim();
       const productUrl = (match[3] || '').trim();
       const qtyRaw = match[4];
 
-      if (!rawTitle || IGNORED_TITLES.has(rawTitle.toLowerCase())) continue;
       if (!/^https?:\/\//i.test(productUrl)) continue;
+      if (!rawTitle) {
+        rawTitle = findFollowingLinkTitle(text, match.index + match[0].length, productUrl);
+      }
+      if (!rawTitle || IGNORED_TITLES.has(rawTitle.toLowerCase())) continue;
+      if (/^the brand image for your\b/i.test(rawTitle)) continue;
 
       const asin = extractAsin(productUrl);
       const quantity = qtyRaw ? Math.max(1, parseInt(qtyRaw, 10) || 1) : 1;
@@ -86,11 +114,15 @@
       if (seen.has(dedupeKey)) continue;
       seen.add(dedupeKey);
 
+      const safeImageUrl = /^https?:\/\//i.test(imageUrl) && !isPlaceholderImageUrl(imageUrl)
+        ? imageUrl
+        : null;
+
       items.push({
         title: rawTitle,
         asin,
         quantity,
-        imageUrl: /^https?:\/\//i.test(imageUrl) ? imageUrl : null,
+        imageUrl: safeImageUrl,
         productUrl
       });
     }
@@ -301,13 +333,14 @@
           const uidKey = item.asin
             ? `amz-${order.orderId}-${item.asin}`
             : `amz-${order.orderId}-item-${itemSeq}`;
-          itemEntries.push({
+          const itemEntry = {
             id: itemSeq,
             uid: uidKey,
             title: item.title || null,
             asin: item.asin || null,
             quantity: typeof item.quantity === 'number' && item.quantity > 0 ? item.quantity : 1,
             productUrl: item.productUrl || null,
+            imageUrl: item.imageUrl || null,
             imageDataUrl: null,
             imageType: null,
             returnTypeId: targetType.id,
@@ -315,7 +348,12 @@
             needsLabel,
             orderId: order.orderId,
             createdAt
-          });
+          };
+          if (typeof item.imageDataUrl === 'string' && item.imageDataUrl) {
+            itemEntry.imageDataUrl = item.imageDataUrl;
+            itemEntry.imageType = item.imageType || null;
+          }
+          itemEntries.push(itemEntry);
           itemSeq++;
         }
       }
@@ -347,6 +385,7 @@
 
   return {
     extractAsin,
+    isPlaceholderImageUrl,
     parseOrdersText,
     looksLikeAmazonOrdersText,
     toBackupPayload,

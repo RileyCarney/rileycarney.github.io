@@ -197,6 +197,9 @@
       if (typeof it.productUrl === 'string' && /^https?:\/\//i.test(it.productUrl.trim())) {
         sanitizedItem.productUrl = it.productUrl.trim();
       }
+      if (typeof it.imageUrl === 'string' && /^https?:\/\//i.test(it.imageUrl.trim())) {
+        sanitizedItem.imageUrl = it.imageUrl.trim();
+      }
       items.push(sanitizedItem);
     }
 
@@ -250,6 +253,9 @@
       }
       if (typeof it.productUrl === 'string' && /^https?:\/\//i.test(it.productUrl.trim())) {
         out.productUrl = it.productUrl.trim();
+      }
+      if (typeof it.imageUrl === 'string' && /^https?:\/\//i.test(it.imageUrl.trim())) {
+        out.imageUrl = it.imageUrl.trim();
       }
       return out;
     });
@@ -386,6 +392,9 @@
       }
       if (typeof it.productUrl === 'string' && /^https?:\/\//i.test(it.productUrl.trim())) {
         mergedItem.productUrl = it.productUrl.trim();
+      }
+      if (typeof it.imageUrl === 'string' && /^https?:\/\//i.test(it.imageUrl.trim())) {
+        mergedItem.imageUrl = it.imageUrl.trim();
       }
       newItems.push(mergedItem);
     }
