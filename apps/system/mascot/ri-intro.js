@@ -668,11 +668,20 @@
           ctx.fillRect(Math.round(midX - 2.5 * unit), Math.round(midY - 2 * unit), Math.round(5 * unit), Math.round(4 * unit));
 
           // Each main finger splits into 2 elongated articulated robot tips
+          // angled strictly downward between 30° and 70° from horizontal
           for (var sub = -1; sub <= 1; sub += 2) {
             var tipPhase = Math.sin(tp * (26 + fi * 4.2 + sub * 5) + handSeed * 2 + fi);
             var tipDown = tipPhase > 0.25;
-            var tipX = midX + spreadX * 0.65 + sub * (6.5 * unit) + wave * (1.8 * unit);
-            var tipY = kbY + kbH * (tipDown ? (0.48 + (fi % 2) * 0.28) : (0.36 + (fi % 2) * 0.24));
+            var rawDx = spreadX * 0.42 + sub * (7.5 * unit) + wave * (1.4 * unit);
+            var rawDy = Math.max(8 * unit, kbH * (tipDown ? 0.56 : 0.44));
+            var minAng = 30 * (Math.PI / 180);
+            var maxAng = 70 * (Math.PI / 180);
+            var segLen = Math.hypot(rawDx, rawDy);
+            var dirX = rawDx < 0 ? -1 : 1;
+            var absAng = Math.atan2(rawDy, Math.abs(rawDx));
+            var clampedAng = Math.max(minAng, Math.min(maxAng, absAng));
+            var tipX = midX + dirX * Math.cos(clampedAng) * segLen;
+            var tipY = midY + Math.sin(clampedAng) * segLen;
 
             // Metallic lower strut
             ctx.strokeStyle = '#475569';
