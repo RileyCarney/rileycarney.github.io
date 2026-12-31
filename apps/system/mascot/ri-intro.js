@@ -612,31 +612,95 @@
     ctx.fillStyle = '#9c9684';
     ctx.fillRect(Math.round(msX + msW * 0.5 - 1), msY + 2, 2, Math.round(msH * 0.42));
 
-    // Ri's two white-gloved pixel hands resting & tapping right ON the keyboard keys!
+    // Ri's two white-gloved hands splitting into elongated articulated robot fingers
+    // fanning out across the keyboard (Ghost in the Shell style rapid typing!)
     if (isTyping) {
-      var p = Math.max(4, Math.round((riPx || 12) * 0.85));
-      var lTap = Math.round(Math.sin((typingPhase || 0) * 16) * 4 * unit);
-      var rTap = Math.round(Math.sin((typingPhase || 0) * 16 + Math.PI * 0.9) * 4 * unit);
-      var lhx = kbX + Math.round(kbW * 0.28);
-      var lhy = kbY + Math.round(kbH * 0.12) + lTap;
-      var rhx = kbX + Math.round(kbW * 0.62);
-      var rhy = kbY + Math.round(kbH * 0.12) + rTap;
+      var p = Math.max(4, Math.round((riPx || 12) * 0.82));
+      var tp = typingPhase || 0;
+      var lTap = Math.round(Math.sin(tp * 15) * 2.5 * unit);
+      var rTap = Math.round(Math.sin(tp * 15 + Math.PI * 0.85) * 2.5 * unit);
+      var lhx = kbX + Math.round(kbW * 0.23);
+      var lhy = kbY - Math.round(6 * unit) + lTap;
+      var rhx = kbX + Math.round(kbW * 0.64);
+      var rhy = kbY - Math.round(6 * unit) + rTap;
 
-      // Left sleeve (coming from Ri's shoulder behind desk onto keyboard) + white pixel glove
-      ctx.fillStyle = '#15151c';
-      ctx.fillRect(lhx - p * 0.4, deskY - 2, p * 3.0, Math.max(4, lhy - deskY + 4));
-      ctx.fillStyle = '#2a1745';
-      ctx.fillRect(lhx - 2, lhy - 2, p * 3.2 + 4, p * 2.0 + 4);
-      ctx.fillStyle = '#f4f4f8';
-      ctx.fillRect(lhx, lhy, p * 3.2, p * 2.0);
+      function drawRobotHand(hx, hy, handSeed, sideDir) {
+        var palmW = Math.round(p * 3.4);
+        var palmH = Math.round(p * 1.45);
+        // Dark tuxedo sleeve connecting from Ri's shoulder behind desk
+        ctx.fillStyle = '#15151c';
+        ctx.fillRect(hx + Math.round(palmW * 0.12), deskY - 2, Math.round(palmW * 0.78), Math.max(4, hy - deskY + 4));
 
-      // Right sleeve (coming from Ri's shoulder behind desk onto keyboard) + white pixel glove
-      ctx.fillStyle = '#15151c';
-      ctx.fillRect(rhx + p * 0.6, deskY - 2, p * 3.0, Math.max(4, rhy - deskY + 4));
-      ctx.fillStyle = '#2a1745';
-      ctx.fillRect(rhx - 2, rhy - 2, p * 3.2 + 4, p * 2.0 + 4);
-      ctx.fillStyle = '#f4f4f8';
-      ctx.fillRect(rhx, rhy, p * 3.2, p * 2.0);
+        // Main palm / knuckle housing
+        ctx.fillStyle = '#2a1745';
+        ctx.fillRect(hx - 2, hy - 2, palmW + 4, palmH + 4);
+        ctx.fillStyle = '#f4f4f8';
+        ctx.fillRect(hx, hy, palmW, palmH);
+
+        // 4 splayed main fingers, each splitting into 2 delicate mechanical tips!
+        var baseOffsets = [0.1, 0.36, 0.64, 0.9];
+        for (var fi = 0; fi < 4; fi++) {
+          var kx0 = hx + Math.round(palmW * baseOffsets[fi]);
+          var ky0 = hy + palmH;
+          var spreadX = (fi - 1.5) * (kbW * 0.052) + sideDir * (2 * unit);
+          var wave = Math.sin(tp * (22 + fi * 3.1) + handSeed + fi * 1.7);
+          var midX = kx0 + spreadX * 0.55;
+          var midY = ky0 + kbH * (0.28 + 0.06 * Math.abs(fi - 1.5));
+
+          // Upper bone/glove segment
+          ctx.strokeStyle = '#2a1745';
+          ctx.lineWidth = Math.max(3, Math.round(4.5 * unit));
+          ctx.beginPath();
+          ctx.moveTo(kx0, ky0);
+          ctx.lineTo(midX, midY);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#e4dfd0';
+          ctx.lineWidth = Math.max(2, Math.round(2.8 * unit));
+          ctx.beginPath();
+          ctx.moveTo(kx0, ky0);
+          ctx.lineTo(midX, midY);
+          ctx.stroke();
+
+          // Knuckle joint pin
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(Math.round(midX - 2.5 * unit), Math.round(midY - 2 * unit), Math.round(5 * unit), Math.round(4 * unit));
+
+          // Each main finger splits into 2 elongated articulated robot tips
+          for (var sub = -1; sub <= 1; sub += 2) {
+            var tipPhase = Math.sin(tp * (26 + fi * 4.2 + sub * 5) + handSeed * 2 + fi);
+            var tipDown = tipPhase > 0.25;
+            var tipX = midX + spreadX * 0.65 + sub * (6.5 * unit) + wave * (1.8 * unit);
+            var tipY = kbY + kbH * (tipDown ? (0.48 + (fi % 2) * 0.28) : (0.36 + (fi % 2) * 0.24));
+
+            // Metallic lower strut
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = Math.max(2, Math.round(2.4 * unit));
+            ctx.beginPath();
+            ctx.moveTo(midX, midY);
+            ctx.lineTo(tipX, tipY);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = Math.max(1, Math.round(1.2 * unit));
+            ctx.beginPath();
+            ctx.moveTo(midX, midY);
+            ctx.lineTo(tipX, tipY);
+            ctx.stroke();
+
+            // Glowing electric cyan keycap flash right under pressing fingertip!
+            if (tipDown) {
+              ctx.fillStyle = 'rgba(125, 211, 252, 0.72)';
+              ctx.fillRect(Math.round(tipX - 6 * unit), Math.round(tipY - 4 * unit), Math.round(12 * unit), Math.round(8 * unit));
+              ctx.fillStyle = '#e0f2fe';
+              ctx.fillRect(Math.round(tipX - 2 * unit), Math.round(tipY - 2 * unit), Math.round(4 * unit), Math.round(4 * unit));
+            }
+          }
+        }
+      }
+
+      drawRobotHand(lhx, lhy, 0.0, -1);
+      drawRobotHand(rhx, rhy, 3.1, 1);
     }
 
     ctx.restore();
