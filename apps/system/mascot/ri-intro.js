@@ -23,7 +23,7 @@
   var NAME_PREFIX = PENDING_KEY + ':';
   var SEEN_KEY = 'carnsi_ri_intro_seen_v1';
   var MAX_PENDING_AGE_MS = 15000;
-  var TOTAL_DURATION_MS = 8800;
+  var TOTAL_DURATION_MS = 14200;
 
   /* Exact Mascot Ri palette from apps/system/mascot/sprites.js */
   var FALLBACK_PALETTE = {
@@ -407,19 +407,28 @@
     var drawH = rows * px;
     var ox = Math.round(cx - drawW / 2);
     var oy = Math.round(bottomY - drawH + (o.bobY || 0));
+    var spinScaleX = typeof o.spinScaleX === 'number' ? o.spinScaleX : 1;
+    var isProfessor = Boolean(o.isProfessor);
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
+    if (Math.abs(spinScaleX - 1) > 0.001) {
+      ctx.translate(cx, oy + drawH * 0.5);
+      ctx.scale(spinScaleX, 1);
+      ctx.translate(-cx, -(oy + drawH * 0.5));
+    }
 
     // 1. Pixel-art headset headband arcing behind/over top of Ri's hexagon head
-    drawPixelRect(ctx, ox, oy, 6, 0, 12, 1, px, '#121218');
-    drawPixelRect(ctx, ox, oy, 7, 0, 10, 0.45, px, '#33465c');
-    drawPixelRect(ctx, ox, oy, 4, 1, 2, 1, px, '#121218');
-    drawPixelRect(ctx, ox, oy, 18, 1, 2, 1, px, '#121218');
-    drawPixelRect(ctx, ox, oy, 3, 2, 2, 2, px, '#121218');
-    drawPixelRect(ctx, ox, oy, 19, 2, 2, 2, px, '#121218');
-    drawPixelRect(ctx, ox, oy, 2, 4, 1, 1, px, '#121218');
-    drawPixelRect(ctx, ox, oy, 21, 4, 1, 1, px, '#121218');
+    if (!isProfessor) {
+      drawPixelRect(ctx, ox, oy, 6, 0, 12, 1, px, '#121218');
+      drawPixelRect(ctx, ox, oy, 7, 0, 10, 0.45, px, '#33465c');
+      drawPixelRect(ctx, ox, oy, 4, 1, 2, 1, px, '#121218');
+      drawPixelRect(ctx, ox, oy, 18, 1, 2, 1, px, '#121218');
+      drawPixelRect(ctx, ox, oy, 3, 2, 2, 2, px, '#121218');
+      drawPixelRect(ctx, ox, oy, 19, 2, 2, 2, px, '#121218');
+      drawPixelRect(ctx, ox, oy, 2, 4, 1, 1, px, '#121218');
+      drawPixelRect(ctx, ox, oy, 21, 4, 1, 1, px, '#121218');
+    }
 
     // 2. Main exact 24x32 sprite from sprites.js (with optional right-arm hide when reaching)
     var hideRightArm = Boolean(o.hideRightArm);
@@ -439,25 +448,59 @@
       }
     }
 
-    // 3. Pixel-art headset earcups aligned cleanly to the hexagon sides
-    // Left earcup
-    drawPixelRect(ctx, ox, oy, 1, 4, 2, 5, px, '#0e0e14');
-    drawPixelRect(ctx, ox, oy, 1, 5, 1, 3, px, '#2b4057');
-    drawPixelRect(ctx, ox, oy, 2, 4, 1, 5, px, '#1c1c26');
-    // Right earcup
-    drawPixelRect(ctx, ox, oy, 21, 4, 2, 5, px, '#0e0e14');
-    drawPixelRect(ctx, ox, oy, 22, 5, 1, 3, px, '#355678');
-    drawPixelRect(ctx, ox, oy, 21, 4, 1, 5, px, '#1c1c26');
+    if (isProfessor) {
+      // --- Professor Ri academic teaching robes, mortarboard cap, glasses & pointer ---
+      drawPixelRect(ctx, ox, oy, 5, 14, 14, 13, px, '#1a162b');
+      drawPixelRect(ctx, ox, oy, 6, 15, 12, 12, px, '#241e3d');
+      drawPixelRect(ctx, ox, oy, 9, 13, 6, 2, px, '#f4f4f8');
+      drawPixelRect(ctx, ox, oy, 10, 14, 4, 12, px, '#7f1d1d');
+      drawPixelRect(ctx, ox, oy, 11, 14, 2, 12, px, '#f6df8c');
+      drawPixelRect(ctx, ox, oy, 3, 15, 3, 7, px, '#1a162b');
+      drawPixelRect(ctx, ox, oy, 18, 15, 3, 7, px, '#1a162b');
+      // Chalk pointer
+      drawPixelRect(ctx, ox, oy, 19, 20, 2, 2, px, '#f4f4f8');
+      drawPixelRect(ctx, ox, oy, 21, 16, 1, 5, px, '#d6b47c');
+      drawPixelRect(ctx, ox, oy, 22, 13, 1, 4, px, '#e8cfa0');
+      drawPixelRect(ctx, ox, oy, 23, 11, 0.8, 2.5, px, '#f4f4f8');
 
-    // Pixel mic boom curving from right earcup toward mouth
-    drawPixelRect(ctx, ox, oy, 20, 8, 2, 1, px, '#181822');
-    drawPixelRect(ctx, ox, oy, 17, 9, 3, 1, px, '#181822');
-    drawPixelRect(ctx, ox, oy, 15, 9, 2, 1, px, '#364a61');
+      // Pixel reading glasses over Ri's eyes
+      drawPixelRect(ctx, ox, oy, 5, 5, 6, 0.7, px, '#15151c');
+      drawPixelRect(ctx, ox, oy, 5, 7.2, 6, 0.7, px, '#15151c');
+      drawPixelRect(ctx, ox, oy, 5, 5, 0.7, 2.8, px, '#15151c');
+      drawPixelRect(ctx, ox, oy, 10.3, 5, 0.7, 2.8, px, '#15151c');
+      drawPixelRect(ctx, ox, oy, 11, 5.9, 2, 0.7, px, '#15151c');
+      drawPixelRect(ctx, ox, oy, 13, 5, 6, 0.7, px, '#15151c');
+      drawPixelRect(ctx, ox, oy, 13, 7.2, 6, 0.7, px, '#15151c');
+      drawPixelRect(ctx, ox, oy, 13, 5, 0.7, 2.8, px, '#15151c');
+      drawPixelRect(ctx, ox, oy, 18.3, 5, 0.7, 2.8, px, '#15151c');
 
-    // Hanging pixel headset cable on right shoulder
-    drawPixelRect(ctx, ox, oy, 21, 9, 0.7, 5, px, '#0a0a0f');
-    drawPixelRect(ctx, ox, oy, 20, 14, 0.7, 5, px, '#0a0a0f');
-    drawPixelRect(ctx, ox, oy, 19, 19, 0.7, 6, px, '#0a0a0f');
+      // Mortarboard graduation cap with gold tassel
+      drawPixelRect(ctx, ox, oy, 6, 0, 12, 2, px, '#11111a');
+      drawPixelRect(ctx, ox, oy, 3, -1.2, 18, 1.5, px, '#1c1c2b');
+      drawPixelRect(ctx, ox, oy, 4, -1.6, 16, 0.8, px, '#2b2b40');
+      drawPixelRect(ctx, ox, oy, 11.2, -1.5, 1.6, 0.8, px, '#f6df8c');
+      drawPixelRect(ctx, ox, oy, 12.8, -1.2, 6, 0.6, px, '#f6df8c');
+      drawPixelRect(ctx, ox, oy, 18.8, -0.6, 0.8, 3.8, px, '#f6df8c');
+      drawPixelRect(ctx, ox, oy, 18.4, 3.2, 1.6, 1.2, px, '#e6b84c');
+    } else {
+      // 3. Pixel-art headset earcups aligned cleanly to the hexagon sides
+      drawPixelRect(ctx, ox, oy, 1, 4, 2, 5, px, '#0e0e14');
+      drawPixelRect(ctx, ox, oy, 1, 5, 1, 3, px, '#2b4057');
+      drawPixelRect(ctx, ox, oy, 2, 4, 1, 5, px, '#1c1c26');
+      drawPixelRect(ctx, ox, oy, 21, 4, 2, 5, px, '#0e0e14');
+      drawPixelRect(ctx, ox, oy, 22, 5, 1, 3, px, '#355678');
+      drawPixelRect(ctx, ox, oy, 21, 4, 1, 5, px, '#1c1c26');
+
+      // Pixel mic boom curving from right earcup toward mouth
+      drawPixelRect(ctx, ox, oy, 20, 8, 2, 1, px, '#181822');
+      drawPixelRect(ctx, ox, oy, 17, 9, 3, 1, px, '#181822');
+      drawPixelRect(ctx, ox, oy, 15, 9, 2, 1, px, '#364a61');
+
+      // Hanging pixel headset cable on right shoulder
+      drawPixelRect(ctx, ox, oy, 21, 9, 0.7, 5, px, '#0a0a0f');
+      drawPixelRect(ctx, ox, oy, 20, 14, 0.7, 5, px, '#0a0a0f');
+      drawPixelRect(ctx, ox, oy, 19, 19, 0.7, 6, px, '#0a0a0f');
+    }
 
     // 4. Optional subtle cool blue monitor rim light across the lower face & shirt
     if (o.glowPulse > 0) {
@@ -633,20 +676,45 @@
   }
 
   /* -----------------------------------------------------------------------
-     5. SPEECH BUBBLE (top-right of Ri's avatar)
+     5. SPEECH BUBBLE (top-right of Ri's avatar, supports multi-line wrap)
      ----------------------------------------------------------------------- */
-  function drawSpeechBubble(ctx, bx, by, text, popScale, unit) {
+  function wrapLines(ctx, text, maxWidth) {
+    if (!maxWidth || ctx.measureText(text).width <= maxWidth) return [text];
+    var words = text.split(' ');
+    var lines = [];
+    var cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var test = cur ? (cur + ' ' + words[i]) : words[i];
+      if (ctx.measureText(test).width > maxWidth && cur) {
+        lines.push(cur);
+        cur = words[i];
+      } else {
+        cur = test;
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function drawSpeechBubble(ctx, bx, by, text, popScale, unit, maxWidth) {
     if (popScale <= 0.01 || !text) return;
     ctx.save();
     ctx.translate(bx, by);
     ctx.scale(popScale, popScale);
 
-    var fontSize = Math.max(13, Math.round(20 * unit));
+    var fontSize = Math.max(12, Math.round(18 * unit));
+    var lineHeight = Math.round(fontSize * 1.32);
     ctx.font = 'bold ' + fontSize + 'px "JetBrains Mono", ui-monospace, SFMono-Regular, monospace';
     var padX = 16 * unit;
     var padY = 11 * unit;
-    var bw = Math.max(120 * unit, ctx.measureText(text).width + padX * 2);
-    var bh = fontSize + padY * 2;
+    var lines = wrapLines(ctx, text, maxWidth ? (maxWidth - padX * 2) : 0);
+    var maxLineW = 0;
+    for (var li = 0; li < lines.length; li++) {
+      var lw = ctx.measureText(lines[li]).width;
+      if (lw > maxLineW) maxLineW = lw;
+    }
+    var bw = Math.max(120 * unit, maxLineW + padX * 2);
+    var bh = lines.length * lineHeight + padY * 1.7;
     var rx = 10 * unit;
     var ry = -bh - 12 * unit;
 
@@ -680,9 +748,11 @@
     ctx.fill();
 
     ctx.fillStyle = '#15151c';
-    ctx.textBaseline = 'middle';
+    ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
-    ctx.fillText(text, rx + padX, ry + bh * 0.52);
+    for (var ti = 0; ti < lines.length; ti++) {
+      ctx.fillText(lines[ti], rx + padX, ry + padY + ti * lineHeight);
+    }
 
     ctx.restore();
   }
@@ -835,21 +905,36 @@
       var isPortrait = vh > vw;
 
       /* Timeline (seconds):
-         0.0 - 1.8: Pixel Ri sits & types in the blue-lit room
-         1.8 - 4.0: Welcome speech bubble at top-right of Ri
-         4.0 - 5.9: Camera rotates smoothly to reveal the carn.si/apps monitor replica
-         5.9 - 6.8: Ri's right arm reaches out from right shoulder toward viewer
-         6.8 - 7.7: Ri's arm sweeps down past bottom of window, pulling viewer in
-         7.7 - 8.8: Monitor fills viewport -> IMMEDIATE handoff to apps/index.html
+         0.0 - 1.7: Pixel Ri sits & types in the blue-lit room
+         1.7 - 3.0: "Hello World!"
+         3.0 - 4.7: "Technology is constantly evolving,"
+         4.7 - 6.4: Camera rotates smoothly to reveal the live site monitor cutout
+         6.4 - 7.0: Ri spins into Professor Ri teaching robes
+         7.0 - 10.6: Professor Ri speaks learning message
+         10.6 - 11.2: Professor Ri spins back into regular Ri
+         11.2 - 12.2: Ri's right arm reaches out & grabs bottom of window
+         12.2 - 13.2: Pulls viewer straight down into the live site
+         13.2 - 14.2: Monitor fills viewport -> immediate handoff to apps/index.html
       */
       var fadeIn = smoothstep(0.0, 0.45, t);
-      var rotP = easeInOutCubic(smoothstep(4.0, 5.9, t));
-      var reachP = smoothstep(5.9, 6.85, t);
-      var pullDownP = smoothstep(6.8, 7.85, t);
-      var zoomInP = easeInQuart(smoothstep(7.1, 8.8, t));
+      var rotP = easeInOutCubic(smoothstep(4.7, 6.4, t));
+      var spinInP = smoothstep(6.4, 7.0, t);
+      var spinOutP = smoothstep(10.6, 11.2, t);
+      var isProfessor = t >= 6.7 && t < 10.9;
+      var spinScaleX = 1;
+      if (t >= 6.4 && t < 7.0) {
+        spinScaleX = Math.cos(spinInP * Math.PI);
+        if (Math.abs(spinScaleX) < 0.08) spinScaleX = spinScaleX < 0 ? -0.08 : 0.08;
+      } else if (t >= 10.6 && t < 11.2) {
+        spinScaleX = Math.cos(spinOutP * Math.PI);
+        if (Math.abs(spinScaleX) < 0.08) spinScaleX = spinScaleX < 0 ? -0.08 : 0.08;
+      }
+      var reachP = smoothstep(11.2, 12.2, t);
+      var pullDownP = smoothstep(12.2, 13.25, t);
+      var zoomInP = easeInQuart(smoothstep(12.5, 14.2, t));
       var glowPulse = 0.5 + 0.5 * Math.sin(t * 4.2);
 
-      var baseZoom = lerp(1.0, 1.06, smoothstep(0.0, 4.0, t));
+      var baseZoom = lerp(1.0, 1.06, smoothstep(0.0, 4.7, t));
 
       ctx.clearRect(0, 0, vw, vh);
       ctx.save();
@@ -902,17 +987,17 @@
         isPortrait ? vh * 0.96 : vh * 1.02,
         rotP
       ) + zoomInP * vh * 0.22;
-      var isTyping = t < 3.9;
-      var speaking = (t >= 1.8 && t < 3.95) || (t >= 5.95 && t < 7.05);
+      var isTyping = t < 4.55;
+      var speaking = (t >= 1.7 && t < 4.65) || (t >= 7.0 && t < 10.5) || (t >= 11.25 && t < 12.35);
       var blink = (t % 3.2) > 3.05 && (t % 3.2) < 3.18;
       var animName = 'idle';
       var frameIdx = 0;
       if (speaking) {
         animName = 'sing';
         frameIdx = Math.floor(t * 7) % 4;
-      } else if (isTyping && t < 1.6) {
+      } else if (isTyping && t < 1.55) {
         animName = 'lookD';
-      } else if (rotP > 0.35 && reachP < 0.15) {
+      } else if (rotP > 0.35 && !isProfessor && reachP < 0.15) {
         animName = 'lookR';
       } else if (blink) {
         animName = 'idle';
@@ -926,38 +1011,66 @@
         bobY: bobY,
         glowPulse: glowPulse,
         typingPhase: t,
-        showTypingHands: t < 4.05,
-        hideRightArm: reachP > 0.02
+        showTypingHands: t < 4.65,
+        hideRightArm: reachP > 0.02,
+        isProfessor: isProfessor,
+        spinScaleX: spinScaleX
       });
+
+      // Gold/purple sparkle burst during professor robe spin transformations
+      if ((t >= 6.45 && t < 7.05) || (t >= 10.65 && t < 11.25)) {
+        var spT = t < 8 ? smoothstep(6.45, 7.05, t) : smoothstep(10.65, 11.25, t);
+        var spR = (28 + spT * 85) * unit;
+        ctx.save();
+        ctx.globalAlpha = Math.sin(spT * Math.PI);
+        ctx.strokeStyle = t < 8 ? '#f6df8c' : '#7dd3fc';
+        ctx.lineWidth = Math.max(2, 4 * unit);
+        ctx.beginPath();
+        ctx.arc(riX, riBottomY - 16 * riPx, spR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // 5. Foreground pixel desk, keyboard, mouse & typing hands IN FRONT of Ri (Shots 1-2)
       if (rotP < 0.99) {
-        drawForegroundDesk(ctx, vw, vh, 1 - smoothstep(3.8, 4.9, t), glowPulse, t, isTyping, riPx);
+        drawForegroundDesk(ctx, vw, vh, 1 - smoothstep(4.5, 5.5, t), glowPulse, t, isTyping, riPx);
       }
 
-      // 6. Welcome speech bubble (top-right of Ri's avatar)
-      if (t >= 1.75 && t < 4.25) {
-        var popIn = easeOutBack(smoothstep(1.75, 2.05, t));
-        var popOut = 1 - smoothstep(3.9, 4.2, t);
-        var fullMsg = t < 2.9 ? 'Hey! Welcome to carn.si!' : 'Let me show you around!';
-        var msgStart = t < 2.9 ? 1.8 : 2.9;
-        var chars = Math.max(1, Math.floor(((t - msgStart) / 0.72) * fullMsg.length));
+      // 6. Welcome, Professor & pull-in speech bubbles (top-right of Ri's avatar)
+      var bubbleUnit = isPortrait ? Math.max(0.62, unit) : unit;
+      var bubbleYBase = isPortrait
+        ? Math.max(84, (anchor ? anchor.oy : riBottomY - 32 * riPx) + 1 * riPx)
+        : (anchor ? anchor.oy : riBottomY - 32 * riPx) + 5.5 * riPx;
+
+      if (t >= 1.65 && t < 4.85) {
+        var popIn = easeOutBack(smoothstep(1.65, 1.95, t));
+        var popOut = 1 - smoothstep(4.5, 4.8, t);
+        var fullMsg = t < 2.95 ? 'Hello World!' : 'Technology is constantly evolving,';
+        var msgStart = t < 2.95 ? 1.7 : 2.95;
+        var msgDur = t < 2.95 ? 0.55 : 0.95;
+        var chars = Math.max(1, Math.floor(((t - msgStart) / msgDur) * fullMsg.length));
         var shownMsg = fullMsg.slice(0, Math.min(fullMsg.length, chars));
-        var bx = isPortrait ? Math.min(vw * 0.28, riX - 2 * riPx) : Math.min(vw * 0.62, riX + 10.5 * riPx);
-        var by = isPortrait
-          ? Math.max(80, (anchor ? anchor.oy : riBottomY - 32 * riPx) + 1 * riPx)
-          : (anchor ? anchor.oy : riBottomY - 32 * riPx) + 5.5 * riPx;
-        drawSpeechBubble(ctx, bx, by, shownMsg, popIn * popOut, isPortrait ? Math.max(0.62, unit) : unit);
-      } else if (t >= 5.95 && t < 7.15) {
-        var popIn2 = easeOutBack(smoothstep(5.95, 6.18, t));
-        var popOut2 = 1 - smoothstep(6.88, 7.12, t);
+        var bx = isPortrait ? Math.min(vw * 0.22, riX - 3 * riPx) : Math.min(vw * 0.58, riX + 10.5 * riPx);
+        drawSpeechBubble(ctx, bx, bubbleYBase, shownMsg, popIn * popOut, bubbleUnit, isPortrait ? vw * 0.72 : vw * 0.42);
+      } else if (t >= 7.0 && t < 10.6) {
+        var profIn = easeOutBack(smoothstep(7.0, 7.28, t));
+        var profOut = 1 - smoothstep(10.25, 10.55, t);
+        var profMsg = 'and its critical to stay ontop of trends within mathematics, programming, and Information Technology!';
+        var profChars = Math.max(1, Math.floor(((t - 7.05) / 2.2) * profMsg.length));
+        var shownProf = profMsg.slice(0, Math.min(profMsg.length, profChars));
+        var pbx = isPortrait ? Math.max(16, vw * 0.08) : riX + 10 * riPx;
+        var pby = isPortrait ? Math.max(145, bubbleYBase) : bubbleYBase - 4 * unit;
+        drawSpeechBubble(ctx, pbx, pby, shownProf, profIn * profOut, bubbleUnit, isPortrait ? vw * 0.84 : Math.min(460 * unit, vw * 0.52));
+      } else if (t >= 11.25 && t < 12.45) {
+        var popIn2 = easeOutBack(smoothstep(11.25, 11.48, t));
+        var popOut2 = 1 - smoothstep(12.18, 12.42, t);
         drawSpeechBubble(
           ctx,
           riX + (isPortrait ? 4 : 10) * riPx,
-          (anchor ? anchor.oy : riBottomY - 32 * riPx) + 5 * riPx,
+          bubbleYBase,
           'Come on in!',
           popIn2 * popOut2,
-          isPortrait ? Math.max(0.62, unit) : unit
+          bubbleUnit
         );
       }
 
