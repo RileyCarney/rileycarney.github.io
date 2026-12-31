@@ -118,6 +118,7 @@
     { id: 'hidden:click-storm', name: 'Click Storm', desc: 'Make 20 clicks in 5 seconds' },
     { id: 'hidden:merry-clickmas', name: 'Merry Click-mas', desc: 'Open the desktop on December 25' },
     { id: 'hidden:konami', name: 'Konami', desc: 'Enter the Konami code on the desktop' },
+    { id: 'hidden:impatient', name: 'Impatient', desc: 'Interact with the apps site before the intro animation finishes' },
     { id: 'hidden:daily-secret', name: "Today's Secret", desc: 'Complete the daily mystery action' }
   ];
 
@@ -369,6 +370,9 @@
     }
     if (!next.unlocked['hidden:konami'] && Boolean(ctx.konami)) {
       unlock('hidden:konami');
+    }
+    if (!next.unlocked['hidden:impatient'] && Boolean(ctx.introInteracted)) {
+      unlock('hidden:impatient');
     }
     if (!next.unlocked['hidden:daily-secret']) {
       const secret = ctx.dailySecret || getDailySecret(getDateKey(nowDate), ctx.profileId || 'guest');

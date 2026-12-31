@@ -496,10 +496,10 @@
       drawPixelRect(ctx, ox, oy, 17, 9, 3, 1, px, '#181822');
       drawPixelRect(ctx, ox, oy, 15, 9, 2, 1, px, '#364a61');
 
-      // Hanging pixel headset cable on right shoulder
+      // Hanging pixel headset cable extending past the bottom of the screen
       drawPixelRect(ctx, ox, oy, 21, 9, 0.7, 5, px, '#0a0a0f');
       drawPixelRect(ctx, ox, oy, 20, 14, 0.7, 5, px, '#0a0a0f');
-      drawPixelRect(ctx, ox, oy, 19, 19, 0.7, 6, px, '#0a0a0f');
+      drawPixelRect(ctx, ox, oy, 19, 19, 0.7, 28, px, '#0a0a0f');
     }
 
     // 4. Optional subtle cool blue monitor rim light across the lower face & shirt
@@ -527,7 +527,7 @@
   /* -----------------------------------------------------------------------
      3. FOREGROUND PIXEL DESK, KEYBOARD, MOUSE & RI'S TYPING HANDS (Shots 1-2)
      ----------------------------------------------------------------------- */
-  function drawForegroundDesk(ctx, w, h, alpha, glowPulse, typingPhase, isTyping, riPx) {
+  function drawForegroundDesk(ctx, w, h, alpha, glowPulse, typingPhase, isTyping, riPx, riX) {
     if (alpha <= 0.01) return;
     var unit = Math.min(w / 1280, h / 720);
     ctx.save();
@@ -537,26 +537,29 @@
     var deskY = Math.round(h * 0.77);
     var deskH = h - deskY;
 
-    // Stepped pixel wood/slate desk surface
-    ctx.fillStyle = '#0d1826';
+    // Warm brown wooden desk surface matching the monitor scene
+    ctx.fillStyle = '#4a2e1a';
     ctx.fillRect(0, deskY, w, deskH);
-    ctx.fillStyle = '#15283d';
+    ctx.fillStyle = '#633e24';
     ctx.fillRect(0, deskY, w, Math.round(deskH * 0.36));
-    // Crisp glowing monitor-lit top edge of the desk
-    ctx.fillStyle = glowPulse > 0.5 ? '#5cb8f5' : '#3a88c2';
+    // Warm lit top edge highlight
+    ctx.fillStyle = glowPulse > 0.5 ? '#9c6b43' : '#855836';
     ctx.fillRect(0, deskY, w, Math.max(3, Math.round(4 * unit)));
-    // Darker front apron lip
-    ctx.fillStyle = '#070e18';
+    // Subtle wood grain planks
+    ctx.fillStyle = '#3d2412';
     ctx.fillRect(0, Math.round(deskY + deskH * 0.42), w, deskH);
+    ctx.fillStyle = '#4f311c';
+    ctx.fillRect(0, Math.round(deskY + deskH * 0.54), w, Math.max(2, Math.round(3 * unit)));
+    ctx.fillRect(0, Math.round(deskY + deskH * 0.72), w, Math.max(2, Math.round(3 * unit)));
 
-    // Pixel desk mat under keyboard & mouse
+    // Desk mat under keyboard & mouse
     var matW = Math.round(Math.min(540 * unit, w * 0.74));
     var matH = Math.round(deskH * 0.38);
     var matX = Math.round((w - matW) * 0.5);
     var matY = Math.round(deskY + 10 * unit);
-    ctx.fillStyle = '#09121e';
+    ctx.fillStyle = '#291a0f';
     ctx.fillRect(matX, matY, matW, matH);
-    ctx.strokeStyle = '#254261';
+    ctx.strokeStyle = '#6e4729';
     ctx.lineWidth = Math.max(2, Math.round(2 * unit));
     ctx.strokeRect(matX, matY, matW, matH);
 
@@ -576,7 +579,7 @@
     ctx.fillStyle = '#a39d8b';
     ctx.fillRect(kbX, kbY + kbH - Math.max(2, Math.round(3 * unit)), kbW, Math.max(2, Math.round(3 * unit)));
 
-    // Keycaps grid (classic cream/grey 1990s keycaps with active press flashes)
+    // Keycaps grid geometry
     var rows = 3;
     var cols = 12;
     var padX = Math.round(10 * unit);
@@ -584,14 +587,76 @@
     var keyGap = Math.max(2, Math.round(3 * unit));
     var keyW = Math.floor((kbW - padX * 2 - keyGap * (cols - 1)) / cols);
     var keyH = Math.floor((kbH - padY * 2 - keyGap * (rows - 1)) / rows);
-    var activeL = Math.floor((typingPhase || 0) * 6.5) % 5;
-    var activeR = 7 + (Math.floor((typingPhase || 0) * 7.2 + 2) % 5);
 
+    // Precompute exact robot hand & fingertip poses FIRST so keys ONLY light up
+    // when a pressed fingertip physically hits that exact keycap on desktop & mobile.
+    var handPoses = [];
+    var pressedTips = [];
+    if (isTyping) {
+      var p = Math.max(4, Math.round((riPx || 12) * 0.82));
+      var tp = typingPhase || 0;
+      var lTap = Math.round(Math.sin(tp * 15) * 2.5 * unit);
+      var rTap = Math.round(Math.sin(tp * 15 + Math.PI * 0.85) * 2.5 * unit);
+      var lShiftX = Math.round(Math.sin(tp * 4.2) * 14 * unit);
+      var rShiftX = Math.round(Math.cos(tp * 3.8) * 14 * unit);
+      var lhx = kbX + Math.round(kbW * 0.22) + lShiftX;
+      var lhy = kbY - Math.round(14 * unit) + lTap;
+      var rhx = kbX + Math.round(kbW * 0.62) + rShiftX;
+      var rhy = kbY - Math.round(14 * unit) + rTap;
+
+      function computeHandPose(hx, hy, handSeed, sideDir) {
+        var palmW = Math.round(p * 3.4);
+        var palmH = Math.round(p * 1.45);
+        var baseOffsets = [0.1, 0.36, 0.64, 0.9];
+        var fingers = [];
+        for (var fi = 0; fi < 4; fi++) {
+          var kx0 = hx + Math.round(palmW * baseOffsets[fi]);
+          var ky0 = hy + palmH;
+          var spreadX = (fi - 1.5) * (kbW * 0.052) + sideDir * (2 * unit);
+          var wave = Math.sin(tp * (22 + fi * 3.1) + handSeed + fi * 1.7);
+          var midX = kx0 + spreadX * 0.55;
+          var midY = ky0 + kbH * (0.28 + 0.06 * Math.abs(fi - 1.5));
+          var tips = [];
+          for (var sub = -1; sub <= 1; sub += 2) {
+            var tipPhase = Math.sin(tp * (26 + fi * 4.2 + sub * 5) + handSeed * 2 + fi);
+            var tipDown = tipPhase > 0.25;
+            var rawDx = spreadX * 0.48 + sub * (8.5 * unit) + wave * (3.6 * unit);
+            var rawDy = Math.max(6 * unit, kbH * (tipDown ? 0.44 : 0.30));
+            var minAng = 30 * (Math.PI / 180);
+            var maxAng = 70 * (Math.PI / 180);
+            var segLen = Math.hypot(rawDx, rawDy);
+            var dirX = rawDx < 0 ? -1 : 1;
+            var absAng = Math.atan2(rawDy, Math.abs(rawDx));
+            var switchSeed = Math.sin(Math.floor(tp * 8 + fi * 2.7 + sub * 1.9 + handSeed) * 12.9898);
+            var angleSwitch = ((fi + (sub > 0 ? 1 : 0)) % 2 === 0) ? (switchSeed * 12 * (Math.PI / 180)) : 0;
+            var clampedAng = Math.max(minAng, Math.min(maxAng, absAng + angleSwitch));
+            var tipX = midX + dirX * Math.cos(clampedAng) * segLen;
+            var tipY = midY + Math.sin(clampedAng) * segLen;
+            tips.push({ x: tipX, y: tipY, down: tipDown });
+            if (tipDown) pressedTips.push({ x: tipX, y: tipY });
+          }
+          fingers.push({ kx0: kx0, ky0: ky0, midX: midX, midY: midY, tips: tips });
+        }
+        return { hx: hx, hy: hy, palmW: palmW, palmH: palmH, sideDir: sideDir, fingers: fingers };
+      }
+
+      handPoses.push(computeHandPose(lhx, lhy, 0.0, -1));
+      handPoses.push(computeHandPose(rhx, rhy, 3.1, 1));
+    }
+
+    // Draw keycaps — light up ONLY when a pressed fingertip is inside that keycap
     for (var kr = 0; kr < rows; kr++) {
       for (var kc = 0; kc < cols; kc++) {
         var kx = kbX + padX + kc * (keyW + keyGap);
         var ky = kbY + padY + kr * (keyH + keyGap);
-        var lit = isTyping && ((kr === 1 && kc === activeL) || (kr === 2 && kc === activeR));
+        var lit = false;
+        for (var pt = 0; pt < pressedTips.length; pt++) {
+          var tipPt = pressedTips[pt];
+          if (tipPt.x >= kx && tipPt.x <= kx + keyW && tipPt.y >= ky && tipPt.y <= ky + keyH) {
+            lit = true;
+            break;
+          }
+        }
         var isMod = kc === 0 || kc === 11;
         ctx.fillStyle = lit ? '#7dd3fc' : (isMod ? '#b8b2a0' : '#cfc9b8');
         ctx.fillRect(kx, ky, keyW, keyH);
@@ -613,104 +678,80 @@
     ctx.fillStyle = '#9c9684';
     ctx.fillRect(Math.round(msX + msW * 0.5 - 1), msY + msH - btnH - 2, 2, btnH);
 
-    // Ri's two white-gloved hands splitting into elongated articulated robot fingers
-    // fanning out across the keyboard (Ghost in the Shell style rapid typing!)
+    // Draw both precomputed forearms, palms & articulated robot fingers on top
     if (isTyping) {
-      var p = Math.max(4, Math.round((riPx || 12) * 0.82));
-      var tp = typingPhase || 0;
-      var lTap = Math.round(Math.sin(tp * 15) * 2.5 * unit);
-      var rTap = Math.round(Math.sin(tp * 15 + Math.PI * 0.85) * 2.5 * unit);
-      var lhx = kbX + Math.round(kbW * 0.23);
-      var lhy = kbY - Math.round(6 * unit) + lTap;
-      var rhx = kbX + Math.round(kbW * 0.64);
-      var rhy = kbY - Math.round(6 * unit) + rTap;
+      for (var hp = 0; hp < handPoses.length; hp++) {
+        var pose = handPoses[hp];
+        var armBaseX = (typeof riX === 'number' ? riX : w * 0.5) + pose.sideDir * ((riPx || 12) * 5.2);
+        var armBaseY = deskY - Math.round(14 * unit);
+        var wristX = pose.hx + Math.round(pose.palmW * 0.5);
+        var wristY = pose.hy + Math.round(pose.palmH * 0.25);
+        var armThick = Math.max(10, Math.round(pose.palmW * 0.76));
 
-      function drawRobotHand(hx, hy, handSeed, sideDir) {
-        var palmW = Math.round(p * 3.4);
-        var palmH = Math.round(p * 1.45);
-        // Dark tuxedo sleeve connecting from Ri's shoulder behind desk
-        ctx.fillStyle = '#15151c';
-        ctx.fillRect(hx + Math.round(palmW * 0.12), deskY - 2, Math.round(palmW * 0.78), Math.max(4, hy - deskY + 4));
+        ctx.save();
+        ctx.lineCap = 'square';
+        ctx.strokeStyle = '#0e0e14';
+        ctx.lineWidth = armThick + 4;
+        ctx.beginPath();
+        ctx.moveTo(armBaseX, armBaseY);
+        ctx.lineTo(wristX, wristY);
+        ctx.stroke();
+        ctx.strokeStyle = '#15151c';
+        ctx.lineWidth = armThick;
+        ctx.beginPath();
+        ctx.moveTo(armBaseX, armBaseY);
+        ctx.lineTo(wristX, wristY);
+        ctx.stroke();
+        ctx.strokeStyle = '#343444';
+        ctx.lineWidth = Math.max(2, Math.round(armThick * 0.18));
+        ctx.beginPath();
+        ctx.moveTo(armBaseX + pose.sideDir * Math.round(armThick * 0.26), armBaseY);
+        ctx.lineTo(wristX + pose.sideDir * Math.round(armThick * 0.26), wristY);
+        ctx.stroke();
+        ctx.restore();
 
         // Main palm / knuckle housing
         ctx.fillStyle = '#2a1745';
-        ctx.fillRect(hx - 2, hy - 2, palmW + 4, palmH + 4);
+        ctx.fillRect(pose.hx - 2, pose.hy - 2, pose.palmW + 4, pose.palmH + 4);
         ctx.fillStyle = '#f4f4f8';
-        ctx.fillRect(hx, hy, palmW, palmH);
+        ctx.fillRect(pose.hx, pose.hy, pose.palmW, pose.palmH);
 
-        // 4 splayed main fingers, each splitting into 2 delicate mechanical tips!
-        var baseOffsets = [0.1, 0.36, 0.64, 0.9];
-        for (var fi = 0; fi < 4; fi++) {
-          var kx0 = hx + Math.round(palmW * baseOffsets[fi]);
-          var ky0 = hy + palmH;
-          var spreadX = (fi - 1.5) * (kbW * 0.052) + sideDir * (2 * unit);
-          var wave = Math.sin(tp * (22 + fi * 3.1) + handSeed + fi * 1.7);
-          var midX = kx0 + spreadX * 0.55;
-          var midY = ky0 + kbH * (0.28 + 0.06 * Math.abs(fi - 1.5));
-
-          // Upper bone/glove segment
+        // Fingers
+        for (var fIdx = 0; fIdx < pose.fingers.length; fIdx++) {
+          var fg = pose.fingers[fIdx];
           ctx.strokeStyle = '#2a1745';
           ctx.lineWidth = Math.max(3, Math.round(4.5 * unit));
           ctx.beginPath();
-          ctx.moveTo(kx0, ky0);
-          ctx.lineTo(midX, midY);
+          ctx.moveTo(fg.kx0, fg.ky0);
+          ctx.lineTo(fg.midX, fg.midY);
           ctx.stroke();
-
           ctx.strokeStyle = '#e4dfd0';
           ctx.lineWidth = Math.max(2, Math.round(2.8 * unit));
           ctx.beginPath();
-          ctx.moveTo(kx0, ky0);
-          ctx.lineTo(midX, midY);
+          ctx.moveTo(fg.kx0, fg.ky0);
+          ctx.lineTo(fg.midX, fg.midY);
           ctx.stroke();
 
-          // Knuckle joint pin
           ctx.fillStyle = '#64748b';
-          ctx.fillRect(Math.round(midX - 2.5 * unit), Math.round(midY - 2 * unit), Math.round(5 * unit), Math.round(4 * unit));
+          ctx.fillRect(Math.round(fg.midX - 2.5 * unit), Math.round(fg.midY - 2 * unit), Math.round(5 * unit), Math.round(4 * unit));
 
-          // Each main finger splits into 2 elongated articulated robot tips
-          // angled strictly downward between 30° and 70° from horizontal
-          for (var sub = -1; sub <= 1; sub += 2) {
-            var tipPhase = Math.sin(tp * (26 + fi * 4.2 + sub * 5) + handSeed * 2 + fi);
-            var tipDown = tipPhase > 0.25;
-            var rawDx = spreadX * 0.42 + sub * (7.5 * unit) + wave * (1.4 * unit);
-            var rawDy = Math.max(8 * unit, kbH * (tipDown ? 0.56 : 0.44));
-            var minAng = 30 * (Math.PI / 180);
-            var maxAng = 70 * (Math.PI / 180);
-            var segLen = Math.hypot(rawDx, rawDy);
-            var dirX = rawDx < 0 ? -1 : 1;
-            var absAng = Math.atan2(rawDy, Math.abs(rawDx));
-            var clampedAng = Math.max(minAng, Math.min(maxAng, absAng));
-            var tipX = midX + dirX * Math.cos(clampedAng) * segLen;
-            var tipY = midY + Math.sin(clampedAng) * segLen;
-
-            // Metallic lower strut
+          for (var tIdx = 0; tIdx < fg.tips.length; tIdx++) {
+            var tip = fg.tips[tIdx];
             ctx.strokeStyle = '#475569';
             ctx.lineWidth = Math.max(2, Math.round(2.4 * unit));
             ctx.beginPath();
-            ctx.moveTo(midX, midY);
-            ctx.lineTo(tipX, tipY);
+            ctx.moveTo(fg.midX, fg.midY);
+            ctx.lineTo(tip.x, tip.y);
             ctx.stroke();
-
             ctx.strokeStyle = '#cbd5e1';
             ctx.lineWidth = Math.max(1, Math.round(1.2 * unit));
             ctx.beginPath();
-            ctx.moveTo(midX, midY);
-            ctx.lineTo(tipX, tipY);
+            ctx.moveTo(fg.midX, fg.midY);
+            ctx.lineTo(tip.x, tip.y);
             ctx.stroke();
-
-            // Glowing electric cyan keycap flash right under pressing fingertip!
-            if (tipDown) {
-              ctx.fillStyle = 'rgba(125, 211, 252, 0.72)';
-              ctx.fillRect(Math.round(tipX - 6 * unit), Math.round(tipY - 4 * unit), Math.round(12 * unit), Math.round(8 * unit));
-              ctx.fillStyle = '#e0f2fe';
-              ctx.fillRect(Math.round(tipX - 2 * unit), Math.round(tipY - 2 * unit), Math.round(4 * unit), Math.round(4 * unit));
-            }
           }
         }
       }
-
-      drawRobotHand(lhx, lhy, 0.0, -1);
-      drawRobotHand(rhx, rhy, 3.1, 1);
     }
 
     ctx.restore();
@@ -956,9 +997,30 @@
     var rafId = 0;
     var finished = false;
     var paintedFirstFrame = false;
+    var interactedBeforeFinish = false;
     var startTime = performance.now();
     var vw = 1280;
     var vh = 720;
+
+    function onEarlyInteract() {
+      if (finished || interactedBeforeFinish) return;
+      interactedBeforeFinish = true;
+      removeInteractListeners();
+    }
+
+    function addInteractListeners() {
+      overlay.addEventListener('pointerdown', onEarlyInteract, true);
+      overlay.addEventListener('mousedown', onEarlyInteract, true);
+      overlay.addEventListener('touchstart', onEarlyInteract, { capture: true, passive: true });
+      root.addEventListener('keydown', onEarlyInteract, true);
+    }
+
+    function removeInteractListeners() {
+      overlay.removeEventListener('pointerdown', onEarlyInteract, true);
+      overlay.removeEventListener('mousedown', onEarlyInteract, true);
+      overlay.removeEventListener('touchstart', onEarlyInteract, true);
+      root.removeEventListener('keydown', onEarlyInteract, true);
+    }
 
     function resize() {
       var dpr = Math.min(root.devicePixelRatio || 1, 2);
@@ -981,13 +1043,21 @@
       finished = true;
       if (rafId) root.cancelAnimationFrame(rafId);
       root.removeEventListener('resize', resize);
+      removeInteractListeners();
       removeCurtain();
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       if (activeCleanup === finishImmediate) activeCleanup = null;
+      if (interactedBeforeFinish) {
+        root.__carnsiIntroInteracted = true;
+        try {
+          root.dispatchEvent(new CustomEvent('carnsi:ri-intro-interacted'));
+        } catch (_e) { /* ignore */ }
+      }
       if (onDone) onDone();
     }
 
     root.addEventListener('resize', resize);
+    addInteractListeners();
     resize();
     activeCleanup = finishImmediate;
 
@@ -1055,8 +1125,8 @@
       // 2. Monitor replica swinging into view during rotation
       var monBaseW = isPortrait ? vw * 0.78 : Math.min(vw * 0.58, vh * 0.80 * 1.48);
       var monBaseH = monBaseW / 1.48;
-      var monX = lerp(vw * 1.2, isPortrait ? vw * 0.52 : vw * 0.58, rotP);
-      var monY = lerp(vh * 0.54, isPortrait ? vh * 0.43 : vh * 0.48, rotP);
+      var monX = lerp(vw * 1.2, isPortrait ? vw * 0.50 : vw * 0.58, rotP);
+      var monY = lerp(vh * 0.54, isPortrait ? vh * 0.37 : vh * 0.48, rotP);
       var monScaleX = lerp(0.18, 1.0, rotP);
       var monZoom = lerp(1.0, Math.max(vw / monBaseW, vh / monBaseH) * 1.15, zoomInP);
 
@@ -1074,6 +1144,133 @@
         if (zoomInP < 0.5) {
           ctx.save();
           ctx.globalAlpha = 1 - smoothstep(0.05, 0.5, zoomInP);
+
+          // Thick cable running into the computer from off the right edge of the screen
+          var cableY = isPortrait
+            ? (finalMonY + mh * 0.68 + bezel * 2.1 + Math.max(46, mh * 0.34) * 0.52)
+            : (finalMonY + mh * 0.42);
+          var cableTargetX = isPortrait ? (finalMonX + mw * 0.52) : (finalMonX + mw * 0.5 + bezel * 1.8);
+          ctx.save();
+          ctx.strokeStyle = '#181822';
+          ctx.lineWidth = Math.max(5, 7 * unit);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(vw + 16, cableY + 42 * unit);
+          ctx.bezierCurveTo(vw - 24 * unit, cableY + 58 * unit, cableTargetX + 36 * unit, cableY - 8 * unit, cableTargetX, cableY);
+          ctx.stroke();
+          ctx.strokeStyle = '#384152';
+          ctx.lineWidth = Math.max(1.5, 2 * unit);
+          ctx.beginPath();
+          ctx.moveTo(vw + 16, cableY + 40 * unit);
+          ctx.bezierCurveTo(vw - 24 * unit, cableY + 56 * unit, cableTargetX + 36 * unit, cableY - 10 * unit, cableTargetX, cableY - 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // Warm wooden desk that the computer & Mascot Ri stand on
+          // On mobile portrait, raise the back edge past the top/back of the horizontal PC box!
+          var pcBoxTopY = finalMonY + mh * 0.68 + bezel * 2.1;
+          var woodDeskY = Math.round(isPortrait ? Math.min(vh * 0.54, pcBoxTopY - 12) : (vh * 0.90));
+          var woodDeskH = vh - woodDeskY + 40;
+          ctx.fillStyle = '#5c3a21';
+          ctx.fillRect(-40, woodDeskY, vw + 80, woodDeskH);
+          // Warm lit top edge highlight (back edge of desk)
+          ctx.fillStyle = '#8a5a36';
+          ctx.fillRect(-40, woodDeskY, vw + 80, Math.max(4, Math.round(5 * unit)));
+          // Pixel wood grain planks across the desk surface
+          ctx.fillStyle = '#472b17';
+          var grainStep = Math.round(isPortrait ? 32 : 18 * unit);
+          for (var wg = woodDeskY + grainStep; wg < vh + 20; wg += grainStep) {
+            ctx.fillRect(-40, wg, vw + 80, Math.max(2, Math.round(2.5 * unit)));
+          }
+          ctx.fillStyle = '#6e4729';
+          ctx.fillRect(Math.round(vw * 0.14), woodDeskY + Math.round(20 * unit), Math.round(vw * 0.24), Math.max(2, Math.round(3 * unit)));
+          ctx.fillRect(Math.round(vw * 0.56), woodDeskY + Math.round(34 * unit), Math.round(vw * 0.28), Math.max(2, Math.round(3 * unit)));
+
+          // Scattered pile of Magic: The Gathering cards across the wooden desk
+          // (mix of face-up colored cards and iconic face-down MTG card backs!)
+          var mtgCards = [
+            { faceDown: true,  rot: -0.48, dx: -145, dy: 14 }, // Leftmost back
+            { faceDown: false, color: '#1d4ed8', art: '#60a5fa', rot: 0.32,  dx: -112, dy: 2 },  // Blue
+            { faceDown: true,  rot: 0.14,  dx: -78,  dy: 16 }, // Center-left back
+            { faceDown: false, color: '#15803d', art: '#4ade80', rot: -0.26, dx: -44,  dy: 6 },  // Green
+            { faceDown: true,  rot: -0.18, dx: -14,  dy: 12 }, // Center back
+            { faceDown: false, color: '#b91c1c', art: '#fb7185', rot: 0.22,  dx: 12,   dy: 2 },  // Red
+            { faceDown: false, color: '#581c87', art: '#c084fc', rot: -0.09, dx: 34,   dy: 14 }, // Black/Purple
+            { faceDown: true,  rot: 0.42,  dx: 48,   dy: 4 }   // Top-right back
+          ];
+          var mtgBaseX = vw - Math.round((isPortrait ? 72 : 112) * Math.max(0.8, unit));
+          var mtgBaseY = Math.round(isPortrait ? (vh * 0.90) : (woodDeskY + 22 * Math.max(0.75, unit)));
+          var cardScale = Math.max(0.78, unit * (isPortrait ? 1.08 : 1.05));
+          for (var mc = 0; mc < mtgCards.length; mc++) {
+            var card = mtgCards[mc];
+            ctx.save();
+            ctx.translate(mtgBaseX + card.dx * cardScale, mtgBaseY + card.dy * cardScale);
+            ctx.rotate(card.rot);
+            ctx.scale(cardScale, cardScale);
+            // Drop shadow & iconic thick black MTG border
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+            ctx.fillRect(-13, -19, 28, 40);
+            ctx.fillStyle = '#0c0c10';
+            ctx.fillRect(-14, -20, 28, 40);
+
+            if (card.faceDown) {
+              // Classic MTG card back: dark brown frame + copper oval + lavender rim
+              ctx.fillStyle = '#5c3b20';
+              ctx.fillRect(-12, -18, 24, 36);
+              ctx.strokeStyle = '#9e7545';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(-11.5, -17.5, 23, 35);
+
+              // Copper/orange central oval with lavender border
+              ctx.fillStyle = '#b86f3d';
+              ctx.strokeStyle = '#8da2cf';
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.ellipse(0, 0, 9.2, 15.2, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+
+              // Stylized blue "MAGIC" crest across upper oval
+              ctx.fillStyle = '#4c8cd4';
+              ctx.fillRect(-8, -9.5, 16, 4);
+              ctx.fillStyle = '#b5d6fa';
+              ctx.fillRect(-7, -8.5, 14, 1.5);
+
+              // 5-color mana pentagon dots (W, U, B, R, G)
+              var manaDots = [
+                { x: 0,    y: -1.5, c: '#f5e27a' }, // White/Yellow
+                { x: 4.5,  y: 1.5,  c: '#38bdf8' }, // Blue
+                { x: 2.8,  y: 6.2,  c: '#1c1917' }, // Black
+                { x: -2.8, y: 6.2,  c: '#ef4444' }, // Red
+                { x: -4.5, y: 1.5,  c: '#4ade80' }  // Green
+              ];
+              for (var md = 0; md < manaDots.length; md++) {
+                ctx.fillStyle = manaDots[md].c;
+                ctx.fillRect(manaDots[md].x - 1.3, manaDots[md].y - 1.3, 2.6, 2.6);
+              }
+
+              // Iconic teal DECKMASTER banner near bottom of oval
+              ctx.fillStyle = '#6ec6c6';
+              ctx.fillRect(-7.5, 11, 15, 3);
+              ctx.fillStyle = '#1e3a3a';
+              ctx.fillRect(-6, 12, 12, 1);
+            } else {
+              // Colored face-up mana frame
+              ctx.fillStyle = card.color;
+              ctx.fillRect(-12, -18, 24, 36);
+              ctx.fillStyle = '#e7e5e4';
+              ctx.fillRect(-10, -16, 20, 4);
+              ctx.fillStyle = card.art;
+              ctx.fillRect(-10, -10, 20, 14);
+              ctx.fillStyle = '#f5f5f4';
+              ctx.fillRect(-10, 6, 20, 10);
+              ctx.fillStyle = '#57534e';
+              ctx.fillRect(-8, 9, 14, 1.5);
+              ctx.fillRect(-8, 12, 11, 1.5);
+            }
+            ctx.restore();
+          }
+
           // Classic 1990s off-white/beige CRT swivel pedestal stand
           ctx.fillStyle = '#b5ae9a';
           ctx.fillRect(finalMonX - mw * 0.08, finalMonY + mh * 0.5 + bezel * 2.1, mw * 0.16, mh * 0.14);
@@ -1082,6 +1279,95 @@
           ctx.strokeStyle = '#78715f';
           ctx.lineWidth = 2;
           ctx.strokeRect(finalMonX - mw * 0.22, finalMonY + mh * 0.62 + bezel * 2.1, mw * 0.44, mh * 0.06);
+
+          // On mobile portrait, sit the CRT monitor on top of a horizontal
+          // 1990s white/beige desktop PC case with floppy drive & retro hardware!
+          if (isPortrait) {
+            var caseW = mw * 1.06;
+            var caseH = Math.max(46, mh * 0.34);
+            var caseX = finalMonX - caseW * 0.5;
+            var caseY = finalMonY + mh * 0.68 + bezel * 2.1;
+
+            // Drop shadow under desktop box
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.fillRect(caseX + 4, caseY + 4, caseW, caseH);
+
+            // Main off-white/beige chassis
+            ctx.fillStyle = '#e4dfd0';
+            ctx.fillRect(caseX, caseY, caseW, caseH);
+            // Bright top highlight bevel
+            ctx.fillStyle = '#f7f4eb';
+            ctx.fillRect(caseX, caseY, caseW, 4);
+            // Shaded bottom edge
+            ctx.fillStyle = '#a69f8c';
+            ctx.fillRect(caseX, caseY + caseH - 4, caseW, 4);
+            // Crisp dark border
+            ctx.strokeStyle = '#3d392e';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(caseX, caseY, caseW, caseH);
+
+            // Left side: horizontal cooling vent louvers
+            var ventX = caseX + caseW * 0.05;
+            var ventW = caseW * 0.22;
+            ctx.fillStyle = '#78715f';
+            for (var vi = 0; vi < 5; vi++) {
+              ctx.fillRect(ventX, caseY + caseH * (0.24 + vi * 0.12), ventW, 2);
+            }
+
+            // Middle: 5.25" CD-ROM drive bay
+            var cdX = caseX + caseW * 0.32;
+            var cdY = caseY + caseH * 0.18;
+            var cdW = caseW * 0.36;
+            var cdH = caseH * 0.28;
+            ctx.fillStyle = '#d4cebc';
+            ctx.fillRect(cdX, cdY, cdW, cdH);
+            ctx.strokeStyle = '#78715f';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(cdX, cdY, cdW, cdH);
+            ctx.fillStyle = '#5c5749';
+            ctx.fillRect(cdX + 6, cdY + cdH * 0.42, cdW - 22, 2);
+            // Eject button & tiny green CD LED
+            ctx.fillStyle = '#b5ae9a';
+            ctx.fillRect(cdX + cdW - 12, cdY + cdH * 0.3, 8, cdH * 0.4);
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(cdX + 6, cdY + cdH * 0.72, 4, 2);
+
+            // Lower middle: 3.5" Floppy disk drive
+            var fdX = cdX + caseW * 0.03;
+            var fdY = caseY + caseH * 0.56;
+            var fdW = caseW * 0.28;
+            var fdH = caseH * 0.26;
+            ctx.fillStyle = '#cfc9b8';
+            ctx.fillRect(fdX, fdY, fdW, fdH);
+            ctx.strokeStyle = '#78715f';
+            ctx.strokeRect(fdX, fdY, fdW, fdH);
+            // Floppy slot
+            ctx.fillStyle = '#26231d';
+            ctx.fillRect(fdX + 5, fdY + fdH * 0.36, fdW - 16, Math.max(2, fdH * 0.22));
+            // Eject button & amber activity LED
+            ctx.fillStyle = '#9c9684';
+            ctx.fillRect(fdX + fdW - 9, fdY + fdH * 0.32, 6, fdH * 0.36);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(fdX + 5, fdY + fdH * 0.72, 4, 2);
+
+            // Right side: old-school power switch, turbo & reset buttons, LEDs, keylock
+            var pwrX = caseX + caseW * 0.76;
+            var pwrY = caseY + caseH * 0.24;
+            ctx.fillStyle = '#b5ae9a';
+            ctx.fillRect(pwrX, pwrY, caseW * 0.14, caseH * 0.28);
+            ctx.strokeStyle = '#5c5749';
+            ctx.strokeRect(pwrX, pwrY, caseW * 0.14, caseH * 0.28);
+            // Red turbo/power stripe
+            ctx.fillStyle = '#c0392b';
+            ctx.fillRect(pwrX + 4, pwrY + 4, caseW * 0.14 - 8, 3);
+            // Small reset button & green/amber status LEDs
+            ctx.fillStyle = '#9c9684';
+            ctx.fillRect(pwrX, caseY + caseH * 0.62, 8, 6);
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(pwrX + 14, caseY + caseH * 0.64, 4, 4);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(pwrX + 22, caseY + caseH * 0.64, 4, 4);
+          }
           ctx.restore();
         }
 
@@ -1145,14 +1431,16 @@
 
       // 5. Foreground pixel desk, keyboard, mouse & typing hands IN FRONT of Ri (Shots 1-2)
       if (rotP < 0.99) {
-        drawForegroundDesk(ctx, vw, vh, 1 - smoothstep(3.35, 3.85, t), glowPulse, t, isTyping, riPx);
+        drawForegroundDesk(ctx, vw, vh, 1 - smoothstep(3.35, 3.85, t), glowPulse, t, isTyping, riPx, riX);
       }
 
-      // 6. Welcome, Professor & pull-in speech bubbles (top-right of Ri's avatar)
+      // 6. Welcome, Professor & pull-in speech bubbles (top-right of Ri's avatar on desktop & mobile)
       var bubbleUnit = isPortrait ? Math.max(0.62, unit) : unit;
       var bubbleYBase = isPortrait
-        ? Math.max(84, (anchor ? anchor.oy : riBottomY - 32 * riPx) + 1 * riPx)
+        ? Math.max(84, (anchor ? anchor.oy : riBottomY - 32 * riPx) + 3.5 * riPx)
         : (anchor ? anchor.oy : riBottomY - 32 * riPx) + 5.5 * riPx;
+      var rightBubbleX = Math.min(vw - 150 * bubbleUnit, riX + (isPortrait ? 6.5 : 10.5) * riPx);
+      var rightBubbleMaxW = Math.max(140 * bubbleUnit, vw - rightBubbleX - 18);
 
       if (t >= 0.42 && t < 3.65) {
         var popIn = easeOutBack(smoothstep(0.42, 0.65, t));
@@ -1162,27 +1450,26 @@
         var msgDur = t < 1.9 ? 0.45 : 0.85;
         var chars = Math.max(1, Math.floor(((t - msgStart) / msgDur) * fullMsg.length));
         var shownMsg = fullMsg.slice(0, Math.min(fullMsg.length, chars));
-        var bx = isPortrait ? Math.min(vw * 0.22, riX - 3 * riPx) : Math.min(vw * 0.58, riX + 10.5 * riPx);
-        drawSpeechBubble(ctx, bx, bubbleYBase, shownMsg, popIn * popOut, bubbleUnit, isPortrait ? vw * 0.72 : vw * 0.42);
+        drawSpeechBubble(ctx, rightBubbleX, bubbleYBase, shownMsg, popIn * popOut, bubbleUnit, isPortrait ? rightBubbleMaxW : vw * 0.42);
       } else if (t >= 4.32 && t < 7.92) {
         var profIn = easeOutBack(smoothstep(4.32, 4.6, t));
         var profOut = 1 - smoothstep(7.57, 7.87, t);
-        var profMsg = 'and its critical to stay ontop of trends within mathematics, programming, and Information Technology!';
-        var profChars = Math.max(1, Math.floor(((t - 4.37) / 2.2) * profMsg.length));
+        var profMsg = 'so we must always be learning!';
+        var profChars = Math.max(1, Math.floor(((t - 4.37) / 1.2) * profMsg.length));
         var shownProf = profMsg.slice(0, Math.min(profMsg.length, profChars));
-        var pbx = isPortrait ? Math.max(16, vw * 0.08) : riX + 10 * riPx;
-        var pby = isPortrait ? Math.max(145, bubbleYBase) : bubbleYBase - 4 * unit;
-        drawSpeechBubble(ctx, pbx, pby, shownProf, profIn * profOut, bubbleUnit, isPortrait ? vw * 0.84 : Math.min(460 * unit, vw * 0.52));
+        var pby = isPortrait ? Math.max(130, bubbleYBase) : bubbleYBase - 4 * unit;
+        drawSpeechBubble(ctx, rightBubbleX, pby, shownProf, profIn * profOut, bubbleUnit, isPortrait ? rightBubbleMaxW : Math.min(460 * unit, vw * 0.52));
       } else if (t >= 8.57 && t < 9.77) {
         var popIn2 = easeOutBack(smoothstep(8.57, 8.8, t));
         var popOut2 = 1 - smoothstep(9.5, 9.74, t);
         drawSpeechBubble(
           ctx,
-          riX + (isPortrait ? 4 : 10) * riPx,
+          rightBubbleX,
           bubbleYBase,
           'All are welcome :))',
           popIn2 * popOut2,
-          bubbleUnit
+          bubbleUnit,
+          isPortrait ? rightBubbleMaxW : undefined
         );
       }
 

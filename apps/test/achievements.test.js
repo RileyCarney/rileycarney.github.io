@@ -75,12 +75,27 @@ assert.ok(highWpm.newlyUnlocked.includes('action:rc-typing:wpm'));
 
 // 6. Hidden achievements
 const nightTime = new Date(2026, 11, 24, 2, 15, 0).getTime();
-const nightRes = Ach.evaluate({}, Ach.emptyState(), { now: nightTime, appUsedNow: true, openWindowCount: 4, clickStorm: true, konami: true });
+const nightRes = Ach.evaluate({}, Ach.emptyState(), { now: nightTime, appUsedNow: true, openWindowCount: 4, clickStorm: true, konami: true, introInteracted: true });
 assert.ok(nightRes.newlyUnlocked.includes('hidden:night-owl'));
 assert.ok(nightRes.newlyUnlocked.includes('hidden:multitasker'));
 assert.ok(nightRes.newlyUnlocked.includes('hidden:click-storm'));
 assert.ok(nightRes.newlyUnlocked.includes('hidden:konami'));
+assert.ok(nightRes.newlyUnlocked.includes('hidden:impatient'));
 assert.ok(!nightRes.newlyUnlocked.includes('hidden:merry-clickmas'));
+
+const impatientDef = Ach.getById('hidden:impatient');
+assert.ok(impatientDef && impatientDef.hidden === true, 'hidden:impatient must be a hidden achievement');
+const noIntroRes = Ach.evaluate({}, Ach.emptyState(), { now: nightTime });
+assert.ok(!noIntroRes.newlyUnlocked.includes('hidden:impatient'), 'hidden:impatient must not unlock without introInteracted');
+
+// Guest unlock and carry-over preserves timestamp on signed-in profile
+const guestTs = 1700000099000;
+const guestRes = Ach.evaluate({}, Ach.emptyState(), { now: guestTs, profileId: 'guest', introInteracted: true });
+assert.ok(guestRes.newlyUnlocked.includes('hidden:impatient'), 'guest must be able to unlock hidden:impatient');
+const carryNext = Ach.normalizeState(Ach.emptyState());
+carryNext.unlocked['hidden:impatient'] = guestRes.nextState.unlocked['hidden:impatient'];
+Ach.saveState('alice', carryNext, store);
+assert.strictEqual(Ach.loadState('alice', store).unlocked['hidden:impatient'], guestTs, 'carried-over timestamp must persist on signed-in profile');
 
 const xmasTime = new Date(2026, 11, 25, 12, 0, 0).getTime();
 const xmasRes = Ach.evaluate({}, Ach.emptyState(), { now: xmasTime });

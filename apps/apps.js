@@ -2156,6 +2156,17 @@
   let achSessionClicks = 0;
   let achRecentClickTs = [];
   let achLastEvalAt = 0;
+  let achIntroInteracted = Boolean(window.__carnsiIntroInteracted);
+  const GUEST_IMPATIENT_KEY = 'carnsi_ri_intro_impatient_ts';
+  let achGuestImpatientUnlockedAt = (function () {
+    try {
+      const raw = window.sessionStorage ? window.sessionStorage.getItem(GUEST_IMPATIENT_KEY) : null;
+      const n = Number(raw);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    } catch (_err) {
+      return 0;
+    }
+  })();
   let achKonamiIdx = 0;
   const ACH_KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 
@@ -2410,12 +2421,43 @@
       sessionClicks: achSessionClicks,
       clickStorm: false,
       appUsedNow: false,
-      konami: false
+      konami: false,
+      introInteracted: achIntroInteracted
     };
     if (extra && typeof extra === 'object') {
       Object.assign(base, extra);
     }
     return base;
+  }
+
+  function setGuestImpatientUnlockedAt(ts) {
+    const num = Number(ts);
+    achGuestImpatientUnlockedAt = Number.isFinite(num) && num > 0 ? num : 0;
+    try {
+      if (window.sessionStorage) {
+        if (achGuestImpatientUnlockedAt > 0) {
+          window.sessionStorage.setItem(GUEST_IMPATIENT_KEY, String(achGuestImpatientUnlockedAt));
+        } else {
+          window.sessionStorage.removeItem(GUEST_IMPATIENT_KEY);
+        }
+      }
+    } catch (_err) { /* ignore */ }
+  }
+
+  function carryOverGuestIntroAchievement(profileId) {
+    const ach = window.CarnsiAchievements;
+    if (!ach || !profileId || profileId === 'guest') return false;
+    const unlockedAt = achGuestImpatientUnlockedAt;
+    if (!unlockedAt) return false;
+    const prev = ach.loadState(profileId);
+    if (!prev.unlocked['hidden:impatient']) {
+      const next = ach.normalizeState(prev);
+      next.unlocked['hidden:impatient'] = unlockedAt;
+      ach.saveState(profileId, next);
+      notifyAchievementsChanged();
+    }
+    setGuestImpatientUnlockedAt(0);
+    return true;
   }
 
   function evaluateAchievements(force, appUsedNow, extra) {
@@ -2425,10 +2467,32 @@
     if (!force && (now - achLastEvalAt) < 5000) return [];
     achLastEvalAt = now;
     const profileId = getAchievementProfileId();
-    if (profileId === 'guest') return [];
-    const prev = ach.loadState(profileId);
     const ctx = buildAchievementContext(Object.assign({ now: now, profileId: profileId, appUsedNow: Boolean(appUsedNow) }, extra || {}));
+    if (profileId === 'guest') {
+      if (!ctx.introInteracted) return [];
+      const prevGuest = ach.loadState('guest');
+      const guestRes = ach.evaluate({}, prevGuest, { now: now, profileId: 'guest', introInteracted: true });
+      if (achIntroInteracted) {
+        achIntroInteracted = false;
+        try { delete window.__carnsiIntroInteracted; } catch (_err) { window.__carnsiIntroInteracted = false; }
+      }
+      if (guestRes.newlyUnlocked.includes('hidden:impatient')) {
+        const nextGuest = ach.normalizeState(prevGuest);
+        nextGuest.unlocked['hidden:impatient'] = guestRes.nextState.unlocked['hidden:impatient'] || now;
+        ach.saveState('guest', nextGuest);
+        setGuestImpatientUnlockedAt(nextGuest.unlocked['hidden:impatient']);
+        showAchievementToast(['hidden:impatient']);
+        notifyAchievementsChanged();
+        return ['hidden:impatient'];
+      }
+      return [];
+    }
+    const prev = ach.loadState(profileId);
     const res = ach.evaluate(appStats, prev, ctx);
+    if (ctx.introInteracted && achIntroInteracted) {
+      achIntroInteracted = false;
+      try { delete window.__carnsiIntroInteracted; } catch (_err) { window.__carnsiIntroInteracted = false; }
+    }
     if (res.newlyUnlocked.length > 0) {
       ach.saveState(profileId, res.nextState);
       showAchievementToast(res.newlyUnlocked);
@@ -2492,6 +2556,11 @@
     handleAchievementEventMessage({
       data: { app: 'ri', event: 'longest-throw', value: Math.round(dist) }
     });
+  });
+
+  window.addEventListener('carnsi:ri-intro-interacted', function () {
+    achIntroInteracted = true;
+    evaluateAchievements(true, true, { introInteracted: true });
   });
 
   document.addEventListener('keydown', function (e) {
@@ -21793,6 +21862,7 @@
       syncOpenShellUsers();
       clearProfileStateMaps();
       if (detail && detail.authenticated) {
+        carryOverGuestIntroAchievement(getAchievementProfileId());
         applyAutolockPref();
         clearLegacyCustomStyles();
         loadSavedPalette();
