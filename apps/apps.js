@@ -20435,13 +20435,16 @@
       rect(4, 8, 1, 1, '#22c55e');
       rect(7, 8, 4, 1, '#38bdf8');
     } else if (groupKey === 'system') {
-      rect(6, 1, 4, 2, 'var(--d-text)');
-      rect(6, 13, 4, 2, 'var(--d-text)');
-      rect(1, 6, 2, 4, 'var(--d-text)');
-      rect(13, 6, 2, 4, 'var(--d-text)');
-      rect(3, 3, 10, 10, 'var(--d-text)');
-      rect(4, 4, 8, 8, 'var(--d-surface2)');
-      rect(6, 6, 4, 4, 'var(--d-accent)');
+      rect(2, 2, 12, 13, 'var(--d-text)');
+      rect(3, 3, 10, 3, 'var(--d-surface2)');
+      rect(4, 4, 5, 1, 'var(--d-text)');
+      rect(11, 4, 1, 1, '#22c55e');
+      rect(3, 7, 10, 3, 'var(--d-surface2)');
+      rect(4, 8, 5, 1, 'var(--d-text)');
+      rect(11, 8, 1, 1, '#22c55e');
+      rect(3, 11, 10, 3, 'var(--d-surface2)');
+      rect(4, 12, 5, 1, 'var(--d-text)');
+      rect(11, 12, 1, 1, 'var(--d-accent)');
     } else if (groupKey === 'installed') {
       rect(3, 4, 10, 9, 'var(--d-text)');
       rect(4, 5, 8, 7, '#d9a066');
