@@ -733,6 +733,9 @@
       ev.preventDefault();
       ev.stopPropagation();
       if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+      document.querySelectorAll('.context-menu').forEach(function (menu) {
+        menu.hidden = true;
+      });
       if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
         root.RCRiHelper.toggle(hitbox);
       }
@@ -768,6 +771,12 @@
         ev.preventDefault();
         ev.stopPropagation();
         if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+        document.querySelectorAll('.context-menu').forEach(function (menu) {
+          menu.hidden = true;
+        });
+        if (root.RCRiHelper && typeof root.RCRiHelper.close === 'function') {
+          root.RCRiHelper.close();
+        }
       });
       function beginMemoryDrag(ev) {
         if (ev.button !== 0 && ev.pointerType === 'mouse') return false;
@@ -986,6 +995,9 @@
         ev.preventDefault();
         ev.stopPropagation();
         if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+        document.querySelectorAll('.context-menu').forEach(function (menu) {
+          menu.hidden = true;
+        });
         if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
           root.RCRiHelper.toggle(hitbox);
         }
@@ -1006,6 +1018,12 @@
         ev.preventDefault();
         ev.stopPropagation();
         if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+        document.querySelectorAll('.context-menu').forEach(function (menu) {
+          menu.hidden = true;
+        });
+        if (root.RCRiHelper && typeof root.RCRiHelper.close === 'function') {
+          root.RCRiHelper.close();
+        }
       }
     }, true);
 

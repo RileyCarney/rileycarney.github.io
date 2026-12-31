@@ -2582,6 +2582,7 @@
       }, true);
       doc.addEventListener('contextmenu', function (e) {
         if (!e || e.defaultPrevented) return;
+        closeContextMenus();
         if (e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) {
           return;
         }
@@ -17836,6 +17837,15 @@
      Menu Bar & Event Wiring
      -------------------------------------------------------------------------- */
 
+  function closeContextMenus() {
+    document.querySelectorAll('.context-menu').forEach(function (menu) {
+      menu.hidden = true;
+    });
+    if (window.RCRiHelper && typeof window.RCRiHelper.close === 'function') {
+      window.RCRiHelper.close();
+    }
+  }
+
   function closeAllMenus() {
     document.querySelectorAll('.menu-trigger, .app-file-menu-btn').forEach(function (btn) {
       btn.setAttribute('aria-expanded', 'false');
@@ -17866,6 +17876,9 @@
     }
     if (dom.leftAppsToggle) {
       dom.leftAppsToggle.setAttribute('aria-expanded', 'false');
+    }
+    if (window.RCRiHelper && typeof window.RCRiHelper.close === 'function') {
+      window.RCRiHelper.close();
     }
   }
 
@@ -20572,6 +20585,7 @@
 
       document.addEventListener('contextmenu', function (e) {
         if (e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) {
+          closeContextMenus();
           return;
         }
         const riHitbox = document.getElementById('ri-hitbox');
@@ -20612,6 +20626,8 @@
         // Only close open taskbar/dropdown menus when right-clicking outside the taskbar (on the desktop)
         if (!leftAppsItemBtn && !onTaskbar) {
           closeAllMenus();
+        } else {
+          closeContextMenus();
         }
         renderSortMenu();
         if (leftAppsItemBtn) {

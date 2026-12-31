@@ -155,6 +155,11 @@
     if (typeof document !== 'undefined' && document.body && document.body.classList.contains('rc-auth-screen-open')) {
       return;
     }
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll('.context-menu').forEach(function (menu) {
+        menu.hidden = true;
+      });
+    }
     ensureUI();
     panel.hidden = false;
     if (anchorEl) {
