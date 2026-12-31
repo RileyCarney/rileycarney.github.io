@@ -370,6 +370,10 @@ test('AmazonOrdersParser parses copied Amazon order history with aligned headers
   const check2 = IO.validatePayload(withItemsPayload);
   assert.equal(check2.ok, true);
   assert.equal(check2.data.orders.length, 4);
+  assert.equal(check2.data.orders[0].placedDate, undefined); // partial start has no Order placed
+  assert.equal(check2.data.orders[1].placedDate, 'December 24, 2026');
+  assert.equal(check2.data.orders[2].placedDate, 'December 24, 2026');
+  assert.equal(check2.data.orders[3].placedDate, 'December 24, 2026');
   assert.equal(check2.data.items.length, 14);
   assert.equal(check2.data.items[0].orderId, '113-9121266-3845001');
   assert.equal(check2.data.items[0].returnTypeName, 'Whole Foods');
@@ -380,12 +384,22 @@ test('AmazonOrdersParser parses copied Amazon order history with aligned headers
   assert.equal(check2.data.items[3].quantity, 4);
   assert.match(check2.data.items[0].productUrl, /ingressAsin=B000WLW9TW/);
 
-  // Merging preserves title, asin, quantity, productUrl, and imageUrl
+  // Merging preserves placedDate on orders and title, asin, quantity, productUrl, and imageUrl on items
   const mergePlan = IO.planMerge({ existing: { returnTypes: [], orders: [], items: [] }, incoming: check2.data });
+  assert.equal(mergePlan.newOrders[0].placedDate, undefined);
+  assert.equal(mergePlan.newOrders[1].placedDate, 'December 24, 2026');
   assert.equal(mergePlan.newItems.length, 14);
   assert.equal(mergePlan.newItems[0].title, 'Organic Valley, Organic Cultured Buttermilk 1%, 32 oz');
   assert.equal(mergePlan.newItems[0].imageUrl, 'https://m.media-amazon.com/images/I/711Fd9227xL._SS142_.jpg');
   assert.equal(mergePlan.newItems[2].quantity, 3);
+
+  // buildExportPayload round-trips placedDate
+  const exported = IO.buildExportPayload({
+    returnTypes: check2.data.returnTypes,
+    orders: mergePlan.newOrders,
+    items: check2.data.items
+  });
+  assert.equal(exported.orders[1].placedDate, 'December 24, 2026');
 });
 
 test('AmazonOrdersParser handles nested brackets, empty alt text return cards, and placeholder GIFs', () => {

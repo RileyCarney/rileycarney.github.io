@@ -153,10 +153,14 @@
       if (!orderIdCheck.ok) {
         return { ok: false, error: `Invalid orders[${i}]: ${orderIdCheck.error}` };
       }
-      orders.push({
+      const sanitizedOrder = {
         orderId: orderIdCheck.value,
         createdAt: typeof o.createdAt === 'number' && Number.isFinite(o.createdAt) ? o.createdAt : Date.now()
-      });
+      };
+      if (typeof o.placedDate === 'string' && normalizeName(o.placedDate)) {
+        sanitizedOrder.placedDate = normalizeName(o.placedDate);
+      }
+      orders.push(sanitizedOrder);
     }
 
     const items = [];
@@ -228,10 +232,16 @@
 
     const typeById = new Map(typeList.map((t) => [t.id, t]));
 
-    const orderList = (orders || []).map((o) => ({
-      orderId: o.orderId,
-      createdAt: o.createdAt
-    }));
+    const orderList = (orders || []).map((o) => {
+      const out = {
+        orderId: o.orderId,
+        createdAt: o.createdAt
+      };
+      if (typeof o.placedDate === 'string' && normalizeName(o.placedDate)) {
+        out.placedDate = normalizeName(o.placedDate);
+      }
+      return out;
+    });
 
     const itemList = (items || []).map((it) => {
       const matchedType = typeById.get(it.returnTypeId);
@@ -330,10 +340,14 @@
         ordersSkipped++;
       } else {
         validOrderIds.add(oid);
-        newOrders.push({
+        const orderEntry = {
           orderId: oid,
           createdAt: typeof o.createdAt === 'number' ? o.createdAt : Date.now()
-        });
+        };
+        if (typeof o.placedDate === 'string' && normalizeName(o.placedDate)) {
+          orderEntry.placedDate = normalizeName(o.placedDate);
+        }
+        newOrders.push(orderEntry);
       }
     }
 

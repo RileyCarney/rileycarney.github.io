@@ -323,10 +323,14 @@
       const createdAt = typeof order.placedTimestamp === 'number' && Number.isFinite(order.placedTimestamp)
         ? order.placedTimestamp
         : now - idx;
-      orderEntries.push({
+      const orderEntry = {
         orderId: order.orderId,
         createdAt
-      });
+      };
+      if (typeof order.placedDate === 'string' && order.placedDate.trim()) {
+        orderEntry.placedDate = order.placedDate.trim();
+      }
+      orderEntries.push(orderEntry);
 
       if (createItems && Array.isArray(order.items)) {
         for (const item of order.items) {

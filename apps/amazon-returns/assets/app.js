@@ -126,13 +126,16 @@
     return raw.trim().toLowerCase().split(/\s+/).filter(Boolean);
   }
 
-  function orderMatchesTokens(orderId, tokens) {
+  function orderMatchesTokens(order, tokens) {
     if (tokens.length === 0) return true;
-    const hay = String(orderId || '').toLowerCase();
+    const hay = [
+      String(order.orderId || ''),
+      String(order.placedDate || '')
+    ].join(' ').toLowerCase();
     return tokens.every((tok) => hay.includes(tok));
   }
 
-  function itemMatchesTokens(item, tokens) {
+  function itemMatchesTokens(item, tokens, orderDate) {
     if (tokens.length === 0) return true;
     const parts = [
       String(item.id ?? ''),
@@ -141,6 +144,7 @@
       item.title || '',
       item.asin || '',
       item.orderId || '',
+      orderDate || '',
       item.productUrl || '',
       item.imageUrl || '',
       item.imageType || '',
@@ -233,28 +237,28 @@
     for (const o of state.orders) {
       const allGroupItems = grouped.get(o.orderId) || [];
       if (isSearching) {
-        const orderMatches = orderMatchesTokens(o.orderId, tokens);
-        const matchingItems = allGroupItems.filter((it) => itemMatchesTokens(it, tokens));
+        const orderMatches = orderMatchesTokens(o, tokens);
+        const matchingItems = allGroupItems.filter((it) => itemMatchesTokens(it, tokens, o.placedDate));
         if (!orderMatches && matchingItems.length === 0) continue;
         const displayItems = orderMatches ? allGroupItems : matchingItems;
         visibleItems += displayItems.length;
         renderedGroups++;
-        container.appendChild(renderGroup(o.orderId, o.orderId, displayItems, false, true));
+        container.appendChild(renderGroup(o.orderId, o.orderId, displayItems, false, true, o.placedDate));
       } else {
         visibleItems += allGroupItems.length;
         renderedGroups++;
-        container.appendChild(renderGroup(o.orderId, o.orderId, allGroupItems, false, false));
+        container.appendChild(renderGroup(o.orderId, o.orderId, allGroupItems, false, false, o.placedDate));
       }
     }
 
     if (unassigned.length > 0) {
       const displayUnassigned = isSearching
-        ? unassigned.filter((it) => itemMatchesTokens(it, tokens))
+        ? unassigned.filter((it) => itemMatchesTokens(it, tokens, ''))
         : unassigned;
       if (displayUnassigned.length > 0) {
         visibleItems += displayUnassigned.length;
         renderedGroups++;
-        container.appendChild(renderGroup('__unassigned__', 'Unassigned', displayUnassigned, true, isSearching));
+        container.appendChild(renderGroup('__unassigned__', 'Unassigned', displayUnassigned, true, isSearching, ''));
       }
     }
 
@@ -274,7 +278,7 @@
     updateRemoveFooter();
   }
 
-  function renderGroup(groupKey, label, items, isUnassigned, forceExpanded) {
+  function renderGroup(groupKey, label, items, isUnassigned, forceExpanded, placedDate) {
     const collapsed = !forceExpanded && state.collapsedGroups.has(groupKey);
     const groupEl = el('section', { className: 'order-group' + (collapsed ? ' is-collapsed' : '') });
 
@@ -312,6 +316,7 @@
     }, [
       el('span', { className: 'order-chevron' }, [makeChevronSvg()]),
       el('span', { className: 'order-id-label' + (isUnassigned ? ' is-unassigned' : ''), text: label }),
+      placedDate ? el('span', { className: 'order-date', text: placedDate }) : null,
       el('span', { className: 'order-count', text: String(items.length) })
     ]);
     headerLeftChildren.push(toggleBtn);

@@ -404,6 +404,14 @@ select:focus-visible,
   color: var(--text-muted);
 }
 
+.order-date {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .order-count {
   font-family: var(--font-mono);
   font-size: 0.72rem;

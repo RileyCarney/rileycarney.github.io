@@ -350,7 +350,9 @@
 
     // Add missing orders.
     for (const o of plan.newOrders) {
-      await reqToPromise(ordersStore.add({ orderId: o.orderId, createdAt: o.createdAt }));
+      const orderRecord = { orderId: o.orderId, createdAt: o.createdAt };
+      if (o.placedDate) orderRecord.placedDate = o.placedDate;
+      await reqToPromise(ordersStore.add(orderRecord));
     }
 
     // Ensure at least one return type exists if importing items into an empty DB with no types.
@@ -440,10 +442,14 @@
       const oid = IO.normalizeName(o.orderId);
       if (!oid || validOrderIds.has(oid)) continue;
       validOrderIds.add(oid);
-      await reqToPromise(ordersStore.add({
+      const orderRecord = {
         orderId: oid,
         createdAt: typeof o.createdAt === 'number' ? o.createdAt : Date.now()
-      }));
+      };
+      if (typeof o.placedDate === 'string' && IO.normalizeName(o.placedDate)) {
+        orderRecord.placedDate = IO.normalizeName(o.placedDate);
+      }
+      await reqToPromise(ordersStore.add(orderRecord));
       ordersAdded++;
     }
 
