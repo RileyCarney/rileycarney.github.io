@@ -356,10 +356,28 @@
     rctx.globalAlpha = 1;
     void unit;
 
-    // Blit low-res pixel buffer crisply to fill the viewport
+    // Blit low-res pixel buffer crisply using aspect-preserving cover scaling
+    // so the room never stretches tall/skinny on mobile portrait viewports
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(_roomCanvas, 0, 0, w, h);
+    var roomAspect = rw / rh;
+    var viewAspect = w / h;
+    var drawW = w;
+    var drawH = h;
+    var drawX = 0;
+    var drawY = 0;
+    if (viewAspect < roomAspect) {
+      // Portrait / narrower viewport: match height, crop sides symmetrically
+      drawH = h;
+      drawW = h * roomAspect;
+      drawX = (w - drawW) * 0.5;
+    } else {
+      // Wider viewport: match width, crop top/bottom symmetrically
+      drawW = w;
+      drawH = w / roomAspect;
+      drawY = (h - drawH) * 0.5;
+    }
+    ctx.drawImage(_roomCanvas, Math.round(drawX), Math.round(drawY), Math.round(drawW), Math.round(drawH));
     ctx.restore();
   }
 
@@ -874,10 +892,16 @@
       }
 
       // 4. Pixel-art Mascot Ri (seated behind the desk during Shots 1-2!)
-      var riBasePx = Math.max(6, Math.round(unit * (isPortrait ? 13 : 12.5)));
-      var riPx = Math.max(5, Math.round(lerp(riBasePx, riBasePx * 0.82, rotP)));
+      var riBasePx = isPortrait
+        ? Math.max(7, Math.round(Math.min(vw / 24, vh / 52) * 0.88))
+        : Math.max(6, Math.round(unit * 12.5));
+      var riPx = Math.max(5, Math.round(lerp(riBasePx, riBasePx * (isPortrait ? 0.72 : 0.82), rotP)));
       var riX = lerp(vw * 0.50, isPortrait ? vw * 0.22 : vw * 0.21, rotP) - zoomInP * vw * 0.38;
-      var riBottomY = lerp(isPortrait ? vh * 0.99 : vh * 1.04, isPortrait ? vh * 0.98 : vh * 1.02, rotP) + zoomInP * vh * 0.22;
+      var riBottomY = lerp(
+        isPortrait ? vh * 0.77 + 12 * riPx : vh * 1.04,
+        isPortrait ? vh * 0.96 : vh * 1.02,
+        rotP
+      ) + zoomInP * vh * 0.22;
       var isTyping = t < 3.9;
       var speaking = (t >= 1.8 && t < 3.95) || (t >= 5.95 && t < 7.05);
       var blink = (t % 3.2) > 3.05 && (t % 3.2) < 3.18;
@@ -919,19 +943,21 @@
         var msgStart = t < 2.9 ? 1.8 : 2.9;
         var chars = Math.max(1, Math.floor(((t - msgStart) / 0.72) * fullMsg.length));
         var shownMsg = fullMsg.slice(0, Math.min(fullMsg.length, chars));
-        var bx = Math.min(vw * 0.62, riX + 10.5 * riPx);
-        var by = (anchor ? anchor.oy : riBottomY - 32 * riPx) + 5.5 * riPx;
-        drawSpeechBubble(ctx, bx, by, shownMsg, popIn * popOut, unit);
+        var bx = isPortrait ? Math.min(vw * 0.28, riX - 2 * riPx) : Math.min(vw * 0.62, riX + 10.5 * riPx);
+        var by = isPortrait
+          ? Math.max(80, (anchor ? anchor.oy : riBottomY - 32 * riPx) + 1 * riPx)
+          : (anchor ? anchor.oy : riBottomY - 32 * riPx) + 5.5 * riPx;
+        drawSpeechBubble(ctx, bx, by, shownMsg, popIn * popOut, isPortrait ? Math.max(0.62, unit) : unit);
       } else if (t >= 5.95 && t < 7.15) {
         var popIn2 = easeOutBack(smoothstep(5.95, 6.18, t));
         var popOut2 = 1 - smoothstep(6.88, 7.12, t);
         drawSpeechBubble(
           ctx,
-          riX + 10 * riPx,
+          riX + (isPortrait ? 4 : 10) * riPx,
           (anchor ? anchor.oy : riBottomY - 32 * riPx) + 5 * riPx,
           'Come on in!',
           popIn2 * popOut2,
-          unit
+          isPortrait ? Math.max(0.62, unit) : unit
         );
       }
 
