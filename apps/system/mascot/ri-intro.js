@@ -23,7 +23,7 @@
   var NAME_PREFIX = PENDING_KEY + ':';
   var SEEN_KEY = 'carnsi_ri_intro_seen_v1';
   var MAX_PENDING_AGE_MS = 15000;
-  var TOTAL_DURATION_MS = 14200;
+  var TOTAL_DURATION_MS = 11500;
 
   /* Exact Mascot Ri palette from apps/system/mascot/sprites.js */
   var FALLBACK_PALETTE = {
@@ -560,21 +560,23 @@
     ctx.lineWidth = Math.max(2, Math.round(2 * unit));
     ctx.strokeRect(matX, matY, matW, matH);
 
-    // Chunky pixel mechanical keyboard centered in front of Ri
+    // Chunky 1990s off-white/beige CRT box keyboard centered in front of Ri
     var kbW = Math.round(Math.min(340 * unit, w * 0.48));
     var kbH = Math.round(Math.max(40 * unit, deskH * 0.28));
     var kbX = Math.round((w - kbW) * 0.5 - 18 * unit);
     var kbY = Math.round(deskY + 18 * unit);
 
-    // Keyboard bezel/chassis
-    ctx.fillStyle = '#060c14';
+    // Classic beige keyboard chassis with 3D retro bevel
+    ctx.fillStyle = '#5c5749';
     ctx.fillRect(kbX - 3, kbY + 3, kbW + 6, kbH + 2);
-    ctx.fillStyle = '#1e2c40';
+    ctx.fillStyle = '#dcd7c6';
     ctx.fillRect(kbX, kbY, kbW, kbH);
-    ctx.fillStyle = '#334d6e';
+    ctx.fillStyle = '#f5f2e8';
     ctx.fillRect(kbX, kbY, kbW, Math.max(2, Math.round(3 * unit)));
+    ctx.fillStyle = '#a39d8b';
+    ctx.fillRect(kbX, kbY + kbH - Math.max(2, Math.round(3 * unit)), kbW, Math.max(2, Math.round(3 * unit)));
 
-    // Keycaps grid (with active key press flashes synced to typing)
+    // Keycaps grid (classic cream/grey 1990s keycaps with active press flashes)
     var rows = 3;
     var cols = 12;
     var padX = Math.round(10 * unit);
@@ -590,24 +592,25 @@
         var kx = kbX + padX + kc * (keyW + keyGap);
         var ky = kbY + padY + kr * (keyH + keyGap);
         var lit = isTyping && ((kr === 1 && kc === activeL) || (kr === 2 && kc === activeR));
-        ctx.fillStyle = lit ? '#7dd3fc' : '#2f4c6e';
+        var isMod = kc === 0 || kc === 11;
+        ctx.fillStyle = lit ? '#7dd3fc' : (isMod ? '#b8b2a0' : '#cfc9b8');
         ctx.fillRect(kx, ky, keyW, keyH);
-        ctx.fillStyle = lit ? '#e0f2fe' : '#4a76a3';
-        ctx.fillRect(kx, ky, keyW, Math.max(1, Math.floor(keyH * 0.45)));
+        ctx.fillStyle = lit ? '#e0f2fe' : (isMod ? '#d6d1c0' : '#f2efe4');
+        ctx.fillRect(kx, ky, keyW, Math.max(1, Math.floor(keyH * 0.55)));
       }
     }
 
-    // Pixel mouse on right side of desk mat
+    // Classic 1990s beige mouse on right side of desk mat
     var msW = Math.round(28 * unit);
     var msH = Math.round(38 * unit);
     var msX = kbX + kbW + Math.round(22 * unit);
     var msY = kbY + Math.round(6 * unit);
-    ctx.fillStyle = '#1b283b';
+    ctx.fillStyle = '#dcd7c6';
     ctx.fillRect(msX, msY, msW, msH);
-    ctx.fillStyle = '#38577a';
-    ctx.fillRect(msX + 2, msY + 2, msW - 4, Math.round(msH * 0.45));
-    ctx.fillStyle = '#7dd3fc';
-    ctx.fillRect(Math.round(msX + msW * 0.5 - 2), msY + 5, 4, 7);
+    ctx.fillStyle = '#f5f2e8';
+    ctx.fillRect(msX + 2, msY + 2, msW - 4, Math.round(msH * 0.42));
+    ctx.fillStyle = '#9c9684';
+    ctx.fillRect(Math.round(msX + msW * 0.5 - 1), msY + 2, 2, Math.round(msH * 0.42));
 
     // Ri's two white-gloved pixel hands resting & tapping right ON the keyboard keys!
     if (isTyping) {
@@ -654,24 +657,54 @@
     ctx.fillRect(x, y, mw, mh);
     ctx.restore();
 
-    // 2. Crisp dark monitor bezel framing the transparent cutout
+    // 2. Classic 1990s chunky off-white/beige CRT box monitor bezel framing the live cutout
+    var thick = Math.max(14, bezel * 1.45);
     ctx.save();
-    ctx.strokeStyle = '#141923';
-    ctx.lineWidth = bezel * 2;
-    ctx.strokeRect(x - bezel, y - bezel, mw + bezel * 2, mh + bezel * 2);
+    // Main beige outer CRT casing
+    ctx.strokeStyle = '#e4dfd0';
+    ctx.lineWidth = thick * 2;
+    ctx.strokeRect(x - thick, y - thick, mw + thick * 2, mh + thick * 2);
 
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = Math.max(1.5, bezel * 0.16);
-    ctx.strokeRect(x - bezel * 2, y - bezel * 2, mw + bezel * 4, mh + bezel * 4);
+    // Top/left bright retro highlight edge
+    ctx.strokeStyle = '#f7f4eb';
+    ctx.lineWidth = Math.max(2, thick * 0.16);
+    ctx.beginPath();
+    ctx.moveTo(x - thick * 2, y + mh + thick * 2);
+    ctx.lineTo(x - thick * 2, y - thick * 2);
+    ctx.lineTo(x + mw + thick * 2, y - thick * 2);
+    ctx.stroke();
 
-    // Subtle inner bevel around the live screen glass
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+    // Bottom/right shaded plastic edge
+    ctx.strokeStyle = '#a69f8c';
+    ctx.lineWidth = Math.max(2, thick * 0.2);
+    ctx.beginPath();
+    ctx.moveTo(x + mw + thick * 2, y - thick * 2);
+    ctx.lineTo(x + mw + thick * 2, y + mh + thick * 2);
+    ctx.lineTo(x - thick * 2, y + mh + thick * 2);
+    ctx.stroke();
+
+    // Dark outer outline & deep recessed inner CRT glass lip
+    ctx.strokeStyle = '#3d392e';
     ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, mw, mh);
+    ctx.strokeRect(x - thick * 2, y - thick * 2, mw + thick * 4, mh + thick * 4);
+    ctx.strokeStyle = '#78715f';
+    ctx.lineWidth = Math.max(3, thick * 0.24);
+    ctx.strokeRect(x - 1, y - 1, mw + 2, mh + 2);
 
-    // Tiny green power LED on bottom bezel
+    // Chunky bottom-right beige power button + green LED power light + tiny vent slots
+    var ledY = y + mh + thick * 0.85;
+    ctx.fillStyle = '#c2bcab';
+    ctx.fillRect(x + mw - thick * 1.4, ledY - thick * 0.18, thick * 0.72, thick * 0.56);
+    ctx.strokeStyle = '#78715f';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x + mw - thick * 1.4, ledY - thick * 0.18, thick * 0.72, thick * 0.56);
+
     ctx.fillStyle = '#22c55e';
-    ctx.fillRect(x + mw - bezel * 0.9, y + mh + bezel * 0.7, Math.max(4, bezel * 0.45), Math.max(3, bezel * 0.25));
+    ctx.fillRect(x + mw - thick * 2.15, ledY, Math.max(5, thick * 0.34), Math.max(4, thick * 0.22));
+    ctx.fillStyle = '#9c9684';
+    for (var vs = 0; vs < 4; vs++) {
+      ctx.fillRect(x + thick * (0.2 + vs * 0.45), ledY, Math.max(4, thick * 0.24), Math.max(3, thick * 0.22));
+    }
     ctx.restore();
   }
 
@@ -905,36 +938,36 @@
       var isPortrait = vh > vw;
 
       /* Timeline (seconds):
-         0.0 - 1.7: Pixel Ri sits & types in the blue-lit room
-         1.7 - 3.0: "Hello World!"
-         3.0 - 4.7: "Technology is constantly evolving,"
-         4.7 - 6.4: Camera rotates smoothly to reveal the live site monitor cutout
-         6.4 - 7.0: Ri spins into Professor Ri teaching robes
-         7.0 - 10.6: Professor Ri speaks learning message
-         10.6 - 11.2: Professor Ri spins back into regular Ri
-         11.2 - 12.2: Ri's right arm reaches out & grabs bottom of window
-         12.2 - 13.2: Pulls viewer straight down into the live site
-         13.2 - 14.2: Monitor fills viewport -> immediate handoff to apps/index.html
+         0.0 - 0.45: Crisp fade-in with Ri typing on keyboard
+         0.45 - 1.95: "Hello World!"
+         1.95 - 3.55: "Technology is constantly evolving,"
+         3.55 - 4.12: Camera rotates smoothly to reveal the live site monitor cutout (3x faster)
+         4.12 - 4.32: Ri spins into Professor Ri teaching robes (3x faster)
+         4.32 - 7.92: Professor Ri speaks learning message
+         7.92 - 8.52: Professor Ri spins back into regular Ri
+         8.52 - 9.52: Ri's right arm reaches out & grabs bottom of window
+         9.52 - 10.57: Pulls viewer straight down into the live site
+         10.57 - 11.5: Monitor fills viewport -> immediate handoff to apps/index.html
       */
-      var fadeIn = smoothstep(0.0, 0.45, t);
-      var rotP = easeInOutCubic(smoothstep(4.7, 6.4, t));
-      var spinInP = smoothstep(6.4, 7.0, t);
-      var spinOutP = smoothstep(10.6, 11.2, t);
-      var isProfessor = t >= 6.7 && t < 10.9;
+      var fadeIn = smoothstep(0.0, 0.15, t);
+      var rotP = easeInOutCubic(smoothstep(3.55, 4.12, t));
+      var spinInP = smoothstep(4.12, 4.32, t);
+      var spinOutP = smoothstep(7.92, 8.52, t);
+      var isProfessor = t >= 4.22 && t < 8.22;
       var spinScaleX = 1;
-      if (t >= 6.4 && t < 7.0) {
+      if (t >= 4.12 && t < 4.32) {
         spinScaleX = Math.cos(spinInP * Math.PI);
         if (Math.abs(spinScaleX) < 0.08) spinScaleX = spinScaleX < 0 ? -0.08 : 0.08;
-      } else if (t >= 10.6 && t < 11.2) {
+      } else if (t >= 7.92 && t < 8.52) {
         spinScaleX = Math.cos(spinOutP * Math.PI);
         if (Math.abs(spinScaleX) < 0.08) spinScaleX = spinScaleX < 0 ? -0.08 : 0.08;
       }
-      var reachP = smoothstep(11.2, 12.2, t);
-      var pullDownP = smoothstep(12.2, 13.25, t);
-      var zoomInP = easeInQuart(smoothstep(12.5, 14.2, t));
+      var reachP = smoothstep(8.52, 9.52, t);
+      var pullDownP = smoothstep(9.52, 10.57, t);
+      var zoomInP = easeInQuart(smoothstep(9.82, 11.5, t));
       var glowPulse = 0.5 + 0.5 * Math.sin(t * 4.2);
 
-      var baseZoom = lerp(1.0, 1.06, smoothstep(0.0, 4.7, t));
+      var baseZoom = lerp(1.0, 1.06, smoothstep(0.0, 3.55, t));
 
       ctx.clearRect(0, 0, vw, vh);
       ctx.save();
@@ -967,9 +1000,14 @@
         if (zoomInP < 0.5) {
           ctx.save();
           ctx.globalAlpha = 1 - smoothstep(0.05, 0.5, zoomInP);
-          ctx.fillStyle = '#0d141f';
-          ctx.fillRect(finalMonX - mw * 0.055, finalMonY + mh * 0.5 + bezel, mw * 0.11, mh * 0.16);
-          ctx.fillRect(finalMonX - mw * 0.19, finalMonY + mh * 0.65 + bezel, mw * 0.38, mh * 0.045);
+          // Classic 1990s off-white/beige CRT swivel pedestal stand
+          ctx.fillStyle = '#b5ae9a';
+          ctx.fillRect(finalMonX - mw * 0.08, finalMonY + mh * 0.5 + bezel * 2.1, mw * 0.16, mh * 0.14);
+          ctx.fillStyle = '#e4dfd0';
+          ctx.fillRect(finalMonX - mw * 0.22, finalMonY + mh * 0.62 + bezel * 2.1, mw * 0.44, mh * 0.06);
+          ctx.strokeStyle = '#78715f';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(finalMonX - mw * 0.22, finalMonY + mh * 0.62 + bezel * 2.1, mw * 0.44, mh * 0.06);
           ctx.restore();
         }
 
@@ -987,15 +1025,15 @@
         isPortrait ? vh * 0.96 : vh * 1.02,
         rotP
       ) + zoomInP * vh * 0.22;
-      var isTyping = t < 4.55;
-      var speaking = (t >= 1.7 && t < 4.65) || (t >= 7.0 && t < 10.5) || (t >= 11.25 && t < 12.35);
+      var isTyping = t < 3.4;
+      var speaking = (t >= 0.48 && t < 3.5) || (t >= 4.32 && t < 7.82) || (t >= 8.57 && t < 9.67);
       var blink = (t % 3.2) > 3.05 && (t % 3.2) < 3.18;
       var animName = 'idle';
       var frameIdx = 0;
       if (speaking) {
         animName = 'sing';
         frameIdx = Math.floor(t * 7) % 4;
-      } else if (isTyping && t < 1.55) {
+      } else if (isTyping && t < 0.42) {
         animName = 'lookD';
       } else if (rotP > 0.35 && !isProfessor && reachP < 0.15) {
         animName = 'lookR';
@@ -1011,19 +1049,19 @@
         bobY: bobY,
         glowPulse: glowPulse,
         typingPhase: t,
-        showTypingHands: t < 4.65,
+        showTypingHands: t < 3.5,
         hideRightArm: reachP > 0.02,
         isProfessor: isProfessor,
         spinScaleX: spinScaleX
       });
 
       // Gold/purple sparkle burst during professor robe spin transformations
-      if ((t >= 6.45 && t < 7.05) || (t >= 10.65 && t < 11.25)) {
-        var spT = t < 8 ? smoothstep(6.45, 7.05, t) : smoothstep(10.65, 11.25, t);
+      if ((t >= 4.12 && t < 4.37) || (t >= 7.97 && t < 8.57)) {
+        var spT = t < 6 ? smoothstep(4.12, 4.37, t) : smoothstep(7.97, 8.57, t);
         var spR = (28 + spT * 85) * unit;
         ctx.save();
         ctx.globalAlpha = Math.sin(spT * Math.PI);
-        ctx.strokeStyle = t < 8 ? '#f6df8c' : '#7dd3fc';
+        ctx.strokeStyle = t < 6 ? '#f6df8c' : '#7dd3fc';
         ctx.lineWidth = Math.max(2, 4 * unit);
         ctx.beginPath();
         ctx.arc(riX, riBottomY - 16 * riPx, spR, 0, Math.PI * 2);
@@ -1033,7 +1071,7 @@
 
       // 5. Foreground pixel desk, keyboard, mouse & typing hands IN FRONT of Ri (Shots 1-2)
       if (rotP < 0.99) {
-        drawForegroundDesk(ctx, vw, vh, 1 - smoothstep(4.5, 5.5, t), glowPulse, t, isTyping, riPx);
+        drawForegroundDesk(ctx, vw, vh, 1 - smoothstep(3.35, 3.85, t), glowPulse, t, isTyping, riPx);
       }
 
       // 6. Welcome, Professor & pull-in speech bubbles (top-right of Ri's avatar)
@@ -1042,33 +1080,33 @@
         ? Math.max(84, (anchor ? anchor.oy : riBottomY - 32 * riPx) + 1 * riPx)
         : (anchor ? anchor.oy : riBottomY - 32 * riPx) + 5.5 * riPx;
 
-      if (t >= 1.65 && t < 4.85) {
-        var popIn = easeOutBack(smoothstep(1.65, 1.95, t));
-        var popOut = 1 - smoothstep(4.5, 4.8, t);
-        var fullMsg = t < 2.95 ? 'Hello World!' : 'Technology is constantly evolving,';
-        var msgStart = t < 2.95 ? 1.7 : 2.95;
-        var msgDur = t < 2.95 ? 0.55 : 0.95;
+      if (t >= 0.42 && t < 3.65) {
+        var popIn = easeOutBack(smoothstep(0.42, 0.65, t));
+        var popOut = 1 - smoothstep(3.35, 3.62, t);
+        var fullMsg = t < 1.9 ? 'Hello World!' : 'Technology is constantly evolving,';
+        var msgStart = t < 1.9 ? 0.45 : 1.9;
+        var msgDur = t < 1.9 ? 0.45 : 0.85;
         var chars = Math.max(1, Math.floor(((t - msgStart) / msgDur) * fullMsg.length));
         var shownMsg = fullMsg.slice(0, Math.min(fullMsg.length, chars));
         var bx = isPortrait ? Math.min(vw * 0.22, riX - 3 * riPx) : Math.min(vw * 0.58, riX + 10.5 * riPx);
         drawSpeechBubble(ctx, bx, bubbleYBase, shownMsg, popIn * popOut, bubbleUnit, isPortrait ? vw * 0.72 : vw * 0.42);
-      } else if (t >= 7.0 && t < 10.6) {
-        var profIn = easeOutBack(smoothstep(7.0, 7.28, t));
-        var profOut = 1 - smoothstep(10.25, 10.55, t);
+      } else if (t >= 4.32 && t < 7.92) {
+        var profIn = easeOutBack(smoothstep(4.32, 4.6, t));
+        var profOut = 1 - smoothstep(7.57, 7.87, t);
         var profMsg = 'and its critical to stay ontop of trends within mathematics, programming, and Information Technology!';
-        var profChars = Math.max(1, Math.floor(((t - 7.05) / 2.2) * profMsg.length));
+        var profChars = Math.max(1, Math.floor(((t - 4.37) / 2.2) * profMsg.length));
         var shownProf = profMsg.slice(0, Math.min(profMsg.length, profChars));
         var pbx = isPortrait ? Math.max(16, vw * 0.08) : riX + 10 * riPx;
         var pby = isPortrait ? Math.max(145, bubbleYBase) : bubbleYBase - 4 * unit;
         drawSpeechBubble(ctx, pbx, pby, shownProf, profIn * profOut, bubbleUnit, isPortrait ? vw * 0.84 : Math.min(460 * unit, vw * 0.52));
-      } else if (t >= 11.25 && t < 12.45) {
-        var popIn2 = easeOutBack(smoothstep(11.25, 11.48, t));
-        var popOut2 = 1 - smoothstep(12.18, 12.42, t);
+      } else if (t >= 8.57 && t < 9.77) {
+        var popIn2 = easeOutBack(smoothstep(8.57, 8.8, t));
+        var popOut2 = 1 - smoothstep(9.5, 9.74, t);
         drawSpeechBubble(
           ctx,
           riX + (isPortrait ? 4 : 10) * riPx,
           bubbleYBase,
-          'Come on in!',
+          'All are welcome :))',
           popIn2 * popOut2,
           bubbleUnit
         );

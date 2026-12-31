@@ -105,14 +105,9 @@
       replayBtn.addEventListener('click', function (ev) {
         ev.stopPropagation();
         if (root.RCRiIntro && typeof root.RCRiIntro.play === 'function') {
-          root.RCRiIntro.play({
-            onComplete: function () {
-              if (typeof onCancel === 'function') {
-                onCancel();
-              }
-            }
-          });
-        } else if (typeof onCancel === 'function') {
+          root.RCRiIntro.play();
+        }
+        if (typeof onCancel === 'function') {
           onCancel();
         }
       });
