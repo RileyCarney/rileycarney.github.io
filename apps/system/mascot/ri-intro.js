@@ -578,19 +578,6 @@
     ctx.restore();
   }
 
-  /* Helper: read live site loading progress while Ri types */
-  function getSiteLoadProgress(t) {
-    var body = document.body;
-    var stillLoading = body && body.classList && body.classList.contains('is-apps-loading');
-    if (!stillLoading && document.readyState === 'complete') {
-      return 1;
-    }
-    if (!stillLoading) {
-      return Math.min(1, Math.max(0.75, t / 2.6));
-    }
-    return Math.min(0.88, 0.15 + (t / 3.4) * 0.72);
-  }
-
   /* -----------------------------------------------------------------------
      4. LIVE MONITOR CUTOUT + SUBTLE GLASS FRAME
         Punches a real transparent hole through the canvas so the live,
@@ -624,39 +611,6 @@
     // Tiny green power LED on bottom bezel
     ctx.fillStyle = '#22c55e';
     ctx.fillRect(x + mw - bezel * 0.9, y + mh + bezel * 0.7, Math.max(4, bezel * 0.45), Math.max(3, bezel * 0.25));
-    ctx.restore();
-  }
-
-  /* Subtle live loading bar shown in the top-right while Ri types & site boots */
-  function drawBootProgressBadge(ctx, w, h, progress, unit) {
-    var bw = Math.round(Math.min(280 * unit, w * 0.42));
-    var bh = Math.round(36 * unit);
-    var bx = Math.round(w - bw - 18 * unit);
-    var by = Math.round(16 * unit);
-    var done = progress >= 0.99;
-
-    ctx.save();
-    ctx.fillStyle = 'rgba(7, 18, 34, 0.86)';
-    ctx.fillRect(bx, by, bw, bh);
-    ctx.strokeStyle = done ? '#22c55e' : '#7dd3fc';
-    ctx.lineWidth = Math.max(1.5, 2 * unit);
-    ctx.strokeRect(bx, by, bw, bh);
-
-    ctx.fillStyle = done ? '#86efac' : '#e0f2fe';
-    ctx.font = 'bold ' + Math.max(10, Math.round(11 * unit)) + 'px "JetBrains Mono", ui-monospace, monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText(done ? 'SITE READY [OK]' : 'LOADING APPS.EXE...', bx + 10 * unit, by + 6 * unit);
-
-    // Segmented pixel progress bar
-    var barX = bx + 10 * unit;
-    var barY = by + bh - 12 * unit;
-    var barW = bw - 20 * unit;
-    var barH = Math.max(5, 6 * unit);
-    ctx.fillStyle = '#14263d';
-    ctx.fillRect(barX, barY, barW, barH);
-    ctx.fillStyle = done ? '#22c55e' : '#7dd3fc';
-    ctx.fillRect(barX, barY, Math.round(barW * clamp01(progress)), barH);
     ctx.restore();
   }
 
@@ -797,11 +751,18 @@
     canvas.className = 'ri-intro-canvas';
     overlay.appendChild(canvas);
 
+    document.documentElement.classList.add('is-ri-intro-loading');
+
+    var curtain = document.createElement('div');
+    curtain.className = 'ri-intro-curtain';
+    document.body.appendChild(curtain);
+
     document.body.appendChild(overlay);
 
     var ctx = canvas.getContext('2d');
     var rafId = 0;
     var finished = false;
+    var paintedFirstFrame = false;
     var startTime = performance.now();
     var vw = 1280;
     var vh = 720;
@@ -815,11 +776,21 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
+    function removeCurtain() {
+      if (curtain && curtain.parentNode) {
+        curtain.parentNode.removeChild(curtain);
+      }
+      curtain = null;
+      document.documentElement.classList.remove('is-ri-intro-loading');
+    }
+
     function finishImmediate() {
       if (finished) return;
       finished = true;
       if (rafId) root.cancelAnimationFrame(rafId);
       root.removeEventListener('resize', resize);
+      removeCurtain();
+      document.documentElement.classList.remove('is-ri-intro-loading');
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       if (activeCleanup === finishImmediate) activeCleanup = null;
       if (onDone) onDone();
@@ -831,7 +802,20 @@
 
     function render(now) {
       if (finished) return;
-      var elapsed = now - startTime;
+      try {
+        // Hold a solid black frame for a single frame before revealing the animation
+        if (!paintedFirstFrame) {
+          paintedFirstFrame = true;
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, vw, vh);
+          rafId = root.requestAnimationFrame(function (nextNow) {
+            removeCurtain();
+            startTime = nextNow;
+            render(nextNow);
+          });
+          return;
+        }
+        var elapsed = now - startTime;
       var t = elapsed / 1000;
       var unit = Math.min(vw / 1280, vh / 720);
       var isPortrait = vh > vw;
@@ -891,15 +875,6 @@
         }
 
         drawLiveMonitorFrame(ctx, mx, my, mw, mh, bezel);
-      }
-
-      // Live site-loading badge while Ri types and apps/index.html boots underneath
-      if (t < 4.35) {
-        var badgeAlpha = 1 - smoothstep(3.85, 4.35, t);
-        ctx.save();
-        ctx.globalAlpha = badgeAlpha;
-        drawBootProgressBadge(ctx, vw, vh, getSiteLoadProgress(t), unit);
-        ctx.restore();
       }
 
       // 4. Pixel-art Mascot Ri (seated behind the desk during Shots 1-2!)
@@ -982,6 +957,9 @@
       }
 
       rafId = root.requestAnimationFrame(render);
+      } catch (_err) {
+        finishImmediate();
+      }
     }
 
     rafId = root.requestAnimationFrame(render);

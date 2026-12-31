@@ -56,7 +56,8 @@
     return function () { backdrop.removeEventListener('keydown', handler); };
   }
 
-  function buildAuthShell(titleText, dismissible, onCancel) {
+  function buildAuthShell(titleText, dismissible, onCancel, opts) {
+    const o = opts || {};
     const backdrop = el('div', 'rc-auth-backdrop');
     backdrop.setAttribute('role', 'dialog');
     backdrop.setAttribute('aria-modal', 'true');
@@ -72,6 +73,18 @@
     titlebar.appendChild(left);
 
     const ctrls = el('div', 'retro-win-controls');
+    if (o.showReplayIntro) {
+      const replayBtn = el('button', 'win-ctrl-btn rc-replay-intro-btn', 'Replay Intro');
+      replayBtn.type = 'button';
+      replayBtn.title = 'Replay welcome animation';
+      replayBtn.setAttribute('aria-label', 'Replay intro animation');
+      replayBtn.addEventListener('click', function () {
+        if (root.RCRiIntro && typeof root.RCRiIntro.play === 'function') {
+          root.RCRiIntro.play();
+        }
+      });
+      ctrls.appendChild(replayBtn);
+    }
     if (dismissible) {
       const closeBtn = el('button', 'win-ctrl-btn', 'X');
       closeBtn.type = 'button';
@@ -249,7 +262,12 @@
       const defaultTitle = (isStartup || !appTitle || appTitle === 'carn.si/apps')
         ? 'Sign In'
         : ('Sign In Required — ' + appTitle);
-      const shell = buildAuthShell(defaultTitle, dismissible, function () { cleanup(false); });
+      const shell = buildAuthShell(
+        defaultTitle,
+        dismissible,
+        function () { cleanup(false); },
+        { showReplayIntro: Boolean(isStartup) }
+      );
       if (isStartup) {
         shell.backdrop.classList.add('is-fullscreen');
         document.body.classList.add('rc-auth-screen-open');

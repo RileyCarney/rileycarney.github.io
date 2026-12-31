@@ -46,25 +46,6 @@ body {
 }
 
 /* Accessibility utilities */
-.skip-link {
-  position: fixed;
-  top: -100px;
-  left: 1rem;
-  z-index: 100;
-  padding: 0.65rem 1rem;
-  background: var(--fg);
-  color: var(--bg);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
-  border-radius: 6px;
-  transition: top 0.15s ease;
-}
-
-.skip-link:focus {
-  top: 1rem;
-}
-
 .sr-only {
   position: absolute;
   width: 1px;

@@ -1584,13 +1584,7 @@
       });
     }
 
-    // Ensure skip-link and keyboard focus into #primary-nav reveal navigation immediately
-    const skipLink = document.querySelector('.skip-link');
-    if (skipLink) {
-      skipLink.addEventListener('click', () => {
-        if (!hasRevealedNav) finishImmediately();
-      });
-    }
+    // Ensure keyboard focus into #primary-nav reveals navigation immediately
     if (landingNav) {
       landingNav.addEventListener('focusin', () => {
         if (!hasRevealedNav) finishImmediately();
