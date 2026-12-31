@@ -335,3 +335,57 @@ test('Escape, pointerdown, and scroll hide tooltip and restore title', () => {
   assert.equal(tip().hidden, true);
   assert.equal(btn.getAttribute('title'), 'Members & Permissions');
 });
+
+test('clicking a hovered button does not re-open tooltip via focusin, while keyboard focus still shows it', () => {
+  const { win, doc, body, flushTimers } = createMockEnv();
+  installTooltips(win, doc);
+
+  const btn = createMockElement('button', { title: 'Next part' }, body);
+  const tip = () => doc.getElementById('rc-tooltip');
+
+  // Hover -> click (pointerdown followed by browser focusin)
+  doc.dispatch('pointerover', { target: btn, pointerType: 'mouse', clientX: 110, clientY: 110 });
+  flushTimers();
+  assert.equal(tip().hidden, false);
+
+  doc.dispatch('pointerdown', { target: btn });
+  assert.equal(tip().hidden, true);
+  doc.dispatch('focusin', { target: btn });
+  flushTimers();
+  assert.equal(tip().hidden, true);
+  assert.equal(btn.getAttribute('title'), 'Next part');
+
+  // Subsequent keyboard navigation (keydown -> focusin) still shows tooltip
+  doc.dispatch('keydown', { key: 'Tab' });
+  doc.dispatch('focusin', { target: btn });
+  flushTimers();
+  assert.equal(tip().hidden, false);
+  assert.equal(tip().textContent, 'Next part');
+
+  // Focusout hides it
+  doc.dispatch('focusout', { target: btn });
+  assert.equal(tip().hidden, true);
+});
+
+test('tooltip does not show if target becomes disabled or inside a hidden ancestor before delay completes', () => {
+  const { win, doc, body, flushTimers } = createMockEnv();
+  installTooltips(win, doc);
+
+  const container = createMockElement('div', {}, body);
+  const btn = createMockElement('button', { title: 'Next part' }, container);
+
+  // Disabled before timer fires
+  doc.dispatch('pointerover', { target: btn, pointerType: 'mouse', clientX: 110, clientY: 110 });
+  btn.disabled = true;
+  flushTimers();
+  assert.equal(doc.getElementById('rc-tooltip'), null);
+  assert.equal(btn.getAttribute('title'), 'Next part');
+
+  // Hidden ancestor before timer fires
+  btn.disabled = false;
+  doc.dispatch('pointerover', { target: btn, pointerType: 'mouse', clientX: 110, clientY: 110 });
+  container.hidden = true;
+  flushTimers();
+  assert.equal(doc.getElementById('rc-tooltip'), null);
+  assert.equal(btn.getAttribute('title'), 'Next part');
+});

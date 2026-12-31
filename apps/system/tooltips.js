@@ -315,6 +315,25 @@
     var lastHiddenAt = 0;
     var lastPointerX = NaN;
     var lastPointerY = NaN;
+    var pointerFocused = false;
+
+    function isElementVisible(el) {
+      var cur = el;
+      while (cur && isElementNode(cur)) {
+        if (cur.hidden) return false;
+        if (typeof cur.hasAttribute === 'function' && cur.hasAttribute('hidden')) return false;
+        cur = cur.parentElement || null;
+      }
+      if (typeof win.getComputedStyle === 'function') {
+        try {
+          var cs = win.getComputedStyle(el);
+          if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+        } catch (_err) {
+          /* ignore */
+        }
+      }
+      return true;
+    }
 
     function ensureTipElement() {
       if (tipEl && tipEl.isConnected !== false) return tipEl;
@@ -411,7 +430,7 @@
     function showTooltipNow() {
       showTimer = null;
       if (!activeEl || !activeText) return;
-      if (!activeEl.isConnected) {
+      if (!activeEl.isConnected || activeEl.disabled || !isElementVisible(activeEl)) {
         hideTooltip();
         return;
       }
@@ -534,9 +553,16 @@
       }, true);
 
       doc.addEventListener('focusin', function (e) {
-        if (!e) return;
+        if (!e || pointerFocused) return;
         var startEl = resolveStartElement(e.target);
         if (!startEl) return;
+        if (typeof startEl.matches === 'function') {
+          try {
+            if (startEl.matches(':focus-visible') === false) return;
+          } catch (_err) {
+            /* ignore */
+          }
+        }
         var source = findTooltipSource(startEl);
         if (source) {
           activateSource(source, 'focus');
@@ -550,12 +576,14 @@
       }, true);
 
       doc.addEventListener('pointerdown', function () {
+        pointerFocused = true;
         if (activeEl || stashedTitles.length > 0 || showTimer !== null) {
           hideTooltip();
         }
       }, true);
 
       doc.addEventListener('keydown', function (e) {
+        pointerFocused = false;
         if (e && e.key === 'Escape') {
           if (activeEl || stashedTitles.length > 0 || showTimer !== null) {
             hideTooltip();
