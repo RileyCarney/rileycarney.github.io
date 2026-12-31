@@ -160,19 +160,6 @@
     });
   }
 
-  /* Replica app cards matching the real carn.si/apps/ hub */
-  var APP_CARDS = [
-    { name: 'Agent Context', color: '#3b82f6', tag: 'AI' },
-    { name: 'C2PA Verifier', color: '#22c55e', tag: 'SEC' },
-    { name: 'Calendar', color: '#e05252', tag: 'APP' },
-    { name: 'Media Studio', color: '#a855f7', tag: 'MED' },
-    { name: 'Local SQL', color: '#6b3fa0', tag: 'DB' },
-    { name: 'Music Player', color: '#0ea5e9', tag: 'AUD' },
-    { name: 'Paint', color: '#f59e0b', tag: 'ART' },
-    { name: 'Password Mgr', color: '#475569', tag: 'SEC' },
-    { name: 'Pinball', color: '#ec4899', tag: 'GAM' }
-  ];
-
   /* -----------------------------------------------------------------------
      1. PIXELATED ROOM BACKGROUND (low-res offscreen buffer scaled crisp)
         Gives the whole room cohesive pixel-art matching Mascot Ri's sprite.
@@ -591,182 +578,85 @@
     ctx.restore();
   }
 
+  /* Helper: read live site loading progress while Ri types */
+  function getSiteLoadProgress(t) {
+    var body = document.body;
+    var stillLoading = body && body.classList && body.classList.contains('is-apps-loading');
+    if (!stillLoading && document.readyState === 'complete') {
+      return 1;
+    }
+    if (!stillLoading) {
+      return Math.min(1, Math.max(0.75, t / 2.6));
+    }
+    return Math.min(0.88, 0.15 + (t / 3.4) * 0.72);
+  }
+
   /* -----------------------------------------------------------------------
-     4. REPLICA OF THE REAL CARN.SI/APPS/ WEBSITE (1996 Retro OS light theme)
-        Matches apps/apps.css: --d-bg: #fff, --d-surface2: #f0f0f0,
-        --d-text: #000, --d-border: #808080, --d-accent: #0000ee, #800080
+     4. LIVE MONITOR CUTOUT + SUBTLE GLASS FRAME
+        Punches a real transparent hole through the canvas so the live,
+        real-time rendered apps/index.html appears directly inside the
+        monitor bezel (zero mismatch, real icons, real dogs/Ri, real clock).
      ----------------------------------------------------------------------- */
-  function drawWebsiteReplica(ctx, x, y, mw, mh, t) {
+  function drawLiveMonitorFrame(ctx, x, y, mw, mh, bezel) {
+    // 1. Cut a crystal-clear transparent hole right through the canvas
+    //    so the live apps/index.html underneath renders in real time!
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, mw, mh);
-    ctx.clip();
-
-    // Crisp white retro desktop background
-    ctx.fillStyle = '#ffffff';
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = '#000000';
     ctx.fillRect(x, y, mw, mh);
+    ctx.restore();
 
-    // Subtle classic grid dot pattern matching apps desktop
-    ctx.fillStyle = '#e5e7eb';
-    var dotStep = Math.max(10, mw * 0.032);
-    for (var dy = y + dotStep; dy < y + mh; dy += dotStep) {
-      for (var dx = x + dotStep; dx < x + mw; dx += dotStep) {
-        ctx.fillRect(dx, dy, Math.max(1, mw * 0.002), Math.max(1, mw * 0.002));
-      }
-    }
+    // 2. Crisp dark monitor bezel framing the transparent cutout
+    ctx.save();
+    ctx.strokeStyle = '#141923';
+    ctx.lineWidth = bezel * 2;
+    ctx.strokeRect(x - bezel, y - bezel, mw + bezel * 2, mh + bezel * 2);
 
-    // Left desktop shortcut icons column (exact labels from apps/index.html)
-    var iconS = mw * 0.042;
-    var iconX = x + mw * 0.028;
-    var shortcuts = [
-      { label: 'apps', color: '#6b3fa0' },
-      { label: 'Messaging', color: '#5865F2' },
-      { label: 'mobile', color: '#334155' },
-      { label: 'Files', color: '#f2cf66' },
-      { label: 'Statistics', color: '#0000ee' },
-      { label: 'Log', color: '#808080' }
-    ];
-    var labelFont = Math.max(6, Math.round(mh * 0.026));
-    ctx.font = labelFont + 'px "JetBrains Mono", ui-monospace, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    for (var sc = 0; sc < shortcuts.length; sc++) {
-      var sy = y + mh * 0.055 + sc * (iconS + mh * 0.072);
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(iconX - 1, sy - 1, iconS + 2, iconS + 2);
-      ctx.fillStyle = shortcuts[sc].color;
-      ctx.fillRect(iconX, sy, iconS, iconS);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(iconX + iconS * 0.25, sy + iconS * 0.25, iconS * 0.5, iconS * 0.5);
-      ctx.fillStyle = '#000000';
-      ctx.fillText(shortcuts[sc].label, iconX + iconS * 0.5, sy + iconS + mh * 0.01);
-    }
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = Math.max(1.5, bezel * 0.16);
+    ctx.strokeRect(x - bezel * 2, y - bezel * 2, mw + bezel * 4, mh + bezel * 4);
 
-    // Main retro window: APPS.EXE — carn.si/apps/
-    var winX = x + mw * 0.14;
-    var winY = y + mh * 0.055;
-    var winW = mw * 0.815;
-    var winH = mh * 0.82;
+    // Subtle inner bevel around the live screen glass
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, mw, mh);
 
-    // 1996 hard 2px frame border
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(winX, winY, winW, winH);
-    ctx.strokeStyle = '#000000';
-    ctx.lineWidth = Math.max(1, mw * 0.003);
-    ctx.strokeRect(winX, winY, winW, winH);
-    ctx.strokeStyle = '#808080';
-    ctx.lineWidth = Math.max(1, mw * 0.002);
-    ctx.strokeRect(winX + 2, winY + 2, winW - 4, winH - 4);
+    // Tiny green power LED on bottom bezel
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(x + mw - bezel * 0.9, y + mh + bezel * 0.7, Math.max(4, bezel * 0.45), Math.max(3, bezel * 0.25));
+    ctx.restore();
+  }
 
-    // Classic #f0f0f0 / navy retro titlebar
-    var tbH = mh * 0.078;
-    ctx.fillStyle = '#000080';
-    ctx.fillRect(winX + 2, winY + 2, winW - 4, tbH);
+  /* Subtle live loading bar shown in the top-right while Ri types & site boots */
+  function drawBootProgressBadge(ctx, w, h, progress, unit) {
+    var bw = Math.round(Math.min(280 * unit, w * 0.42));
+    var bh = Math.round(36 * unit);
+    var bx = Math.round(w - bw - 18 * unit);
+    var by = Math.round(16 * unit);
+    var done = progress >= 0.99;
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold ' + Math.max(7, Math.round(mh * 0.036)) + 'px "JetBrains Mono", ui-monospace, monospace';
+    ctx.save();
+    ctx.fillStyle = 'rgba(7, 18, 34, 0.86)';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = done ? '#22c55e' : '#7dd3fc';
+    ctx.lineWidth = Math.max(1.5, 2 * unit);
+    ctx.strokeRect(bx, by, bw, bh);
+
+    ctx.fillStyle = done ? '#86efac' : '#e0f2fe';
+    ctx.font = 'bold ' + Math.max(10, Math.round(11 * unit)) + 'px "JetBrains Mono", ui-monospace, monospace';
     ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('APPS.EXE — carn.si/apps/', winX + mw * 0.02, winY + 2 + tbH * 0.52);
+    ctx.textBaseline = 'top';
+    ctx.fillText(done ? 'SITE READY [OK]' : 'LOADING APPS.EXE...', bx + 10 * unit, by + 6 * unit);
 
-    // Classic [ _ ] [ □ ] [ X ] controls
-    var btnS = tbH * 0.66;
-    for (var b = 0; b < 3; b++) {
-      var bx = winX + winW - (3 - b) * (btnS + mw * 0.008) - mw * 0.01;
-      var by = winY + 2 + (tbH - btnS) * 0.5;
-      ctx.fillStyle = '#c0c0c0';
-      ctx.fillRect(bx, by, btnS, btnS);
-      ctx.strokeStyle = '#000000';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx, by, btnS, btnS);
-    }
-
-    // Toolbar strip (#f0f0f0)
-    var toolH = mh * 0.068;
-    var toolY = winY + tbH + 4;
-    ctx.fillStyle = '#f0f0f0';
-    ctx.fillRect(winX + 2, toolY, winW - 4, toolH);
-    ctx.fillStyle = '#808080';
-    ctx.fillRect(winX + 2, toolY + toolH, winW - 4, 1);
-
-    // Fake search input
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(winX + mw * 0.02, toolY + toolH * 0.18, winW * 0.36, toolH * 0.64);
-    ctx.strokeStyle = '#808080';
-    ctx.strokeRect(winX + mw * 0.02, toolY + toolH * 0.18, winW * 0.36, toolH * 0.64);
-
-    // App cards 3x3 grid matching the actual hub layout
-    var padX = winW * 0.032;
-    var startY = toolY + toolH + winH * 0.045;
-    var cols = 3;
-    var rows = 3;
-    var gapX = winW * 0.028;
-    var gapY = winH * 0.04;
-    var cardW = (winW - padX * 2 - gapX * (cols - 1)) / cols;
-    var cardH = (winH - (startY - winY) - winH * 0.055 - gapY * (rows - 1)) / rows;
-
-    for (var idx = 0; idx < APP_CARDS.length; idx++) {
-      var col = idx % cols;
-      var row = Math.floor(idx / cols);
-      var cx = winX + padX + col * (cardW + gapX);
-      var cy = startY + row * (cardH + gapY);
-      var card = APP_CARDS[idx];
-      var active = (Math.floor(t * 2.2) % APP_CARDS.length) === idx;
-
-      ctx.fillStyle = active ? '#f0f4ff' : '#ffffff';
-      ctx.fillRect(cx, cy, cardW, cardH);
-      ctx.strokeStyle = active ? '#0000ee' : '#808080';
-      ctx.lineWidth = Math.max(0.8, mw * 0.002);
-      ctx.strokeRect(cx, cy, cardW, cardH);
-
-      // Card preview header strip
-      ctx.fillStyle = card.color;
-      ctx.fillRect(cx + cardW * 0.06, cy + cardH * 0.14, cardW * 0.24, cardH * 0.48);
-
-      // Card title text (sharp black & classic blue link)
-      ctx.fillStyle = active ? '#0000ee' : '#000000';
-      ctx.font = 'bold ' + Math.max(5, Math.round(cardH * 0.18)) + 'px "JetBrains Mono", ui-monospace, monospace';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText(card.name, cx + cardW * 0.35, cy + cardH * 0.18);
-
-      ctx.fillStyle = '#555555';
-      ctx.fillRect(cx + cardW * 0.35, cy + cardH * 0.48, cardW * 0.48, Math.max(1.5, cardH * 0.08));
-      ctx.fillStyle = '#800080';
-      ctx.fillRect(cx + cardW * 0.06, cy + cardH * 0.72, cardW * 0.28, Math.max(1.5, cardH * 0.12));
-    }
-
-    // Bottom retro taskbar (#f0f0f0 with crisp #808080 top border)
-    var taskH = mh * 0.082;
-    var taskY = y + mh - taskH;
-    ctx.fillStyle = '#f0f0f0';
-    ctx.fillRect(x, taskY, mw, taskH);
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(x, taskY, mw, 1);
-
-    // Start button
-    ctx.fillStyle = '#e0e0e0';
-    ctx.fillRect(x + mw * 0.012, taskY + taskH * 0.16, mw * 0.11, taskH * 0.68);
-    ctx.strokeStyle = '#000000';
-    ctx.strokeRect(x + mw * 0.012, taskY + taskH * 0.16, mw * 0.11, taskH * 0.68);
-    ctx.fillStyle = '#000000';
-    ctx.font = 'bold ' + Math.max(6, Math.round(taskH * 0.38)) + 'px "JetBrains Mono", ui-monospace, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Start', x + mw * 0.067, taskY + taskH * 0.52);
-
-    // Active APPS.EXE tab
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(x + mw * 0.135, taskY + taskH * 0.16, mw * 0.22, taskH * 0.68);
-    ctx.strokeStyle = '#808080';
-    ctx.strokeRect(x + mw * 0.135, taskY + taskH * 0.16, mw * 0.22, taskH * 0.68);
-    ctx.fillStyle = '#000000';
-    ctx.fillText('APPS.EXE', x + mw * 0.245, taskY + taskH * 0.52);
-
-    // Clock box
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(x + mw * 0.89, taskY + taskH * 0.36, mw * 0.08, Math.max(2, taskH * 0.28));
-
+    // Segmented pixel progress bar
+    var barX = bx + 10 * unit;
+    var barY = by + bh - 12 * unit;
+    var barW = bw - 20 * unit;
+    var barH = Math.max(5, 6 * unit);
+    ctx.fillStyle = '#14263d';
+    ctx.fillRect(barX, barY, barW, barH);
+    ctx.fillStyle = done ? '#22c55e' : '#7dd3fc';
+    ctx.fillRect(barX, barY, Math.round(barW * clamp01(progress)), barH);
     ctx.restore();
   }
 
@@ -907,13 +797,6 @@
     canvas.className = 'ri-intro-canvas';
     overlay.appendChild(canvas);
 
-    var skipBtn = document.createElement('button');
-    skipBtn.type = 'button';
-    skipBtn.className = 'ri-intro-skip';
-    skipBtn.textContent = 'Skip intro [Esc]';
-    skipBtn.setAttribute('aria-label', 'Skip welcome animation');
-    overlay.appendChild(skipBtn);
-
     document.body.appendChild(overlay);
 
     var ctx = canvas.getContext('2d');
@@ -937,27 +820,11 @@
       finished = true;
       if (rafId) root.cancelAnimationFrame(rafId);
       root.removeEventListener('resize', resize);
-      document.removeEventListener('keydown', onKeyDown);
-      skipBtn.removeEventListener('click', onSkip);
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       if (activeCleanup === finishImmediate) activeCleanup = null;
       if (onDone) onDone();
     }
 
-    function onSkip(e) {
-      e.preventDefault();
-      finishImmediate();
-    }
-
-    function onKeyDown(e) {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        finishImmediate();
-      }
-    }
-
-    skipBtn.addEventListener('click', onSkip);
-    document.addEventListener('keydown', onKeyDown);
     root.addEventListener('resize', resize);
     resize();
     activeCleanup = finishImmediate;
@@ -1006,32 +873,32 @@
       var finalMonX = lerp(monX, vw * 0.5, zoomInP);
       var finalMonY = lerp(monY, vh * 0.5, zoomInP);
 
-      // 3. Draw monitor replica of carn.si/apps/ (behind Ri during rotation)
+      // 3. Punch transparent cutout for the real-time rendered apps/index.html monitor
       if (rotP > 0.02) {
-        ctx.save();
-        ctx.translate(finalMonX, finalMonY);
-        ctx.scale(monScaleX * monZoom, monZoom);
-
-        var mw = monBaseW;
-        var mh = monBaseH;
-        var bezel = Math.max(8, mw * 0.026);
+        var mw = monBaseW * monScaleX * monZoom;
+        var mh = monBaseH * monZoom;
+        var bezel = Math.max(8, Math.min(monBaseW * 0.024, 18)) * (1 + zoomInP * 0.4);
+        var mx = finalMonX - mw * 0.5;
+        var my = finalMonY - mh * 0.5;
 
         if (zoomInP < 0.5) {
+          ctx.save();
           ctx.globalAlpha = 1 - smoothstep(0.05, 0.5, zoomInP);
           ctx.fillStyle = '#0d141f';
-          ctx.fillRect(-mw * 0.055, mh * 0.5 + bezel, mw * 0.11, mh * 0.16);
-          ctx.fillRect(-mw * 0.19, mh * 0.65 + bezel, mw * 0.38, mh * 0.045);
-          ctx.globalAlpha = 1;
+          ctx.fillRect(finalMonX - mw * 0.055, finalMonY + mh * 0.5 + bezel, mw * 0.11, mh * 0.16);
+          ctx.fillRect(finalMonX - mw * 0.19, finalMonY + mh * 0.65 + bezel, mw * 0.38, mh * 0.045);
+          ctx.restore();
         }
 
-        // Monitor bezel
-        ctx.fillStyle = '#141923';
-        ctx.fillRect(-mw * 0.5 - bezel, -mh * 0.5 - bezel, mw + bezel * 2, mh + bezel * 2);
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = Math.max(1.5, bezel * 0.15);
-        ctx.strokeRect(-mw * 0.5 - bezel, -mh * 0.5 - bezel, mw + bezel * 2, mh + bezel * 2);
+        drawLiveMonitorFrame(ctx, mx, my, mw, mh, bezel);
+      }
 
-        drawWebsiteReplica(ctx, -mw * 0.5, -mh * 0.5, mw, mh, t);
+      // Live site-loading badge while Ri types and apps/index.html boots underneath
+      if (t < 4.35) {
+        var badgeAlpha = 1 - smoothstep(3.85, 4.35, t);
+        ctx.save();
+        ctx.globalAlpha = badgeAlpha;
+        drawBootProgressBadge(ctx, vw, vh, getSiteLoadProgress(t), unit);
         ctx.restore();
       }
 

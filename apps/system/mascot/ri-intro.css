@@ -7,10 +7,9 @@
   position: fixed;
   inset: 0;
   z-index: 2147483000;
-  background: #040b14;
+  background: transparent;
   overflow: hidden;
   opacity: 1;
-  transition: opacity 0.45s ease-out;
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
@@ -25,47 +24,6 @@
   display: block;
   width: 100%;
   height: 100%;
-}
-
-.ri-intro-skip {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 2147483001;
-  padding: 6px 12px;
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
-  line-height: 1.2;
-  letter-spacing: 0.04em;
-  color: #e6f2ff;
-  background: rgba(10, 22, 38, 0.72);
-  border: 2px solid rgba(138, 92, 196, 0.85);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-}
-
-.ri-intro-skip:hover {
-  background: rgba(42, 23, 69, 0.9);
-  border-color: #b48cf0;
-}
-
-.ri-intro-skip:active {
-  transform: translateY(1px);
-}
-
-.ri-intro-skip:focus-visible {
-  outline: 2px solid #7dd3fc;
-  outline-offset: 2px;
-}
-
-@media (max-width: 640px) {
-  .ri-intro-skip {
-    right: 12px;
-    bottom: 12px;
-    font-size: 11px;
-    padding: 5px 10px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
