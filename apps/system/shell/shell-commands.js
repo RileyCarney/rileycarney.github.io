@@ -347,7 +347,7 @@
     // --- Help ---
     register({
       name: 'help',
-      aliases: ['?'],
+      aliases: ['?', '/?'],
       group: 'core',
       summary: 'Provides Help information for carn.si Shell, Windows CMD, and Bash commands.',
       usage: 'help [-dms] [group | all | pattern | command]',
@@ -367,6 +367,7 @@
           ['Navigation & files (carn.si):', 'nav'],
           ['Code, preview & desktop:', 'desktop'],
           ['Bash built-in commands:', 'bash'],
+          ['AI CLI commands:', 'ai'],
           ['Windows CMD — Core & environment:', 'core'],
           ['Windows CMD — Files & directories:', 'files'],
           ['Windows CMD — Batch & scripting:', 'batch'],
@@ -3090,7 +3091,7 @@
         });
       } else if (def) {
         // Automatic /? help handling (except help itself and echo/rem)
-        if (tokens.indexOf('/?') !== -1 && cmdLower !== 'help' && cmdLower !== '?' && cmdLower !== 'echo' && cmdLower !== 'rem' && cmdLower !== ':') {
+        if (tokens.indexOf('/?') !== -1 && cmdLower !== 'help' && cmdLower !== '?' && cmdLower !== '/?' && cmdLower !== 'echo' && cmdLower !== 'rem' && cmdLower !== ':') {
           outFn(def.summary);
           if (def.usage) outFn('');
           if (def.usage) outFn('Usage: ' + def.usage);
@@ -3214,7 +3215,7 @@
       commandDefs.forEach(function (def) {
         if (def.name && def.name !== '::') names.add(def.name.toLowerCase());
         (def.aliases || []).forEach(function (a) {
-          if (a !== '?' && a !== '::') names.add(a.toLowerCase());
+          if (a !== '?' && a !== '/?' && a !== '::') names.add(a.toLowerCase());
         });
       });
       return Array.from(names).sort();
@@ -3257,7 +3258,7 @@
     if (Copilot && typeof Copilot.executeCopilotCommand === 'function') {
       register({
         name: 'copilot',
-        group: 'core',
+        group: 'ai',
         summary: 'GitHub Copilot CLI (IAM & lock-enforced file access)',
         usage: 'copilot [help|config|login|logout|model|init|completion|mcp|skill|app|update] [-p "<prompt>"] [--model <name>] [--add-dir <dir>] [--allow-all-tools]',
         run: async function (args, ctx) {
@@ -3278,7 +3279,7 @@
     if (Agy && typeof Agy.executeAgyCommand === 'function') {
       register({
         name: 'agy',
-        group: 'core',
+        group: 'ai',
         summary: 'Google Antigravity CLI (IAM & lock-enforced file access)',
         usage: 'agy [help|config|login|logout|model|usage|agentview|init|completion|mcp|plugin|update] [-p "<prompt>"] [--mode <mode>] [--model <name>] [--effort <level>] [--add-dir <dir>] [--project <dir>] [--sandbox] [--dangerously-skip-permissions]',
         run: async function (args, ctx) {
@@ -3311,14 +3312,14 @@
       };
       register({
         name: 'openrouter',
-        group: 'core',
+        group: 'ai',
         summary: 'OpenRouter / Codex CLI (IAM & lock-enforced file access)',
         usage: 'openrouter [exec|help|config|codex-config|login|logout|model|models|usage|init|completion|update] [-p "<prompt>"] [-m <slug>] [--effort <lvl>] [-C <dir>] [--add-dir <dir>] [--sort <mode>] [--zdr] [--full-auto]',
         run: runOpenRouter
       });
       register({
         name: 'codex',
-        group: 'core',
+        group: 'ai',
         summary: 'Alias for openrouter (Codex CLI backed by OpenRouter)',
         usage: 'codex [exec|help|config|codex-config|login|logout|model|models|usage|init|completion|update] [-p "<prompt>"] [-m <slug>] [--effort <lvl>] [-C <dir>] [--add-dir <dir>] [--sort <mode>] [--zdr] [--full-auto]',
         run: runOpenRouter

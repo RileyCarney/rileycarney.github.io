@@ -432,4 +432,16 @@ test('existing Unix/carn.si commands regression', async () => {
   assert.equal(h.getCleared(), 1);
   assert.ok((await h.exec('help')).out.some((l) => l.includes('Windows CMD')));
   assert.ok((await h.exec('help find')).out.some((l) => l.includes('does not search inside files')));
+  assert.ok((await h.exec('help')).out.some((l) => l.includes('ai') && l.includes('AI CLI commands:')));
+  assert.ok((await h.exec('/?')).out.some((l) => l.includes('ai') && l.includes('AI CLI commands:')));
+  const helpAi = (await h.exec('help ai')).out.join('\n');
+  const slashQAi = (await h.exec('/? ai')).out.join('\n');
+  for (const name of ['AGY', 'CODEX', 'COPILOT', 'OPENROUTER']) {
+    assert.ok(helpAi.includes(name), `help ai should list ${name}`);
+    assert.ok(slashQAi.includes(name), `/? ai should list ${name}`);
+  }
+  const helpCore = (await h.exec('help core')).out.join('\n');
+  for (const name of ['AGY', 'CODEX', 'COPILOT', 'OPENROUTER']) {
+    assert.ok(!helpCore.includes(name), `help core should not list ${name}`);
+  }
 });
