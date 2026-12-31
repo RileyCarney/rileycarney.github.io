@@ -1,0 +1,305 @@
+{
+  "appSummary": "Connect.AI (apps/ai-connect/) is a browser-only client connector for third-party AI agent APIs—Antigravity (Gemini), Claude Code (Anthropic), Codex (OpenAI), OpenRouter, and GitHub Copilot. It enforces live Organization IAM policies with narrow-only user preferences, stores provider API keys encrypted in RCSecureStore, logs conversations to both a user-deletable profile log and an admin-only SHA-256 hash-chained org audit log, brokers browser-only tool calls with exact-action approval, and estimates per-model token costs locally.",
+  "pieces": [
+    {
+      "name": "Multi-Provider Connectors & Model Routing",
+      "summary": "The header selects let you switch between Antigravity (Gemini), Claude Code (Anthropic), Codex (OpenAI), OpenRouter, and GitHub Copilot, then fetch live model lists from each provider origin through a unified connector registry.",
+      "blackboardText": "Professor Ri draws five lanes on the blackboard merging into one adapter interface: Gemini, Anthropic, OpenAI, OpenRouter, and GitHub Copilot each speak different request and streaming formats. A shared registry normalizes them so switching models never changes the chat UI or tool host, while Content Security Policy locks outbound traffic to approved provider origins.",
+      "blackboardDiagram": "[Provider Select] -> [connector-registry.js] -> [Provider Adapter]\n                                                |-- gemini.js\n                                                |-- anthropic.js\n                                                |-- openai.js\n                                                |-- openrouter.js\n                                                +-- github-copilot.js",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": "Provider Select",
+            "sub": "model picker"
+          },
+          {
+            "icon": "layers",
+            "label": "Registry",
+            "sub": "5 adapters"
+          },
+          {
+            "icon": "network",
+            "label": "Provider API",
+            "sub": "CSP origins"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/ai-connect/ai-connect.js",
+        "code": "const adapter = registry.get(providerId);\nconst key = keyVault.getKey(providerId);\nconst models = await adapter.listModels(key);\nmodels.forEach((m) => dom.modelSelect.appendChild(opt));"
+      },
+      "companyExamples": [
+        {
+          "company": "OpenRouter",
+          "app": "OpenRouter Unified API",
+          "detail": "Routes requests across multiple LLM hosts behind a single OpenAI-compatible model catalog with attribution headers and fallbacks.",
+          "url": "https://openrouter.ai/docs"
+        },
+        {
+          "company": "Google",
+          "app": "Gemini API",
+          "detail": "Serves Antigravity model discovery and streaming generation directly from generativelanguage.googleapis.com with user-owned keys.",
+          "url": "https://ai.google.dev/gemini-api/docs"
+        },
+        {
+          "company": "Anthropic",
+          "app": "Claude Messages API",
+          "detail": "Powers Claude Code conversations with structured tool-use blocks and streaming Server-Sent Events.",
+          "url": "https://docs.anthropic.com/en/api/messages"
+        }
+      ],
+      "selector": "#aic-provider-select, #aic-model-select, #aic-refresh-models-btn",
+      "anchor": {
+        "x": 28,
+        "y": 8
+      },
+      "tourSpot": "Provider & Model Selector"
+    },
+    {
+      "name": "Encrypted API Key Vault & Provider Settings",
+      "summary": "The key icon opens Provider API Keys backed by RCSecureStore, alongside dedicated OpenRouter routing/privacy settings and GitHub Copilot Agent Tasks or custom HTTPS proxy configuration.",
+      "blackboardText": "Professor Ri underlines 'never plaintext' in bright chalk: every API key is encrypted inside the signed-in user's RCSecureStore namespace and refused whenever the session is locked, a guest, or blocked by IAM policy. Only masked previews appear in the UI, and keys are sent strictly to their matching provider origin.",
+      "blackboardDiagram": "[API Key Modal] -> [key-vault.js] -> [Policy & Unlock Check]\n                                       |\n                                       v\n                              [RCSecureStore] (encrypted)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "key",
+            "label": "API Keys Modal",
+            "sub": "masked UI"
+          },
+          {
+            "icon": "shield",
+            "label": "key-vault.js",
+            "sub": "unlock guard"
+          },
+          {
+            "icon": "lock",
+            "label": "RCSecureStore",
+            "sub": "encrypted"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/ai/connectors/key-vault.js",
+        "code": "function requireUnlockedStore() {\n  const store = getSecureStore();\n  if (!store || !store.isUnlocked()) {\n    throw new Error('Session is locked.');\n  }\n  return store;\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "OpenAI",
+          "app": "API Keys & Project Scoping",
+          "detail": "Encourages scoped, rotatable API keys with masked display after creation to limit accidental exposure.",
+          "url": "https://platform.openai.com/api-keys"
+        },
+        {
+          "company": "GitHub",
+          "app": "Fine-Grained Personal Access Tokens",
+          "detail": "Scopes Copilot Agent Tasks access to explicit repository and permission boundaries rather than broad tokens.",
+          "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens"
+        }
+      ],
+      "selector": "#aic-keys-btn, #aic-or-settings-btn, #aic-gh-settings-btn",
+      "anchor": {
+        "x": 72,
+        "y": 8
+      },
+      "tourSpot": "API Keys & Provider Settings"
+    },
+    {
+      "name": "IAM Policy Engine & Kill Switch",
+      "summary": "Preferences let you narrow allowed providers, tools, and approval rules strictly beneath your organization and group policy, while the red Kill Switch immediately aborts all running requests and active tool calls.",
+      "blackboardText": "Professor Ri draws a one-way ratchet: 'never' (0) < 'writes' (1) < 'always' (2). Personal preferences can only tighten org and group rules—never loosen them. If an admin changes RCIAM policy mid-stream, carnsi:iam-changed fires immediately and aborts active runs just like the Kill Switch.",
+      "blackboardDiagram": "[Org + Group RCIAM] -> [User Narrowing] -> [Effective Policy]\n[Kill Switch / iam-changed] -------------> abortAll() immediately",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "shield",
+            "label": "RCIAM Policy",
+            "sub": "org & group"
+          },
+          {
+            "icon": "filter",
+            "label": "User Narrowing",
+            "sub": "tighten only"
+          },
+          {
+            "icon": "warning",
+            "label": "Kill Switch",
+            "sub": "abortAll()"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/ai/connectors/policy.js",
+        "code": "const APPROVAL_RANK = Object.freeze({ never: 0, writes: 1, always: 2 });\nroot.addEventListener('carnsi:iam-changed', function (ev) {\n  notifyChange(ev && ev.detail ? ev.detail : { reason: 'iam-changed' });\n});"
+      },
+      "companyExamples": [
+        {
+          "company": "AWS",
+          "app": "IAM Service Control Policies",
+          "detail": "Sets organization-level guardrails that subordinate accounts and users can only narrow, never expand.",
+          "url": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
+        },
+        {
+          "company": "Google Cloud",
+          "app": "Organization Policy Service",
+          "detail": "Applies hierarchical constraints centrally and immediately restricts disallowed API usage across projects.",
+          "url": "https://cloud.google.com/resource-manager/docs/organization-policy/overview"
+        }
+      ],
+      "selector": "#aic-prefs-btn, #aic-kill-btn",
+      "anchor": {
+        "x": 88,
+        "y": 8
+      },
+      "tourSpot": "Preferences & Kill Switch"
+    },
+    {
+      "name": "Dual Hash-Chained Conversation Logging",
+      "summary": "The audit banner and sidebar manage profile-owned chats with search-filtered JSON export and deletion, while conversation-log.js silently maintains a separate SHA-256 hash-chained org audit log that only admins can read.",
+      "blackboardText": "Professor Ri splits the chalk diagram into two vaults: deleting a chat removes it from your personal profile log, not from the org's append-only SHA-256 hash chain. Before anything hits disk, redactSecrets strips API key patterns so credentials never leak into audit logs or monthly encrypted zip archives.",
+      "blackboardDiagram": "[Chat Event] -> [redactSecrets()]\n                   |-- Profile Log (encrypted, user-deletable)\n                   +-- Org Audit Log (SHA-256 chain, admin-only)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "shield",
+            "label": "Redactor",
+            "sub": "strip API keys"
+          },
+          {
+            "icon": "storage",
+            "label": "Profile Log",
+            "sub": "user-deletable"
+          },
+          {
+            "icon": "lock",
+            "label": "Org Audit Chain",
+            "sub": "SHA-256 JSONL"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/ai/connectors/conversation-log.js",
+        "code": "const AUDIT_ROOT = '/data/system/ai-audit';\nconst GENESIS_HASH = '0'.repeat(64);\nfunction sanitizeKeySecrets(val) {\n  return typeof val === 'string' ? redact(val) : val;\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "GitHub",
+          "app": "Enterprise Audit Log",
+          "detail": "Retains immutable, exportable organization event records separately from user-managed repositories or chats.",
+          "url": "https://docs.github.com/en/enterprise-cloud@latest/admin/monitoring-activity-in-your-enterprise/reviewing-audit-logs-for-your-enterprise"
+        },
+        {
+          "company": "Microsoft",
+          "app": "Purview Audit",
+          "detail": "Separates end-user workspace deletion from compliance-grade organizational retention and archive logs.",
+          "url": "https://learn.microsoft.com/en-us/purview/audit-solutions-overview"
+        }
+      ],
+      "selector": "#aic-audit-banner, #aic-conv-list, #aic-export-conv-btn, #aic-delete-all-btn",
+      "anchor": {
+        "x": 18,
+        "y": 38
+      },
+      "tourSpot": "Audit Banner & Conversations"
+    },
+    {
+      "name": "Streaming Composer & Tool Permission Broker",
+      "summary": "The message pane and composer stream responses strictly via textContent while tool-host.js mediates virtual /data/ files, encrypted drives, picker grants, shell commands, hub apps, and GitHub tools behind an exact-action approval modal.",
+      "blackboardText": "Professor Ri circles the approval gate in red chalk: model output and tool output are treated as untrusted text, rendered only with textContent (never raw innerHTML). Every tool call passes policy checks, timeout and 32 KB output caps, and SHA-256 argument auditing before returning to the model.",
+      "blackboardDiagram": "[Composer] -> [chat-session.js] -> [Provider Stream]\n                                        |\n[Tool Output] <- [Timeout + 32 KB Cap] <- [tool-host.js + Approval Modal]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": "Composer",
+            "sub": "textContent UI"
+          },
+          {
+            "icon": "check",
+            "label": "Tool Broker",
+            "sub": "approval gate"
+          },
+          {
+            "icon": "worker",
+            "label": "Browser Tools",
+            "sub": "fs / shell / hub"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/ai/connectors/tool-host.js",
+        "code": "const DEFAULT_TIMEOUT_MS = 15000;\nconst DEFAULT_MAX_OUTPUT_BYTES = 32 * 1024;\n_tools.set(tool.id, normalized);\n_nameToId.set(safeName, tool.id);"
+      },
+      "companyExamples": [
+        {
+          "company": "Model Context Protocol",
+          "app": "Human-in-the-Loop Tool Approval",
+          "detail": "Recommends showing exact tool names and arguments to the user before executing sensitive or mutating actions.",
+          "url": "https://modelcontextprotocol.io/specification/2025-03-26/server/tools"
+        },
+        {
+          "company": "OWASP",
+          "app": "LLM Excessive Agency",
+          "detail": "Warns against unrestricted tool execution and advises least-privilege permissions with explicit user confirmation.",
+          "url": "https://owasp.org/www-project-top-10-for-large-language-model-applications/"
+        }
+      ],
+      "selector": "#aic-composer, #aic-input, #aic-send-btn, #aic-messages",
+      "anchor": {
+        "x": 58,
+        "y": 84
+      },
+      "tourSpot": "Chat Stream & Composer"
+    },
+    {
+      "name": "Token Usage & Local Cost Estimator",
+      "summary": "The status bar displays live request state alongside a token-stack button that opens a per-model usage breakdown table with estimated USD costs derived from live OpenRouter rates or built-in prefix pricing rules.",
+      "blackboardText": "Professor Ri jots the cost equation beside the token stack: (inputTokens * inRate + outputTokens * outRate) / 1,000,000. Live pricing from OpenRouter model discovery overrides the built-in fallback table, and any ':free' model automatically evaluates to $0.00.",
+      "blackboardDiagram": "[Chat Usage] -> [lookupModelPricing()]\n                   |-- liveModelPricing (OpenRouter)\n                   +-- MODEL_PRICING_RULES (prefix fallback) -> [Est. USD Modal]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "chart",
+            "label": "Token Counts",
+            "sub": "in / out / total"
+          },
+          {
+            "icon": "table",
+            "label": "Pricing Rules",
+            "sub": "live or static"
+          },
+          {
+            "icon": "ui",
+            "label": "Usage Modal",
+            "sub": "per-model USD"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/ai-connect/ai-connect.js",
+        "code": "const rate = lookupModelPricing(entry.provider, entry.model);\nif (!rate) return null;\nreturn ((inTok * rate.inputPerMillion) + (outTok * rate.outputPerMillion)) / 1e6;"
+      },
+      "companyExamples": [
+        {
+          "company": "OpenRouter",
+          "app": "Models Pricing API",
+          "detail": "Returns per-token prompt and completion prices alongside model metadata so clients can estimate spend locally.",
+          "url": "https://openrouter.ai/docs/overview/models"
+        },
+        {
+          "company": "Anthropic",
+          "app": "API Pricing & Usage",
+          "detail": "Reports separate input and output token counts per response for accurate per-model cost attribution.",
+          "url": "https://www.anthropic.com/pricing"
+        }
+      ],
+      "selector": "#aic-usage-btn, #aic-status-text",
+      "anchor": {
+        "x": 86,
+        "y": 72
+      },
+      "tourSpot": "Status Bar & Token Usage"
+    }
+  ]
+}
