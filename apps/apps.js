@@ -16281,7 +16281,7 @@
     const ov = document.createElement('div');
     ov.id = 'mobile-info-popup';
     ov.className = 'mobile-info-popup';
-    ov.innerHTML = '<div class="mobile-info-popup-box" role="dialog" aria-modal="true" aria-label="Desktop version"><p>The desktop version has more features.</p><button type="button" class="mobile-info-popup-ok">OK</button></div>';
+    ov.innerHTML = '<div class="mobile-info-popup-box" role="dialog" aria-modal="true" aria-label="Desktop version"><p>"The desktop application contains more customization and features."<br>- Ri</p><button type="button" class="mobile-info-popup-ok">OK</button></div>';
     ov.addEventListener('click', function (e) {
       if (e.target === ov || e.target.classList.contains('mobile-info-popup-ok')) ov.remove();
     });

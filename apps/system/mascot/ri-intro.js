@@ -202,37 +202,72 @@
     rctx.fillStyle = '#081b30';
     rctx.fillRect(cornerX, 0, 1, rh);
 
-    // Left: White paneled door with wood trim
+    // Left: Doorway with Memory NPC peeking in + warm hallway light -> closes smoothly!
     var doorX = Math.round(rw * 0.015);
     var doorY = Math.round(rh * 0.095);
     var doorW = Math.round(rw * 0.19);
     var doorH = Math.round(rh * 0.88);
+    var doorOpen = 1 - easeInOutCubic(smoothstep(0.85, 1.85, t));
+
+    // Warm hallway light spilling diagonally onto the floor through the cracked LEFT (handle) side
+    var gapW = doorOpen > 0.01 ? Math.max(1, Math.round(doorW * 0.28 * doorOpen)) : 0;
+    if (doorOpen > 0.01) {
+      var beamAlpha = Math.min(1, doorOpen * 1.15);
+
+      // Diagonal floor light trapezoid in front of the cracked LEFT side of the door
+      rctx.save();
+      rctx.globalAlpha = 0.42 * beamAlpha;
+      rctx.fillStyle = '#f7d97e';
+      rctx.beginPath();
+      rctx.moveTo(doorX, doorY + doorH - 2);
+      rctx.lineTo(doorX + gapW, doorY + doorH - 2);
+      rctx.lineTo(doorX + gapW + Math.round(doorW * 0.65 * doorOpen), rh);
+      rctx.lineTo(doorX + Math.round(gapW * 0.25), rh);
+      rctx.closePath();
+      rctx.fill();
+      rctx.restore();
+
+      // Warm lit hallway interior behind the cracked LEFT side
+      rctx.fillStyle = '#5c3818';
+      rctx.fillRect(doorX, doorY, doorW, doorH);
+      rctx.fillStyle = '#9c6628';
+      rctx.fillRect(doorX, doorY, gapW, doorH);
+      rctx.fillStyle = '#d9a452';
+      rctx.fillRect(doorX, doorY + 4, Math.round(gapW * 0.72), doorH - 6);
+    }
+
+    // White paneled door hinged on the RIGHT edge; opens/closes on the LEFT (handle) side
+    var closedDoorW = doorW - gapW;
+    var doorPanelX = doorX + gapW;
     rctx.fillStyle = '#251c17';
-    rctx.fillRect(doorX - 2, doorY - 2, doorW + 4, doorH + 2);
+    rctx.fillRect(doorX - 2, doorY - 2, doorW + 4, 2);
+    rctx.fillRect(doorX - 2, doorY - 2, 2, doorH + 2);
+    rctx.fillRect(doorX + doorW, doorY - 2, 2, doorH + 2);
     rctx.fillStyle = '#3d74a3';
-    rctx.fillRect(doorX, doorY, doorW, doorH);
+    rctx.fillRect(doorPanelX, doorY, closedDoorW, doorH);
     rctx.fillStyle = '#4f8bbf';
-    rctx.fillRect(doorX + 3, doorY, doorW - 6, doorH);
+    rctx.fillRect(doorPanelX + 2, doorY, Math.max(1, closedDoorW - 4), doorH);
 
     var pCols = [0.16, 0.56];
     var pRows = [0.06, 0.28, 0.58];
     var pH = [0.17, 0.25, 0.24];
     for (var pr = 0; pr < 3; pr++) {
       for (var pc = 0; pc < 2; pc++) {
-        var px = Math.round(doorX + doorW * pCols[pc]);
+        var px = Math.round(doorPanelX + closedDoorW * pCols[pc]);
         var py = Math.round(doorY + doorH * pRows[pr]);
-        var pw = Math.round(doorW * 0.28);
+        var pw = Math.max(1, Math.round(closedDoorW * 0.28));
         var ph = Math.round(doorH * pH[pr]);
         rctx.fillStyle = '#285175';
         rctx.fillRect(px, py, pw, ph);
         rctx.fillStyle = '#4177a6';
-        rctx.fillRect(px + 1, py + 1, pw - 2, ph - 2);
+        if (pw > 2) rctx.fillRect(px + 1, py + 1, pw - 2, ph - 2);
       }
     }
+    // Doorknob & deadbolt stay on the LEFT (opening) edge of the door panel
     rctx.fillStyle = '#182638';
-    rctx.fillRect(doorX + 4, Math.round(doorY + doorH * 0.53), 3, 3);
+    rctx.fillRect(doorPanelX + 2, Math.round(doorY + doorH * 0.53), 3, 3);
     rctx.fillStyle = '#7bb8e6';
-    rctx.fillRect(doorX + 4, Math.round(doorY + doorH * 0.58), 5, 2);
+    rctx.fillRect(doorPanelX + 2, Math.round(doorY + doorH * 0.58), Math.min(5, Math.max(2, closedDoorW - 2)), 2);
 
     // Art above door
     rctx.fillStyle = '#18202c';
@@ -379,6 +414,75 @@
     }
     ctx.drawImage(_roomCanvas, Math.round(drawX), Math.round(drawY), Math.round(drawW), Math.round(drawH));
     ctx.restore();
+
+    // Draw exact high-res pixel-art Memory NPC peeking past the open doorway
+    // (cycling ORB_IDLE_A / ORB_IDLE_B with swaying side ponytails & moving hair!)
+    if (doorOpen > 0.02 && root.RCRiMemory && root.RCRiMemory.ANIMATIONS && root.RCRiMemory.PALETTE) {
+      var memFrames = root.RCRiMemory.ANIMATIONS.idle;
+      var memFrameIdx = memFrames ? (Math.floor(t * 4.5) % memFrames.length) : 0;
+      var memFrame = memFrames && memFrames[memFrameIdx];
+      var memPal = root.RCRiMemory.PALETTE;
+      if (memFrame) {
+        var scaleX = drawW / rw;
+        var scaleY = drawH / rh;
+        var dLeft = drawX + (doorX + offsetX) * scaleX;
+        var dTop = drawY + doorY * scaleY;
+        var dWidth = doorW * scaleX;
+        var dHeight = doorH * scaleY;
+        var cDoorW = closedDoorW * scaleX;
+        var gapLeft = dLeft;
+        var gapWidth = Math.max(0, dWidth - (closedDoorW * scaleX));
+        if (gapWidth > 2) {
+          var mScale = Math.max(2, Math.round(Math.min(scaleX, scaleY) * 0.96));
+          var mw = (root.RCRiMemory.WIDTH || 24) * mScale;
+          var mh = memFrame.length * mScale;
+          var pullBack = easeInOutCubic(smoothstep(0.75, 1.55, t));
+          // Peek diagonally out of the LEFT (handle) crack, then retreat rightward behind the door
+          var mx = Math.round(gapLeft + Math.max(-4, gapWidth - mw * 0.72) + pullBack * (mw * 0.75));
+          var my = Math.round(dTop + dHeight * 0.37 + Math.sin(t * 6.0) * 2);
+          var peekCx = mx + mw * 0.5;
+          var peekCy = my + mh * 0.5;
+          var hairSway = Math.round(Math.sin(t * 7.5) * 1.4) * mScale;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(gapLeft, dTop, gapWidth, dHeight);
+          ctx.clip();
+          ctx.translate(peekCx, peekCy);
+          ctx.rotate(0.14 * (1 - pullBack * 0.5));
+          ctx.translate(-peekCx, -peekCy);
+          ctx.imageSmoothingEnabled = false;
+
+          // Moving side ponytails / loose hair strands behind/beside Memory NPC's head
+          // Right ponytail (clearly visible in the doorway crack!)
+          ctx.fillStyle = '#0d0b10';
+          ctx.fillRect(mx + 18 * mScale, my + 7 * mScale, 2 * mScale, 5 * mScale);
+          ctx.fillRect(mx + 19 * mScale + hairSway * 0.5, my + 12 * mScale, 2 * mScale, 4 * mScale);
+          ctx.fillRect(mx + 20 * mScale + hairSway, my + 15 * mScale, 2 * mScale, 4 * mScale);
+          ctx.fillStyle = '#2e2636';
+          ctx.fillRect(mx + 18 * mScale, my + 8 * mScale, mScale, 2 * mScale);
+
+          // Left swaying ponytail strand
+          ctx.fillStyle = '#0d0b10';
+          ctx.fillRect(mx + 2 * mScale, my + 7 * mScale, 2 * mScale, 5 * mScale);
+          ctx.fillRect(mx + 1 * mScale - hairSway * 0.5, my + 12 * mScale, 2 * mScale, 4 * mScale);
+          ctx.fillRect(mx + 0 * mScale - hairSway, my + 15 * mScale, 2 * mScale, 4 * mScale);
+          ctx.fillStyle = '#2e2636';
+          ctx.fillRect(mx + 2 * mScale, my + 8 * mScale, mScale, 2 * mScale);
+
+          // Exact Memory NPC sprite matrix from ri-memory.js
+          for (var mr = 0; mr < memFrame.length; mr++) {
+            var mline = memFrame[mr];
+            for (var mc = 0; mc < mline.length; mc++) {
+              var mcol = memPal[mline.charAt(mc)];
+              if (!mcol) continue;
+              ctx.fillStyle = mcol;
+              ctx.fillRect(mx + mc * mScale, my + mr * mScale, mScale, mScale);
+            }
+          }
+          ctx.restore();
+        }
+      }
+    }
   }
 
   /* -----------------------------------------------------------------------
@@ -1096,14 +1200,10 @@
       var fadeIn = smoothstep(0.0, 0.15, t);
       var rotP = easeInOutCubic(smoothstep(3.55, 4.12, t));
       var spinInP = smoothstep(4.12, 4.32, t);
-      var spinOutP = smoothstep(7.92, 8.52, t);
       var isProfessor = t >= 4.22 && t < 8.22;
       var spinScaleX = 1;
       if (t >= 4.12 && t < 4.32) {
         spinScaleX = Math.cos(spinInP * Math.PI);
-        if (Math.abs(spinScaleX) < 0.08) spinScaleX = spinScaleX < 0 ? -0.08 : 0.08;
-      } else if (t >= 7.92 && t < 8.52) {
-        spinScaleX = Math.cos(spinOutP * Math.PI);
         if (Math.abs(spinScaleX) < 0.08) spinScaleX = spinScaleX < 0 ? -0.08 : 0.08;
       }
       var reachP = smoothstep(8.52, 9.52, t);

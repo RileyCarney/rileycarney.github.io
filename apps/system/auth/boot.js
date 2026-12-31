@@ -30,7 +30,7 @@
     'system/marketplace/marketplace.js',
     'system/global-search.js?v=1',
     'system/mobile/switcher.js?v=1',
-    'apps.min.js?v=11',
+    'apps.min.js?v=12',
     'calendar/calendar-data.js',
     'ui-extras.js'
   ].filter(function (src) {
