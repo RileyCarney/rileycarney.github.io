@@ -11,6 +11,7 @@
     returnTypes: [],
     nextItemId: 1,
     removeMode: false,
+    searchQuery: '',
     selectedItemIds: new Set(),
     collapsedGroups: new Set(),
     editingItemId: null,
@@ -120,6 +121,48 @@
     return found ? found.name : 'Unknown';
   }
 
+  function tokenizeQuery(raw) {
+    if (typeof raw !== 'string') return [];
+    return raw.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  }
+
+  function orderMatchesTokens(orderId, tokens) {
+    if (tokens.length === 0) return true;
+    const hay = String(orderId || '').toLowerCase();
+    return tokens.every((tok) => hay.includes(tok));
+  }
+
+  function itemMatchesTokens(item, tokens) {
+    if (tokens.length === 0) return true;
+    const parts = [
+      String(item.id ?? ''),
+      `#${item.id ?? ''}`,
+      `return #${item.id ?? ''}`,
+      item.title || '',
+      item.asin || '',
+      item.orderId || '',
+      item.productUrl || '',
+      item.imageUrl || '',
+      item.imageType || '',
+      item.image instanceof Blob ? `qr ${item.image.type || ''}` : '',
+      getTypeName(item.returnTypeId),
+      item.needsLabel ? 'label needed' : 'no label',
+      item.quantity ? `qty ${item.quantity}` : ''
+    ];
+    const hay = parts.join(' ').toLowerCase();
+    return tokens.every((tok) => hay.includes(tok));
+  }
+
+  function clearSearch(shouldFocus) {
+    state.searchQuery = '';
+    const input = $('search-input');
+    if (input) input.value = '';
+    const clearBtn = $('btn-search-clear');
+    if (clearBtn) clearBtn.hidden = true;
+    render();
+    if (shouldFocus && input) input.focus();
+  }
+
   function applyDbState(dbState) {
     state.items = dbState.items;
     state.orders = dbState.orders;
@@ -145,7 +188,11 @@
     revokeThumbUrls();
 
     const total = state.items.length;
-    $('header-count').textContent = total === 1 ? '1 item' : `${total} items`;
+    const tokens = tokenizeQuery(state.searchQuery);
+    const isSearching = tokens.length > 0;
+
+    const clearBtn = $('btn-search-clear');
+    if (clearBtn) clearBtn.hidden = !state.searchQuery;
 
     const removeBtn = $('btn-remove-mode');
     removeBtn.classList.toggle('btn-active', state.removeMode);
@@ -155,6 +202,7 @@
     container.textContent = '';
 
     if (state.items.length === 0 && state.orders.length === 0) {
+      $('header-count').textContent = total === 1 ? '1 item' : `${total} items`;
       container.appendChild(el('div', { className: 'empty-state' }, [
         el('div', { className: 'empty-state-title', text: 'No return items yet' }),
         el('p', { text: 'Tap + Add Item to log an Amazon return with its QR code, return type, and order group.' }),
@@ -179,20 +227,55 @@
       }
     }
 
+    let renderedGroups = 0;
+    let visibleItems = 0;
+
     for (const o of state.orders) {
-      const groupItems = grouped.get(o.orderId) || [];
-      container.appendChild(renderGroup(o.orderId, o.orderId, groupItems, false));
+      const allGroupItems = grouped.get(o.orderId) || [];
+      if (isSearching) {
+        const orderMatches = orderMatchesTokens(o.orderId, tokens);
+        const matchingItems = allGroupItems.filter((it) => itemMatchesTokens(it, tokens));
+        if (!orderMatches && matchingItems.length === 0) continue;
+        const displayItems = orderMatches ? allGroupItems : matchingItems;
+        visibleItems += displayItems.length;
+        renderedGroups++;
+        container.appendChild(renderGroup(o.orderId, o.orderId, displayItems, false, true));
+      } else {
+        visibleItems += allGroupItems.length;
+        renderedGroups++;
+        container.appendChild(renderGroup(o.orderId, o.orderId, allGroupItems, false, false));
+      }
     }
 
     if (unassigned.length > 0) {
-      container.appendChild(renderGroup('__unassigned__', 'Unassigned', unassigned, true));
+      const displayUnassigned = isSearching
+        ? unassigned.filter((it) => itemMatchesTokens(it, tokens))
+        : unassigned;
+      if (displayUnassigned.length > 0) {
+        visibleItems += displayUnassigned.length;
+        renderedGroups++;
+        container.appendChild(renderGroup('__unassigned__', 'Unassigned', displayUnassigned, true, isSearching));
+      }
+    }
+
+    if (isSearching) {
+      $('header-count').textContent = `${visibleItems} of ${total} items`;
+      if (renderedGroups === 0) {
+        container.appendChild(el('div', { className: 'empty-state' }, [
+          el('div', { className: 'empty-state-title', text: 'No matching orders or items' }),
+          el('p', { text: `No results found for "${state.searchQuery.trim()}". Try searching by order ID, item title, ASIN, return type, or label status.` }),
+          el('button', { type: 'button', className: 'btn', text: 'Clear Search', onclick: () => clearSearch(true) })
+        ]));
+      }
+    } else {
+      $('header-count').textContent = total === 1 ? '1 item' : `${total} items`;
     }
 
     updateRemoveFooter();
   }
 
-  function renderGroup(groupKey, label, items, isUnassigned) {
-    const collapsed = state.collapsedGroups.has(groupKey);
+  function renderGroup(groupKey, label, items, isUnassigned, forceExpanded) {
+    const collapsed = !forceExpanded && state.collapsedGroups.has(groupKey);
     const groupEl = el('section', { className: 'order-group' + (collapsed ? ' is-collapsed' : '') });
 
     const headerLeftChildren = [];
@@ -1078,6 +1161,23 @@
 
   function bindEvents() {
     $('status-banner-close').addEventListener('click', hideBanner);
+    const searchInput = $('search-input');
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        render();
+      });
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.searchQuery) {
+          e.preventDefault();
+          clearSearch(true);
+        }
+      });
+    }
+    const searchClearBtn = $('btn-search-clear');
+    if (searchClearBtn) {
+      searchClearBtn.addEventListener('click', () => clearSearch(true));
+    }
     $('btn-add-item').addEventListener('click', () => openItemModal(null));
     $('cb-select-all').addEventListener('change', (e) => {
       if (state.items.length === 0) {
