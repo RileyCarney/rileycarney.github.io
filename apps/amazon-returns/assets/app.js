@@ -852,18 +852,34 @@
     }
   }
 
-  // Order Group Modal (group multiple orders under a parent section)
-  function openOrderGroupModal(group) {
-    $('order-group-form-error').hidden = true;
-    const isEditing = Boolean(group);
-    state.editingOrderGroupId = isEditing ? group.id : null;
-    $('order-group-modal-title').textContent = isEditing ? 'Edit Order Group' : 'Order Group';
-    $('order-group-name-input').value = isEditing ? group.name : '';
-    $('btn-order-group-delete').hidden = !isEditing;
-    $('btn-order-group-save').textContent = isEditing ? 'Save Changes' : 'Create Group';
+  function populateOrderGroupTargetSelect(selectedGroupId) {
+    const field = $('order-group-target-field');
+    const sel = $('order-group-target-select');
+    if (!field || !sel) return;
+    if (state.orderGroups.length === 0) {
+      field.hidden = true;
+      sel.textContent = '';
+      return;
+    }
+    const orderCounts = new Map();
+    for (const o of state.orders) {
+      if (o.groupId) orderCounts.set(o.groupId, (orderCounts.get(o.groupId) || 0) + 1);
+    }
+    sel.textContent = '';
+    sel.appendChild(el('option', { value: '', text: '+ Create new order group…' }));
+    for (const g of state.orderGroups) {
+      const count = orderCounts.get(g.id) || 0;
+      const suffix = count === 1 ? '1 order' : `${count} orders`;
+      sel.appendChild(el('option', { value: g.id, text: `${g.name} (${suffix})` }));
+    }
+    sel.value = selectedGroupId && state.orderGroups.some((g) => g.id === selectedGroupId) ? selectedGroupId : '';
+    field.hidden = false;
+  }
 
+  function renderOrderGroupChecklist(group, includePreselectedOrders) {
     const list = $('order-group-orders-list');
     list.textContent = '';
+    const isEditing = Boolean(group);
 
     const itemCounts = new Map();
     for (const it of state.items) {
@@ -873,33 +889,54 @@
 
     if (state.orders.length === 0) {
       list.appendChild(el('div', { className: 'order-empty-note', text: 'No orders yet. You can create an empty group or add orders first.' }));
-    } else {
-      for (const o of state.orders) {
-        const cb = el('input', {
-          type: 'checkbox',
-          value: o.orderId
-        });
-        cb.checked = isEditing
-          ? o.groupId === group.id
-          : state.selectedOrderIds.has(o.orderId);
-        const count = itemCounts.get(o.orderId) || 0;
-        const subChildren = [
-          el('span', { text: count === 1 ? '1 item' : `${count} items` })
-        ];
-        if (o.placedDate) subChildren.push(el('span', { text: o.placedDate }));
-        if (o.groupId && (!isEditing || o.groupId !== group.id) && groupNames.has(o.groupId)) {
-          subChildren.push(el('span', { className: 'order-group-check-tag', text: `in ${groupNames.get(o.groupId)}` }));
-        }
-        list.appendChild(el('label', { className: 'order-group-check-row' }, [
-          cb,
-          el('div', { className: 'order-group-check-meta' }, [
-            el('span', { className: 'order-group-check-id', text: o.orderId }),
-            el('div', { className: 'order-group-check-sub' }, subChildren)
-          ])
-        ]));
-      }
+      return;
     }
 
+    for (const o of state.orders) {
+      const cb = el('input', {
+        type: 'checkbox',
+        value: o.orderId
+      });
+      const inCurrentGroup = isEditing && o.groupId === group.id;
+      const preselected = includePreselectedOrders && state.selectedOrderIds.has(o.orderId);
+      cb.checked = inCurrentGroup || preselected;
+
+      const count = itemCounts.get(o.orderId) || 0;
+      const subChildren = [
+        el('span', { text: count === 1 ? '1 item' : `${count} items` })
+      ];
+      if (o.placedDate) subChildren.push(el('span', { text: o.placedDate }));
+      if (o.groupId && (!isEditing || o.groupId !== group.id) && groupNames.has(o.groupId)) {
+        subChildren.push(el('span', { className: 'order-group-check-tag', text: `in ${groupNames.get(o.groupId)}` }));
+      }
+      if (preselected && !inCurrentGroup && isEditing) {
+        subChildren.push(el('span', { className: 'order-group-check-tag', text: 'selected to add' }));
+      }
+      list.appendChild(el('label', { className: 'order-group-check-row' }, [
+        cb,
+        el('div', { className: 'order-group-check-meta' }, [
+          el('span', { className: 'order-group-check-id', text: o.orderId }),
+          el('div', { className: 'order-group-check-sub' }, subChildren)
+        ])
+      ]));
+    }
+  }
+
+  function applyOrderGroupSelection(group, includePreselectedOrders) {
+    const isEditing = Boolean(group);
+    state.editingOrderGroupId = isEditing ? group.id : null;
+    $('order-group-modal-title').textContent = isEditing ? 'Edit Order Group' : 'Order Group';
+    $('order-group-name-input').value = isEditing ? group.name : '';
+    $('btn-order-group-delete').hidden = !isEditing;
+    $('btn-order-group-save').textContent = isEditing ? 'Save Changes' : 'Create Group';
+    renderOrderGroupChecklist(group, includePreselectedOrders);
+  }
+
+  // Order Group Modal (group multiple orders under a parent section)
+  function openOrderGroupModal(group) {
+    $('order-group-form-error').hidden = true;
+    populateOrderGroupTargetSelect(group ? group.id : null);
+    applyOrderGroupSelection(group || null, !group);
     $('order-group-modal').hidden = false;
     $('order-group-name-input').focus();
   }
@@ -919,6 +956,7 @@
     try {
       if (state.editingOrderGroupId) {
         const updated = await DB.updateOrderGroup(state.editingOrderGroupId, name, orderIds);
+        state.selectedOrderIds.clear();
         closeOrderGroupModal();
         await refresh();
         showBanner(`Updated order group "${updated.name}".`, 'ok');
@@ -1908,6 +1946,12 @@
 
     // Order group modal
     $('order-group-form').addEventListener('submit', onOrderGroupFormSubmit);
+    $('order-group-target-select').addEventListener('change', (e) => {
+      $('order-group-form-error').hidden = true;
+      const targetId = e.target.value;
+      const targetGroup = targetId ? state.orderGroups.find((g) => g.id === targetId) || null : null;
+      applyOrderGroupSelection(targetGroup, true);
+    });
     $('btn-order-group-close').addEventListener('click', closeOrderGroupModal);
     $('btn-order-group-cancel').addEventListener('click', closeOrderGroupModal);
     $('btn-order-group-delete').addEventListener('click', () => {
