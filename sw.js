@@ -141,6 +141,35 @@
     return candidates;
   }
 
+  function getTrailingSlashRedirectUrl(requestUrl, matchedCandidate, cachedResponse) {
+    if (!requestUrl) return null;
+    var parsed;
+    try {
+      parsed = typeof requestUrl === 'string' ? new URL(requestUrl) : requestUrl;
+    } catch (_err) {
+      return null;
+    }
+    var pathname = parsed.pathname || '';
+    if (!pathname || pathname === '/' || pathname.endsWith('/')) {
+      return null;
+    }
+    var expectedIndex = pathname + '/index.html';
+    var matchedDirIndex = matchedCandidate === expectedIndex;
+    var cachedDirRedirect = false;
+    if (cachedResponse && cachedResponse.redirected && cachedResponse.url) {
+      try {
+        var cachedPathname = new URL(cachedResponse.url).pathname;
+        cachedDirRedirect = cachedPathname === pathname + '/' || cachedPathname === expectedIndex;
+      } catch (_err) {
+        cachedDirRedirect = false;
+      }
+    }
+    if (!matchedDirIndex && !cachedDirRedirect) {
+      return null;
+    }
+    return parsed.origin + pathname + '/' + (parsed.search || '') + (parsed.hash || '');
+  }
+
   function isRootPath(pathname) {
     return typeof pathname === 'string' && (pathname === '/' || pathname === '/index.html');
   }
@@ -492,6 +521,7 @@
       getMimeType: getMimeType,
       shouldCacheRepoPath: shouldCacheRepoPath,
       normalizeRequestPath: normalizeRequestPath,
+      getTrailingSlashRedirectUrl: getTrailingSlashRedirectUrl,
       injectVersionManagerIntoHtml: injectVersionManagerIntoHtml,
       stripVersionManagerFromHtml: stripVersionManagerFromHtml,
       isRootPath: isRootPath,
@@ -1727,9 +1757,15 @@
             }
             // Live version: fall back to network and cache on 200 OK
             return fetch(request).then(function (netRes) {
-              if (netRes && netRes.ok && netRes.status === 200) {
+              if (netRes && netRes.ok && netRes.status === 200 && !netRes.redirected) {
                 var cacheKey = new URL(url.pathname, self.location.origin).href;
                 cache.put(cacheKey, netRes.clone()).catch(function () {});
+              }
+              if (request.mode === 'navigate') {
+                var netRedirectUrl = getTrailingSlashRedirectUrl(url, null, netRes);
+                if (netRedirectUrl) {
+                  return Response.redirect(netRedirectUrl, 301);
+                }
               }
               return maybeInjectHtml(netRes, url.pathname);
             });
@@ -1738,6 +1774,12 @@
           var key = new URL(candidate, self.location.origin).href;
           return cache.match(key, { ignoreSearch: true }).then(function (cached) {
             if (cached) {
+              if (request.mode === 'navigate') {
+                var redirectUrl = getTrailingSlashRedirectUrl(url, candidate, cached);
+                if (redirectUrl) {
+                  return Response.redirect(redirectUrl, 301);
+                }
+              }
               return maybeInjectHtml(cached, url.pathname);
             }
             return tryNext();

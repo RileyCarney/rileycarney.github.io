@@ -124,6 +124,51 @@ test('normalizeRequestPath strips query/hash and resolves directory indexes', ()
   assert.deepEqual(swHelpers.normalizeRequestPath('/portfolio'), ['/portfolio', '/portfolio/index.html']);
 });
 
+test('getTrailingSlashRedirectUrl redirects extensionless directory index matches', () => {
+  assert.equal(
+    swHelpers.getTrailingSlashRedirectUrl('https://carn.si/portfolio', '/portfolio/index.html'),
+    'https://carn.si/portfolio/'
+  );
+  assert.equal(
+    swHelpers.getTrailingSlashRedirectUrl('https://carn.si/portfolio?view=cv#experience', '/portfolio/index.html'),
+    'https://carn.si/portfolio/?view=cv#experience'
+  );
+  assert.equal(
+    swHelpers.getTrailingSlashRedirectUrl('https://carn.si/apps/rc-travel', '/apps/rc-travel/index.html'),
+    'https://carn.si/apps/rc-travel/'
+  );
+  assert.equal(
+    swHelpers.getTrailingSlashRedirectUrl('https://carn.si/portfolio/', '/portfolio/index.html'),
+    null
+  );
+  assert.equal(
+    swHelpers.getTrailingSlashRedirectUrl('https://carn.si/portfolio/index.html', '/portfolio/index.html'),
+    null
+  );
+  assert.equal(
+    swHelpers.getTrailingSlashRedirectUrl('https://carn.si/', '/index.html'),
+    null
+  );
+  assert.equal(
+    swHelpers.getTrailingSlashRedirectUrl('https://carn.si/apps/apps.css', '/apps/apps.css'),
+    null
+  );
+  assert.equal(
+    swHelpers.getTrailingSlashRedirectUrl('https://carn.si/portfolio', '/portfolio', {
+      redirected: true,
+      url: 'https://carn.si/portfolio/',
+    }),
+    'https://carn.si/portfolio/'
+  );
+  assert.equal(
+    swHelpers.getTrailingSlashRedirectUrl('https://carn.si/portfolio', '/portfolio', {
+      redirected: false,
+      url: 'https://carn.si/portfolio',
+    }),
+    null
+  );
+});
+
 test('injectVersionManagerIntoHtml injects virtual CSS/JS without duplicating', () => {
   const rawHtml = '<!DOCTYPE html><html><head><title>Old</title></head><body><h1>Hi</h1></body></html>';
   const injected = swHelpers.injectVersionManagerIntoHtml(rawHtml);
