@@ -174,7 +174,7 @@
       if (!isValidDataUrl(it.imageDataUrl)) {
         return { ok: false, error: `Invalid items[${i}]: "imageDataUrl" must be an image data URL or null.` };
       }
-      items.push({
+      const sanitizedItem = {
         id: typeof it.id === 'number' && Number.isFinite(it.id) ? it.id : undefined,
         uid: typeof it.uid === 'string' && it.uid.trim() ? it.uid.trim() : generateUid(),
         imageDataUrl: typeof it.imageDataUrl === 'string' ? it.imageDataUrl : null,
@@ -184,7 +184,20 @@
         needsLabel: it.needsLabel,
         orderId: normalizeName(it.orderId) || null,
         createdAt: typeof it.createdAt === 'number' && Number.isFinite(it.createdAt) ? it.createdAt : Date.now()
-      });
+      };
+      if (typeof it.title === 'string' && normalizeName(it.title)) {
+        sanitizedItem.title = normalizeName(it.title);
+      }
+      if (typeof it.asin === 'string' && normalizeName(it.asin)) {
+        sanitizedItem.asin = normalizeName(it.asin).toUpperCase();
+      }
+      if (typeof it.quantity === 'number' && Number.isFinite(it.quantity) && it.quantity >= 1) {
+        sanitizedItem.quantity = Math.floor(it.quantity);
+      }
+      if (typeof it.productUrl === 'string' && /^https?:\/\//i.test(it.productUrl.trim())) {
+        sanitizedItem.productUrl = it.productUrl.trim();
+      }
+      items.push(sanitizedItem);
     }
 
     return {
@@ -219,7 +232,7 @@
 
     const itemList = (items || []).map((it) => {
       const matchedType = typeById.get(it.returnTypeId);
-      return {
+      const out = {
         id: it.id,
         uid: it.uid || generateUid(),
         imageDataUrl: typeof it.imageDataUrl === 'string' ? it.imageDataUrl : null,
@@ -230,6 +243,15 @@
         orderId: it.orderId || null,
         createdAt: it.createdAt
       };
+      if (typeof it.title === 'string' && normalizeName(it.title)) out.title = normalizeName(it.title);
+      if (typeof it.asin === 'string' && normalizeName(it.asin)) out.asin = normalizeName(it.asin).toUpperCase();
+      if (typeof it.quantity === 'number' && Number.isFinite(it.quantity) && it.quantity >= 1) {
+        out.quantity = Math.floor(it.quantity);
+      }
+      if (typeof it.productUrl === 'string' && /^https?:\/\//i.test(it.productUrl.trim())) {
+        out.productUrl = it.productUrl.trim();
+      }
+      return out;
     });
 
     return {
@@ -348,7 +370,7 @@
       const incomingOrderId = normalizeName(it.orderId) || null;
       const orderId = incomingOrderId && validOrderIds.has(incomingOrderId) ? incomingOrderId : null;
 
-      newItems.push({
+      const mergedItem = {
         uid,
         imageDataUrl: typeof it.imageDataUrl === 'string' ? it.imageDataUrl : null,
         imageType: it.imageType || null,
@@ -356,7 +378,16 @@
         needsLabel: Boolean(it.needsLabel),
         orderId,
         createdAt: typeof it.createdAt === 'number' ? it.createdAt : Date.now()
-      });
+      };
+      if (typeof it.title === 'string' && normalizeName(it.title)) mergedItem.title = normalizeName(it.title);
+      if (typeof it.asin === 'string' && normalizeName(it.asin)) mergedItem.asin = normalizeName(it.asin).toUpperCase();
+      if (typeof it.quantity === 'number' && Number.isFinite(it.quantity) && it.quantity >= 1) {
+        mergedItem.quantity = Math.floor(it.quantity);
+      }
+      if (typeof it.productUrl === 'string' && /^https?:\/\//i.test(it.productUrl.trim())) {
+        mergedItem.productUrl = it.productUrl.trim();
+      }
+      newItems.push(mergedItem);
     }
 
     return {

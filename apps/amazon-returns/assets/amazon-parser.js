@@ -304,6 +304,10 @@
           itemEntries.push({
             id: itemSeq,
             uid: uidKey,
+            title: item.title || null,
+            asin: item.asin || null,
+            quantity: typeof item.quantity === 'number' && item.quantity > 0 ? item.quantity : 1,
+            productUrl: item.productUrl || null,
             imageDataUrl: null,
             imageType: null,
             returnTypeId: targetType.id,

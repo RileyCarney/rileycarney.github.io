@@ -373,4 +373,16 @@ test('AmazonOrdersParser parses copied Amazon order history with aligned headers
   assert.equal(check2.data.items.length, 14);
   assert.equal(check2.data.items[0].orderId, '113-9121266-3845001');
   assert.equal(check2.data.items[0].returnTypeName, 'Whole Foods');
+  assert.equal(check2.data.items[0].title, 'Organic Valley, Organic Cultured Buttermilk 1%, 32 oz');
+  assert.equal(check2.data.items[0].asin, 'B000WLW9TW');
+  assert.equal(check2.data.items[0].quantity, 1);
+  assert.equal(check2.data.items[2].quantity, 3);
+  assert.equal(check2.data.items[3].quantity, 4);
+  assert.match(check2.data.items[0].productUrl, /ingressAsin=B000WLW9TW/);
+
+  // Merging preserves title, asin, quantity, and productUrl
+  const mergePlan = IO.planMerge({ existing: { returnTypes: [], orders: [], items: [] }, incoming: check2.data });
+  assert.equal(mergePlan.newItems.length, 14);
+  assert.equal(mergePlan.newItems[0].title, 'Organic Valley, Organic Cultured Buttermilk 1%, 32 oz');
+  assert.equal(mergePlan.newItems[2].quantity, 3);
 });

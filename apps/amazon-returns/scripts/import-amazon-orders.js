@@ -113,7 +113,7 @@ function applyMerge(existing, incoming) {
         resolvedTypeId = addedTypeIds[it.returnTypeTarget.tempIndex];
       }
     }
-    mergedItems.push({
+    const mergedItem = {
       id: maxItemId,
       uid: it.uid,
       imageDataUrl: it.imageDataUrl,
@@ -123,7 +123,12 @@ function applyMerge(existing, incoming) {
       needsLabel: it.needsLabel,
       orderId: it.orderId,
       createdAt: it.createdAt
-    });
+    };
+    if (it.title) mergedItem.title = it.title;
+    if (it.asin) mergedItem.asin = it.asin;
+    if (it.quantity) mergedItem.quantity = it.quantity;
+    if (it.productUrl) mergedItem.productUrl = it.productUrl;
+    mergedItems.push(mergedItem);
   }
 
   return {

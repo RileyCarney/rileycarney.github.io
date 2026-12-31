@@ -374,7 +374,7 @@
         }
       }
       const blob = it.imageDataUrl ? IO.dataUrlToBlob(it.imageDataUrl, it.imageType) : null;
-      const newId = await reqToPromise(itemsStore.add({
+      const newRecord = {
         uid: it.uid,
         image: blob,
         imageType: blob ? (blob.type || it.imageType || null) : null,
@@ -382,7 +382,12 @@
         needsLabel: Boolean(it.needsLabel),
         orderId: it.orderId,
         createdAt: it.createdAt
-      }));
+      };
+      if (it.title) newRecord.title = it.title;
+      if (it.asin) newRecord.asin = it.asin;
+      if (it.quantity) newRecord.quantity = it.quantity;
+      if (it.productUrl) newRecord.productUrl = it.productUrl;
+      const newId = await reqToPromise(itemsStore.add(newRecord));
       if (newId > maxAllocated) maxAllocated = newId;
     }
 
@@ -468,6 +473,10 @@
         orderId: oid && validOrderIds.has(oid) ? oid : null,
         createdAt: typeof it.createdAt === 'number' ? it.createdAt : Date.now()
       };
+      if (it.title) record.title = it.title;
+      if (it.asin) record.asin = it.asin;
+      if (it.quantity) record.quantity = it.quantity;
+      if (it.productUrl) record.productUrl = it.productUrl;
       if (typeof it.id === 'number' && Number.isInteger(it.id) && it.id > 0 && !seenIds.has(it.id)) {
         record.id = it.id;
         seenIds.add(it.id);

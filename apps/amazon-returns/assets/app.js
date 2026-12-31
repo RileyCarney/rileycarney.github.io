@@ -312,7 +312,8 @@
       }
     }, [
       el('div', { className: 'item-title-line' }, [
-        el('span', { className: 'item-id', text: `Return #${item.id}` })
+        el('span', { className: 'item-id', text: `Return #${item.id}` }),
+        item.title ? el('span', { className: 'item-name', text: item.title, title: item.title }) : null
       ]),
       el('div', { className: 'item-tags' }, [
         el('span', { className: 'tag tag-type', text: getTypeName(item.returnTypeId) }),
@@ -320,6 +321,8 @@
           className: 'tag ' + (item.needsLabel ? 'tag-label-yes' : 'tag-label-no'),
           text: item.needsLabel ? 'Label needed' : 'No label'
         }),
+        item.quantity && item.quantity > 1 ? el('span', { className: 'tag', text: `Qty ${item.quantity}` }) : null,
+        item.asin ? el('span', { className: 'tag', text: item.asin }) : null,
         item.image instanceof Blob ? el('span', { className: 'tag tag-qr', text: 'QR' }) : null
       ])
     ]);
@@ -857,7 +860,7 @@
         }
         const summary = AmazonParser.summarizeOrders(amazonOrders);
         parsed = AmazonParser.toBackupPayload(amazonOrders, {
-          createItems: false,
+          createItems: true,
           defaultReturnTypes: IO.DEFAULT_RETURN_TYPES
         });
         sourceLabel = ` (parsed ${summary.orderCount} Amazon order(s), ${summary.productCount} product(s))`;
