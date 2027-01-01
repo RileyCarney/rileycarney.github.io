@@ -19559,8 +19559,17 @@
       }
     };
 
+    const isGlobalSearchOpen = function () {
+      if (window.RCGlobalSearch && typeof window.RCGlobalSearch.isOpen === 'function') {
+        if (window.RCGlobalSearch.isOpen()) return true;
+      }
+      const overlay = document.getElementById('rc-global-search-overlay');
+      return Boolean(overlay && !overlay.hidden);
+    };
+
     const openTaskbarShellMenu = function () {
       if (!dom.taskbarShellMenu || !dom.taskbarShellBtn) return;
+      if (isGlobalSearchOpen()) return;
       closeAllMenus();
       dom.taskbarShellMenu.hidden = false;
       dom.taskbarShellBtn.setAttribute('aria-expanded', 'true');
@@ -19595,11 +19604,32 @@
 
     window.addEventListener('blur', cancelMetaShellTimer);
     document.addEventListener('pointerdown', cancelMetaShellTimer);
+    window.addEventListener('keyup', function (e) {
+      if (isMetaKeyEvent(e)) cancelMetaShellTimer();
+    }, true);
+    window.addEventListener('keydown', function (e) {
+      if (!isMetaKeyEvent(e)) {
+        cancelMetaShellTimer();
+      }
+      if (
+        (e.metaKey || e.altKey) &&
+        !e.ctrlKey &&
+        !e.shiftKey &&
+        (e.code === 'KeyS' || String(e.key || '').toLowerCase() === 's' || String(e.key || '').toLowerCase() === 'ß')
+      ) {
+        cancelMetaShellTimer();
+        closeAllMenus();
+      }
+    }, true);
 
     // Keyboard shortcuts: "Cmd" on Mac / "Alt" elsewhere (alone for 0.33s) toggles Shell menu, "Cmd+R" / "Alt+R" opens Shell, "Ctrl+R" force refreshes all apps, "Ctrl/Cmd+A" selects all desktop icons, "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
     document.addEventListener('keydown', function (e) {
       if (isMetaKeyEvent(e)) {
         if (!isMacPlatform) e.preventDefault();
+        if (isGlobalSearchOpen()) {
+          cancelMetaShellTimer();
+          return;
+        }
         if (!e.repeat && !e.ctrlKey && !e.shiftKey && (isMacPlatform ? !e.altKey : !e.metaKey)) {
           const isMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
           if (!isMobile) {
@@ -19608,7 +19638,7 @@
             metaShellTimer = window.setTimeout(function () {
               metaShellTimer = null;
               const stillMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
-              if (!stillMobile) {
+              if (!stillMobile && !isGlobalSearchOpen()) {
                 if (shouldClose) {
                   closeAllMenus();
                 } else {
