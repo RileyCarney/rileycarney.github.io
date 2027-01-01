@@ -2318,6 +2318,9 @@
   function open() {
     const ui = ensureUI();
     if (!ui) return;
+    if (_shell && typeof _shell.closeMenus === 'function') {
+      _shell.closeMenus();
+    }
     _isOpen = true;
     hideViewer();
     ui.overlay.hidden = false;
@@ -2495,6 +2498,9 @@
       if (isSearchShortcut(e)) {
         e.preventDefault();
         e.stopPropagation();
+        if (_shell && typeof _shell.closeMenus === 'function') {
+          _shell.closeMenus();
+        }
         toggle();
         return;
       }

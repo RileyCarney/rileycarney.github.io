@@ -2642,6 +2642,8 @@
         if (window.RCGlobalSearch && typeof window.RCGlobalSearch.isSearchShortcut === 'function' && window.RCGlobalSearch.isSearchShortcut(e)) {
           e.preventDefault();
           e.stopPropagation();
+          cancelMetaShellTimer();
+          closeAllMenus();
           window.RCGlobalSearch.toggle();
           return;
         }
@@ -17915,6 +17917,14 @@
     }
   }
 
+  let metaShellTimer = null;
+  function cancelMetaShellTimer() {
+    if (metaShellTimer !== null) {
+      window.clearTimeout(metaShellTimer);
+      metaShellTimer = null;
+    }
+  }
+
   function closeAllMenus() {
     document.querySelectorAll('.menu-trigger, .app-file-menu-btn').forEach(function (btn) {
       btn.setAttribute('aria-expanded', 'false');
@@ -19560,13 +19570,6 @@
       }
     };
 
-    let metaShellTimer = null;
-    const cancelMetaShellTimer = function () {
-      if (metaShellTimer !== null) {
-        window.clearTimeout(metaShellTimer);
-        metaShellTimer = null;
-      }
-    };
     const isMacPlatform = /Mac|iPhone|iPad|iPod/i.test(
       (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || ''
     );
@@ -22209,7 +22212,11 @@
         openAppManagerWindow: function (pushUpFrom, initialTab) { openAppManagerWindow(pushUpFrom || null, initialTab || null); },
         getRepoFiles: function (bypassCache) { return loadFilesRepoTree(Boolean(bypassCache)); },
         readRepoFile: function (relPath, branch) { return fetchRepoFileText(relPath, branch || 'main', new Map()); },
-        isBinaryPath: function (name) { return FILES_BINARY_EXT_RE.test(String(name || '')); }
+        isBinaryPath: function (name) { return FILES_BINARY_EXT_RE.test(String(name || '')); },
+        closeMenus: function () {
+          cancelMetaShellTimer();
+          closeAllMenus();
+        }
       });
     }
 
