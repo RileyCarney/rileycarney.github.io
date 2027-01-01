@@ -426,6 +426,7 @@ body {
 .card-interactive {
   cursor: grab;
   touch-action: none;
+  transition: translate 150ms ease, border-color 120ms ease;
 }
 
 .card-interactive:active {
@@ -434,6 +435,12 @@ body {
 
 .card-interactive:hover {
   border-color: var(--accent);
+}
+
+@media (hover: hover) {
+  .card-interactive:hover:not(.is-dragging-source):not(.is-draw-pending) {
+    translate: 0 -15px;
+  }
 }
 
 .card-corner {
