@@ -2,8 +2,10 @@
    apps/bg.js
    Desktop background manager for /apps/.
    Supports the default tiled logo background, the pixelated Christmas winter
-   snow scene (auto-active on Dec 25 unless overridden), and user-uploaded
-   image backgrounds via the "Change background" popup window.
+   snow scene (auto-active on Dec 25 unless overridden), the pixelated
+   New Year's 2027 fireworks scene (auto-active on Dec 31, 2026 & Jan 1, 2027
+   unless overridden), and user-uploaded image backgrounds via the
+   "Change background" popup window.
    Zero dependencies, CSP-safe.
    ========================================================================== */
 (function (root, factory) {
@@ -42,7 +44,8 @@
 
   const BUILTIN_BACKGROUNDS = Object.freeze([
     Object.freeze({ id: 'default', name: 'Default', type: 'default', removable: false }),
-    Object.freeze({ id: 'christmas', name: 'Christmas Snow', type: 'christmas', removable: false })
+    Object.freeze({ id: 'christmas', name: 'Christmas Snow', type: 'christmas', removable: false }),
+    Object.freeze({ id: 'newyears2027', name: "New Year's 2027", type: 'newyears2027', removable: false })
   ]);
 
   const SKY_BANDS = [
@@ -55,6 +58,54 @@
     '#a9cde6'
   ];
 
+  const NY_SKY_BANDS = [
+    '#060816',
+    '#0b0f26',
+    '#121638',
+    '#1b1e4c',
+    '#26245e',
+    '#34286b',
+    '#452f75'
+  ];
+
+  const FIREWORK_PALETTES = [
+    ['#fff8d6', '#ffd166', '#f4a261'], // champagne gold
+    ['#ffe0f2', '#ff5ca8', '#c9184a'], // festive magenta
+    ['#e0fbff', '#56cfe1', '#3a86ff'], // electric cyan
+    ['#e3ffea', '#52e58e', '#2ec4b6'], // emerald
+    ['#fff0e0', '#ff7b54', '#ff3b3b']  // coral red
+  ];
+
+  const DIGIT_BITMAPS = {
+    '2': [
+      '01110',
+      '10001',
+      '00001',
+      '00110',
+      '01000',
+      '10000',
+      '11111'
+    ],
+    '0': [
+      '01110',
+      '10001',
+      '10011',
+      '10101',
+      '11001',
+      '10001',
+      '01110'
+    ],
+    '7': [
+      '11111',
+      '00001',
+      '00010',
+      '00100',
+      '01000',
+      '01000',
+      '01000'
+    ]
+  };
+
   function isChristmasDate(date) {
     const d = date === undefined ? new Date() : date;
     return Boolean(
@@ -63,6 +114,15 @@
       d.getMonth() === 11 &&
       d.getDate() === 25
     );
+  }
+
+  function isNewYears2027Date(date) {
+    const d = date === undefined ? new Date() : date;
+    if (!(d instanceof Date) || Number.isNaN(d.getTime())) return false;
+    const y = d.getFullYear();
+    const m = d.getMonth();
+    const day = d.getDate();
+    return (y === 2026 && m === 11 && day === 31) || (y === 2027 && m === 0 && day === 1);
   }
 
   function msUntilNextMidnight(date) {
@@ -183,6 +243,29 @@
     }
   }
 
+  function drawDitheredSky(ctx, w, h, horizon, bands) {
+    const bandH = Math.max(1, Math.ceil(horizon / bands.length));
+    for (let i = 0; i < bands.length; i++) {
+      const y0 = i * bandH;
+      if (y0 >= h) break;
+      const fillH = i === bands.length - 1 ? h - y0 : Math.min(bandH, h - y0);
+      px(ctx, 0, y0, w, fillH, bands[i]);
+
+      if (i < bands.length - 1) {
+        const seamY = y0 + fillH - 2;
+        if (seamY >= 0 && seamY < h) {
+          ctx.fillStyle = bands[i + 1];
+          for (let dx = 0; dx < w; dx += 2) {
+            ctx.fillRect(dx, seamY, 1, 1);
+            if (dx + 1 < w && seamY + 1 < h) {
+              ctx.fillRect(dx + 1, seamY + 1, 1, 1);
+            }
+          }
+        }
+      }
+    }
+  }
+
   function drawPixelPine(ctx, cx, baseY, h, bodyColor, darkColor) {
     const ix = Math.floor(cx);
     const iy = Math.floor(baseY);
@@ -204,16 +287,13 @@
         const frac = row / span;
         const half = Math.max(1, Math.round(frac * maxHalf));
         px(ctx, ix - half, y, half * 2 + 1, 1, bodyColor);
-        // Right-side shadow
         if (half >= 2) {
           px(ctx, ix + Math.floor(half * 0.35), y, Math.ceil(half * 0.65) + 1, 1, darkColor);
         }
-        // Snow-dusted pixel cap near top of each tier
         if (row <= Math.max(1, Math.floor(span * 0.32))) {
           const capW = Math.max(1, half * 2 - 1);
           px(ctx, ix - Math.floor(capW / 2), y, capW, 1, '#eff7fe');
         } else if (row === Math.floor(span * 0.32) + 1) {
-          // Scattered snow drips
           for (let dx = -half + 1; dx < half; dx += 2) {
             px(ctx, ix + dx, y, 1, 1, '#d7eaf8');
           }
@@ -226,13 +306,9 @@
     const ix = Math.floor(cx);
     const iy = Math.floor(cy);
     const ir = Math.floor(r);
-    // Subtle dark-ice outline
     fillPixelCircle(ctx, ix, iy, ir + 1, '#8fb2ce');
-    // Shadow base
     fillPixelCircle(ctx, ix, iy, ir, '#c2daec');
-    // Crisp white lit side shifted up-left
     fillPixelCircle(ctx, ix - Math.max(1, Math.round(ir * 0.14)), iy - Math.max(1, Math.round(ir * 0.14)), Math.max(1, ir - 1), '#ffffff');
-    // Soft highlight glint on upper-left
     if (ir >= 5) {
       px(ctx, ix - Math.floor(ir * 0.5), iy - Math.floor(ir * 0.5), 2, 2, '#ffffff');
       px(ctx, ix - Math.floor(ir * 0.5) - 1, iy - Math.floor(ir * 0.35), 1, 2, '#f7fbff');
@@ -250,10 +326,8 @@
     const headCy = Math.floor(midCy - rMid - rHead + Math.max(1, Math.round(2.5 * s)));
     const cx = Math.floor(baseX);
 
-    // Elliptical pixel shadow on foreground snowbank
     fillPixelEllipse(ctx, cx + 1, baseY + 1, rBot + 4, Math.max(2, Math.round(2.5 * s)), '#a4c4de');
 
-    // Twig arms (behind middle snowball edges)
     const armY = midCy - 1;
     const armLen = Math.round(10 * s);
     drawPixelLine(ctx, cx - rMid, armY, cx - rMid - armLen, armY - Math.round(6 * s), '#5a3c27');
@@ -266,28 +340,22 @@
     drawPixelLine(ctx, cx + rMid + Math.round(armLen * 0.65), armY - Math.round(5 * s), cx + rMid + Math.round(armLen * 0.72), armY - Math.round(10 * s), '#5a3c27');
     drawPixelLine(ctx, cx + rMid + Math.round(armLen * 0.75), armY - Math.round(5 * s), cx + rMid + armLen + 2, armY - Math.round(5 * s), '#5a3c27');
 
-    // Three stacked snowballs
     drawShadedSnowball(ctx, cx, botCy, rBot);
     drawShadedSnowball(ctx, cx, midCy, rMid);
 
-    // 3 coal buttons on torso
     const btnSize = s >= 1.2 ? 2 : 1;
     px(ctx, cx, midCy - Math.round(3 * s), btnSize, btnSize, '#1f2833');
     px(ctx, cx, midCy, btnSize, btnSize, '#1f2833');
     px(ctx, cx, midCy + Math.round(3 * s), btnSize, btnSize, '#1f2833');
 
-    // Red-and-white striped scarf
     const scarfY = headCy + rHead - Math.max(1, Math.round(1.5 * s));
     const scarfHalf = Math.max(4, rHead);
     const scarfH = Math.max(2, Math.round(2.5 * s));
     px(ctx, cx - scarfHalf - 1, scarfY, scarfHalf * 2 + 2, scarfH, '#c42c33');
-    // Outline edge
     px(ctx, cx - scarfHalf - 1, scarfY + scarfH, scarfHalf * 2 + 2, 1, '#8c1b20');
-    // White stripes along neck wrap
     for (let sx = -scarfHalf + 1; sx < scarfHalf; sx += 4) {
       px(ctx, cx + sx, scarfY, 2, scarfH, '#f5f8fc');
     }
-    // Trailing scarf tail on right side
     const tailX = cx + Math.max(2, Math.round(2.5 * s));
     const tailW = Math.max(3, Math.round(3.2 * s));
     const tailH = Math.max(6, Math.round(9 * s));
@@ -295,15 +363,12 @@
     for (let ty = 2; ty < tailH - 1; ty += 4) {
       px(ctx, tailX, scarfY + scarfH + ty, tailW, Math.min(2, tailH - ty), '#f5f8fc');
     }
-    // Fringe
     for (let fx = 0; fx < tailW; fx += 2) {
       px(ctx, tailX + fx, scarfY + scarfH + tailH, 1, 2, '#961e24');
     }
 
-    // Head snowball
     drawShadedSnowball(ctx, cx, headCy, rHead);
 
-    // Coal eyes with white glint
     const eyeOff = Math.max(2, Math.round(2.5 * s));
     const eyeY = headCy - Math.max(1, Math.round(1.6 * s));
     const eyeSize = s >= 1.2 ? 2 : 1;
@@ -314,26 +379,22 @@
       px(ctx, cx + eyeOff - 1, eyeY, 1, 1, '#e8f4ff');
     }
 
-    // Rosy pink cheeks
     const cheekY = headCy + Math.round(0.4 * s);
     px(ctx, cx - Math.max(3, Math.round(4.2 * s)), cheekY, 2, 1, '#ee9aa2');
     px(ctx, cx + Math.max(2, Math.round(2.6 * s)), cheekY, 2, 1, '#ee9aa2');
 
-    // Dotted coal smile
     const smileY = headCy + Math.max(2, Math.round(2.6 * s));
     px(ctx, cx - Math.max(2, Math.round(2.5 * s)), smileY - 1, 1, 1, '#1c242e');
     px(ctx, cx - 1, smileY, 1, 1, '#1c242e');
     px(ctx, cx + 1, smileY, 1, 1, '#1c242e');
     px(ctx, cx + Math.max(2, Math.round(2.5 * s)), smileY - 1, 1, 1, '#1c242e');
 
-    // Orange pixel carrot nose pointing right
     const noseY = headCy;
     const noseLen = Math.max(4, Math.round(6 * s));
     px(ctx, cx, noseY, Math.max(2, Math.floor(noseLen * 0.5)), 2, '#f28529');
     px(ctx, cx + Math.max(2, Math.floor(noseLen * 0.5)), noseY, Math.max(1, Math.floor(noseLen * 0.35)), 1, '#e05b19');
     px(ctx, cx + noseLen - 1, noseY, 1, 1, '#c94c14');
 
-    // Black pixel top hat with red band & snow cap
     const brimY = headCy - rHead + 1;
     const brimHalf = Math.max(5, Math.round(7.5 * s));
     const hatHalf = Math.max(3, Math.round(4.5 * s));
@@ -342,14 +403,11 @@
     px(ctx, cx - hatHalf, brimY - hatH, hatHalf * 2 + 1, hatH, '#262f3b');
     px(ctx, cx - hatHalf, brimY - hatH, 1, hatH, '#161c24');
     px(ctx, cx + hatHalf, brimY - hatH, 1, hatH, '#161c24');
-    // Red hatband
     px(ctx, cx - hatHalf + 1, brimY - 2, hatHalf * 2 - 1, 2, '#c42c33');
-    // Snow dusted on top and brim
     px(ctx, cx - hatHalf + 1, brimY - hatH - 1, hatHalf * 2 - 1, 1, '#f4f9fe');
     px(ctx, cx - hatHalf + 2, brimY - hatH - 2, Math.max(2, hatHalf * 2 - 5), 1, '#ffffff');
     px(ctx, cx - brimHalf + 1, brimY - 1, Math.max(2, Math.round(2.5 * s)), 1, '#eff7fe');
 
-    // Snow puff nestled around base
     fillPixelEllipse(ctx, cx - Math.floor(rBot * 0.7), baseY + 1, Math.max(3, Math.round(4 * s)), 2, '#f7fbff');
     fillPixelEllipse(ctx, cx + Math.floor(rBot * 0.65), baseY + 1, Math.max(3, Math.round(4 * s)), 2, '#f7fbff');
   }
@@ -377,36 +435,12 @@
       ctx.imageSmoothingEnabled = false;
     }
 
-    // 1. Dithered banded pixel sky
-    const horizon = Math.ceil(h * 0.76);
-    const bandH = Math.max(1, Math.ceil(horizon / SKY_BANDS.length));
-    for (let i = 0; i < SKY_BANDS.length; i++) {
-      const y0 = i * bandH;
-      if (y0 >= h) break;
-      const fillH = i === SKY_BANDS.length - 1 ? h - y0 : Math.min(bandH, h - y0);
-      px(ctx, 0, y0, w, fillH, SKY_BANDS[i]);
+    drawDitheredSky(ctx, w, h, Math.ceil(h * 0.76), SKY_BANDS);
 
-      // 2px checkerboard dither seam into the next band
-      if (i < SKY_BANDS.length - 1) {
-        const seamY = y0 + fillH - 2;
-        if (seamY >= 0 && seamY < h) {
-          ctx.fillStyle = SKY_BANDS[i + 1];
-          for (let dx = 0; dx < w; dx += 2) {
-            ctx.fillRect(dx, seamY, 1, 1);
-            if (dx + 1 < w && seamY + 1 < h) {
-              ctx.fillRect(dx + 1, seamY + 1, 1, 1);
-            }
-          }
-        }
-      }
-    }
-
-    // 2. Pixel moon with dithered outer glow & pixel craters
     const moonX = Math.round(w * 0.84);
     const moonY = Math.round(h * 0.19);
     const moonR = Math.max(5, Math.round(Math.min(w, h) * 0.055));
 
-    // Dithered outer glow ring
     const glowR = moonR + Math.max(4, Math.round(moonR * 0.65));
     ctx.fillStyle = '#c5dff6';
     const g2 = glowR * glowR;
@@ -429,14 +463,12 @@
       px(ctx, moonX + Math.floor(moonR * 0.2), moonY + Math.floor(moonR * 0.25), 2, 1, '#d8e7f6');
     }
 
-    // 3. Far snow hill (#9ec0dc) with crisp highlight ridge
     for (let x = 0; x < w; x++) {
       const y = farHillY(x, w, h);
       px(ctx, x, y, 1, h - y, '#9ec0dc');
       px(ctx, x, y, 1, 1, '#c3dcef');
     }
 
-    // Pixel pine trees on the far hill
     const farTreeFracs = [0.14, 0.18, 0.33, 0.61, 0.65, 0.9];
     const farTreeScales = [0.14, 0.11, 0.13, 0.15, 0.12, 0.14];
     for (let i = 0; i < farTreeFracs.length; i++) {
@@ -445,14 +477,12 @@
       drawPixelPine(ctx, tx, ty, h * farTreeScales[i], '#3e6a7c', '#2c4f5e');
     }
 
-    // 4. Mid snow hill (#cbe2f4) with crisp highlight ridge
     for (let x = 0; x < w; x++) {
       const y = midHillY(x, w, h);
       px(ctx, x, y, 1, h - y, '#cbe2f4');
       px(ctx, x, y, 1, 1, '#e6f2fc');
     }
 
-    // Closer pixel pine trees on the mid hill
     const midTreeFracs = [0.08, 0.95];
     const midTreeScales = [0.19, 0.2];
     for (let i = 0; i < midTreeFracs.length; i++) {
@@ -461,14 +491,12 @@
       drawPixelPine(ctx, tx, ty, h * midTreeScales[i], '#2d5764', '#1f3f4a');
     }
 
-    // 5. Foreground snowbank (#eff7fe) with bright top edge
     for (let x = 0; x < w; x++) {
       const y = foreHillY(x, w, h);
       px(ctx, x, y, 1, h - y, '#eff7fe');
       px(ctx, x, y, 1, 1, '#ffffff');
     }
 
-    // 6. Pixel snowman perched on right-center foreground snowbank (clear of taskbar & left icons)
     const snowmanX = Math.round(w * 0.75);
     const bankY = foreHillY(snowmanX, w, h);
     const snowmanBaseY = Math.min(h - Math.max(10, Math.round(h * 0.1)), bankY + Math.max(4, Math.round(h * 0.055)));
@@ -476,8 +504,354 @@
     drawPixelSnowman(ctx, snowmanX, snowmanBaseY, snowmanScale);
   }
 
+  /* ---- New Year's 2027 Pixel Scene & Fireworks ---- */
+
+  function drawPixelYear2027(ctx, w, h) {
+    const text = '2027';
+    const cell = Math.max(2, Math.min(4, Math.floor(Math.min(w / 82, h / 46))));
+    const charW = 5 * cell;
+    const gap = Math.max(2, Math.round(cell * 1.4));
+    const totalW = text.length * charW + (text.length - 1) * gap;
+    const startX = Math.round(w * 0.71 - totalW / 2);
+    const startY = Math.round(h * 0.22);
+
+    // Subtle dark drop-shadow behind each lit pixel for crisp contrast
+    for (let c = 0; c < text.length; c++) {
+      const map = DIGIT_BITMAPS[text[c]];
+      if (!map) continue;
+      const ox = startX + c * (charW + gap);
+      for (let row = 0; row < map.length; row++) {
+        for (let col = 0; col < map[row].length; col++) {
+          if (map[row][col] !== '1') continue;
+          const x = ox + col * cell;
+          const y = startY + row * cell;
+          px(ctx, x + 1, y + 1, cell, cell, '#070919');
+          // Shaded gold body: bright champagne on top rows, warm gold below
+          const fillColor = row <= 2 ? '#fff0a8' : (row <= 4 ? '#ffd166' : '#e09f2b');
+          px(ctx, x, y, cell, cell, fillColor);
+          // Crisp highlight pixel on upper-left of each lit cell
+          if (row <= 3 && cell >= 2) {
+            px(ctx, x, y, 1, 1, '#ffffff');
+          }
+        }
+      }
+    }
+  }
+
+  function renderNewYearsScene(ctx, pw, ph) {
+    if (!ctx) return;
+    const w = Math.max(1, Math.floor(pw));
+    const h = Math.max(1, Math.floor(ph));
+    if ('imageSmoothingEnabled' in ctx) {
+      ctx.imageSmoothingEnabled = false;
+    }
+
+    const waterY = Math.round(h * 0.79);
+
+    // 1. Dithered midnight-to-violet pixel sky
+    drawDitheredSky(ctx, w, h, waterY, NY_SKY_BANDS);
+
+    // 2. Distant horizon glow band behind the skyline
+    px(ctx, 0, waterY - 4, w, 4, '#563987');
+    ctx.fillStyle = '#452f75';
+    for (let dx = 0; dx < w; dx += 2) {
+      ctx.fillRect(dx, waterY - 4, 1, 1);
+    }
+
+    // 3. Back skyline silhouette layer
+    const backBuildings = [
+      [0.00, 0.07, 0.14], [0.06, 0.06, 0.20], [0.11, 0.08, 0.12],
+      [0.18, 0.06, 0.23], [0.24, 0.07, 0.16], [0.30, 0.06, 0.26],
+      [0.36, 0.08, 0.15], [0.44, 0.06, 0.22], [0.50, 0.07, 0.18],
+      [0.57, 0.08, 0.24], [0.65, 0.07, 0.15], [0.72, 0.06, 0.21],
+      [0.78, 0.08, 0.17], [0.86, 0.07, 0.23], [0.93, 0.08, 0.14]
+    ];
+    for (let i = 0; i < backBuildings.length; i++) {
+      const bx = Math.floor(backBuildings[i][0] * w);
+      const bw = Math.max(5, Math.ceil(backBuildings[i][1] * w));
+      const bh = Math.max(10, Math.round(backBuildings[i][2] * h));
+      px(ctx, bx, waterY - bh, bw, bh, '#161433');
+      px(ctx, bx, waterY - bh, bw, 1, '#2a2454');
+    }
+
+    // 4. Foreground skyline with lit pixel windows and rooftop spires
+    const frontBuildings = [
+      [0.01, 0.06, 0.13, false], [0.08, 0.07, 0.18, true],  [0.16, 0.06, 0.11, false],
+      [0.23, 0.08, 0.21, true],  [0.32, 0.06, 0.15, false], [0.39, 0.07, 0.24, true],
+      [0.47, 0.06, 0.14, false], [0.54, 0.08, 0.19, false], [0.63, 0.06, 0.22, true],
+      [0.70, 0.07, 0.13, false], [0.78, 0.06, 0.19, false], [0.85, 0.08, 0.16, true],
+      [0.94, 0.06, 0.12, false]
+    ];
+
+    let winSeed = 2027;
+    const winRand = function () {
+      winSeed = (winSeed * 16807) % 2147483647;
+      return (winSeed - 1) / 2147483646;
+    };
+
+    for (let i = 0; i < frontBuildings.length; i++) {
+      const bx = Math.floor(frontBuildings[i][0] * w);
+      const bw = Math.max(6, Math.ceil(frontBuildings[i][1] * w));
+      const bh = Math.max(10, Math.round(frontBuildings[i][2] * h));
+      const hasSpire = frontBuildings[i][3];
+      const topY = waterY - bh;
+
+      px(ctx, bx, topY, bw, bh, '#0b0c20');
+      px(ctx, bx, topY, bw, 1, '#23204a');
+      if (hasSpire) {
+        const midX = bx + Math.floor(bw / 2);
+        px(ctx, midX, topY - 5, 1, 5, '#23204a');
+        px(ctx, midX, topY - 6, 1, 1, '#ff5ca8');
+      }
+
+      // Deterministic lit pixel windows
+      for (let wy = topY + 3; wy < waterY - 2; wy += 3) {
+        for (let wx = bx + 2; wx < bx + bw - 2; wx += 3) {
+          const r = winRand();
+          if (r > 0.62) {
+            const winCol = r > 0.9 ? '#8ce6ff' : (r > 0.76 ? '#fff0a8' : '#f4b958');
+            px(ctx, wx, wy, 1, 1, winCol);
+          }
+        }
+      }
+    }
+
+    // 5. Dark reflective water bay below skyline
+    const waterH = h - waterY;
+    px(ctx, 0, waterY, w, waterH, '#070a1c');
+    px(ctx, 0, waterY, w, 1, '#2e2959');
+    if (waterH > 6) {
+      px(ctx, 0, waterY + Math.floor(waterH * 0.45), w, waterH - Math.floor(waterH * 0.45), '#050714');
+    }
+
+    // Subtle static reflections of city lights on the water
+    for (let i = 0; i < 36; i++) {
+      const rx = Math.floor(winRand() * w);
+      const ry = waterY + 2 + Math.floor(winRand() * Math.max(2, waterH - 4));
+      const rw = 2 + Math.floor(winRand() * 4);
+      const col = winRand() > 0.75 ? '#355078' : '#4a3d66';
+      px(ctx, rx, ry, rw, 1, col);
+    }
+
+    // 6. Glowing pixel "2027" in the upper-right sky
+    drawPixelYear2027(ctx, w, h);
+  }
+
+  function createFirework(pw, ph, rng, preBurst) {
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    const w = Math.max(1, pw || 256);
+    const h = Math.max(1, ph || 144);
+    const palette = FIREWORK_PALETTES[Math.floor(rand() * FIREWORK_PALETTES.length)];
+    // Spread across the sky while keeping good visual balance
+    const x = w * (0.12 + rand() * 0.76);
+    const waterY = Math.round(h * 0.79);
+    const targetY = h * (0.14 + rand() * 0.34);
+
+    const fw = {
+      phase: preBurst ? 'burst' : 'rocket',
+      x: x,
+      y: preBurst ? targetY : waterY - 2,
+      targetY: targetY,
+      vx: (rand() - 0.5) * 8,
+      vy: -(52 + rand() * 26),
+      palette: palette,
+      trail: [],
+      particles: [],
+      age: 0
+    };
+
+    if (preBurst) {
+      explodeFirework(fw, rand);
+    }
+    return fw;
+  }
+
+  function explodeFirework(fw, rng) {
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    fw.phase = 'burst';
+    fw.age = 0;
+    const count = 18 + Math.floor(rand() * 12);
+    const ringSpeed = 18 + rand() * 18;
+    const doubleRing = rand() < 0.45;
+    fw.particles = [];
+
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.22;
+      const speed = ringSpeed * (0.72 + rand() * 0.42);
+      fw.particles.push({
+        x: fw.x,
+        y: fw.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.95 + rand() * 0.55,
+        age: 0,
+        color: fw.palette[i % fw.palette.length],
+        size: rand() < 0.3 ? 2 : 1
+      });
+    }
+
+    if (doubleRing) {
+      const innerCount = 10;
+      const innerSpeed = ringSpeed * 0.45;
+      for (let i = 0; i < innerCount; i++) {
+        const angle = (i / innerCount) * Math.PI * 2;
+        fw.particles.push({
+          x: fw.x,
+          y: fw.y,
+          vx: Math.cos(angle) * innerSpeed,
+          vy: Math.sin(angle) * innerSpeed,
+          life: 0.75 + rand() * 0.35,
+          age: 0,
+          color: fw.palette[0],
+          size: 1
+        });
+      }
+    }
+  }
+
+  function stepFireworks(fireworks, dtSec, rng) {
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    const dt = Math.max(0, Math.min(0.1, Number.isFinite(dtSec) ? dtSec : 0));
+
+    for (let i = fireworks.length - 1; i >= 0; i--) {
+      const fw = fireworks[i];
+      if (fw.phase === 'rocket') {
+        fw.trail.push({ x: fw.x, y: fw.y });
+        if (fw.trail.length > 5) fw.trail.shift();
+        fw.x += fw.vx * dt;
+        fw.y += fw.vy * dt;
+        fw.vy += 12 * dt;
+        if (fw.y <= fw.targetY || fw.vy >= -8) {
+          explodeFirework(fw, rand);
+        }
+      } else {
+        fw.age += dt;
+        let alive = 0;
+        const drag = Math.pow(0.45, dt);
+        for (let p = 0; p < fw.particles.length; p++) {
+          const pt = fw.particles[p];
+          pt.age += dt;
+          if (pt.age >= pt.life) continue;
+          alive++;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vx *= drag;
+          pt.vy = pt.vy * drag + 16 * dt;
+        }
+        if (alive === 0) {
+          fireworks.splice(i, 1);
+        }
+      }
+    }
+    return fireworks;
+  }
+
+  function drawFireworks(ctx, fireworks, pw, ph, timeSec) {
+    if (!ctx) return;
+    const waterY = Math.round(ph * 0.79);
+
+    for (let i = 0; i < fireworks.length; i++) {
+      const fw = fireworks[i];
+      if (fw.phase === 'rocket') {
+        for (let t = 0; t < fw.trail.length; t++) {
+          ctx.globalAlpha = (t + 1) / (fw.trail.length + 1) * 0.75;
+          ctx.fillStyle = '#ffd166';
+          ctx.fillRect(Math.floor(fw.trail[t].x), Math.floor(fw.trail[t].y), 1, 1);
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(Math.floor(fw.x), Math.floor(fw.y), 1, 2);
+      } else {
+        // Brief flash at burst origin
+        if (fw.age < 0.14) {
+          ctx.globalAlpha = 1 - fw.age / 0.14;
+          ctx.fillStyle = '#ffffff';
+          const fx = Math.floor(fw.x);
+          const fy = Math.floor(fw.y);
+          ctx.fillRect(fx - 1, fy, 3, 1);
+          ctx.fillRect(fx, fy - 1, 1, 3);
+        }
+
+        for (let p = 0; p < fw.particles.length; p++) {
+          const pt = fw.particles[p];
+          if (pt.age >= pt.life) continue;
+          const remaining = 1 - pt.age / pt.life;
+          // Subtle twinkle near the end of each spark's life
+          const twinkle = remaining < 0.35 && ((Math.floor((timeSec || 0) * 18) + p) % 2 === 0) ? 0.35 : 1;
+          ctx.globalAlpha = Math.max(0, Math.min(1, remaining * 1.15 * twinkle));
+          ctx.fillStyle = pt.color;
+          const pxX = Math.floor(pt.x);
+          const pxY = Math.floor(pt.y);
+          if (pt.size >= 2 && remaining > 0.45) {
+            ctx.fillRect(pxX, pxY, 2, 2);
+          } else {
+            ctx.fillRect(pxX, pxY, 1, 1);
+          }
+        }
+
+        // Mirrored water shimmer beneath active firework burst
+        if (fw.age < 1.1 && ph > waterY + 4) {
+          const reflAlpha = Math.max(0, (1 - fw.age / 1.1) * 0.28);
+          ctx.globalAlpha = reflAlpha;
+          ctx.fillStyle = fw.palette[1];
+          const baseX = Math.floor(fw.x);
+          for (let r = 0; r < 4; r++) {
+            const ry = waterY + 3 + r * 4;
+            if (ry >= ph) break;
+            const sway = Math.round(Math.sin((timeSec || 0) * 4 + r * 1.7 + i) * 2);
+            const rw = Math.max(2, 8 - r * 2);
+            ctx.fillRect(baseX - Math.floor(rw / 2) + sway, ry, rw, 1);
+          }
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawPreviewNewYears(ctx, pw, ph) {
+    if (!ctx) return;
+    const stars = buildStars(pw, ph);
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = '#f5fbff';
+      if (s.size >= 2) {
+        ctx.fillRect(s.x, s.y - 1, 1, 3);
+        ctx.fillRect(s.x - 1, s.y, 3, 1);
+      } else {
+        ctx.fillRect(s.x, s.y, 1, 1);
+      }
+    }
+
+    let seed = 20270101;
+    const seededRand = function () {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    const specs = [
+      [0.24, 0.28, 0, 0.35],
+      [0.48, 0.20, 1, 0.42],
+      [0.86, 0.34, 2, 0.30]
+    ];
+    const staticFireworks = [];
+    for (let i = 0; i < specs.length; i++) {
+      const fw = {
+        phase: 'burst',
+        x: pw * specs[i][0],
+        y: ph * specs[i][1],
+        palette: FIREWORK_PALETTES[specs[i][2]],
+        particles: [],
+        age: 0
+      };
+      explodeFirework(fw, seededRand);
+      stepFireworks([fw], specs[i][3], seededRand);
+      staticFireworks.push(fw);
+    }
+    drawFireworks(ctx, staticFireworks, pw, ph, 0.5);
+  }
+
   function buildStars(pw, ph) {
-    // Deterministic star layout across the upper pixel sky
     const raw = [
       [0.07, 0.09, 1], [0.15, 0.17, 2], [0.22, 0.07, 1], [0.31, 0.14, 1],
       [0.39, 0.08, 2], [0.47, 0.16, 1], [0.55, 0.07, 1], [0.63, 0.19, 1],
@@ -543,7 +917,6 @@
     const d = flight.dir >= 0 ? 1 : -1;
     const gallop = Math.floor((timeSec || 0) * 6) % 2;
 
-    // Helper draws pixel(s) in local coords oriented so +x is forward flight direction
     function lpx(lx, ly, lw, lh, color) {
       const rx = d > 0 ? cx + lx : cx - lx - lw;
       px(ctx, rx, cy + ly, lw, lh, color);
@@ -551,7 +924,6 @@
 
     ctx.globalAlpha = 0.92;
 
-    // Trailing subtle stardust pixels behind the sleigh
     const sparkPhase = Math.floor((timeSec || 0) * 5);
     const sparks = [
       [-15, 0, '#fff2b2'],
@@ -562,48 +934,37 @@
       lpx(sparks[s][0], sparks[s][1], 1, 1, sparks[s][2]);
     }
 
-    // Thin 1px reins connecting sleigh to 3 tiny reindeer
     lpx(-2, -1, 21, 1, '#9ab2c8');
 
-    // Sleigh runner (gold)
     lpx(-11, 2, 10, 1, '#d4a24c');
     lpx(-12, 1, 1, 1, '#d4a24c');
     lpx(-2, 1, 1, 1, '#d4a24c');
-    // Sleigh runner struts
     lpx(-9, 1, 1, 1, '#b58438');
     lpx(-4, 1, 1, 1, '#b58438');
 
-    // Sleigh body (dark red)
     lpx(-11, 0, 9, 1, '#a8242c');
     lpx(-11, -2, 2, 2, '#a8242c');
     lpx(-9, -1, 6, 1, '#8c1b20');
     lpx(-3, -2, 2, 2, '#a8242c');
 
-    // Toy sack behind Santa
     lpx(-9, -4, 3, 3, '#7c5638');
     lpx(-8, -5, 1, 1, '#614128');
 
-    // Tiny Santa (red coat/hat, white beard & pom-pom)
     lpx(-6, -3, 2, 2, '#d63038');
     lpx(-6, -5, 2, 2, '#f5d2b8');
-    lpx(-5, -4, 2, 1, '#f5fbff'); // beard
-    lpx(-6, -6, 2, 1, '#d63038'); // hat
-    lpx(-7, -6, 1, 1, '#f5fbff'); // hat pom-pom
+    lpx(-5, -4, 2, 1, '#f5fbff');
+    lpx(-6, -6, 2, 1, '#d63038');
+    lpx(-7, -6, 1, 1, '#f5fbff');
 
-    // 3 tiny reindeer pulling ahead
     const deerOffsets = [4, 11, 18];
     for (let i = 0; i < deerOffsets.length; i++) {
       const ox = deerOffsets[i];
       const bob = ((i + gallop) % 2 === 0) ? 0 : -1;
-      // Body
       lpx(ox, -1 + bob, 4, 2, '#6b4428');
       lpx(ox + 1, 0 + bob, 2, 1, '#4f311c');
-      // Neck & head
       lpx(ox + 3, -3 + bob, 1, 2, '#6b4428');
       lpx(ox + 4, -3 + bob, 1, 1, '#6b4428');
-      // Tiny antlers
       lpx(ox + 3, -4 + bob, 1, 1, '#3d2414');
-      // 2-frame galloping legs
       if ((i + gallop) % 2 === 0) {
         lpx(ox - 1, 1 + bob, 1, 1, '#4f311c');
         lpx(ox + 3, 1 + bob, 1, 1, '#4f311c');
@@ -611,7 +972,6 @@
         lpx(ox, 1 + bob, 1, 1, '#4f311c');
         lpx(ox + 2, 1 + bob, 1, 1, '#4f311c');
       }
-      // Glowing red Rudolph nose on the lead reindeer
       if (i === deerOffsets.length - 1) {
         lpx(ox + 5, -3 + bob, 1, 1, '#ff3b3b');
       }
@@ -656,7 +1016,6 @@
         ctx.fillRect(s.x, s.y, 1, 1);
       }
     }
-    // Deterministic static scatter of snowflakes for the preview thumbnail
     let seed = 1337;
     const seededRand = function () {
       seed = (seed * 16807) % 2147483647;
@@ -756,7 +1115,7 @@
     let selectedId = readStorage(SELECTED_STORAGE_KEY) || null;
     let lastStorageError = false;
 
-    let mountedMode = 'none'; // 'none' | 'christmas' | 'image'
+    let mountedMode = 'none'; // 'none' | 'christmas' | 'newyears2027' | 'image'
     let container = null;
     let sceneCanvas = null;
     let sceneCtx = null;
@@ -765,6 +1124,8 @@
     let imageEl = null;
     let flakes = [];
     let stars = [];
+    let fireworks = [];
+    let fireworkCooldown = 0;
     let santaFlight = null;
     let santaCooldown = nextSantaDelay(Math.random, true);
     let pw = 0;
@@ -776,6 +1137,10 @@
     let checkInterval = null;
     let modalBound = false;
     let modalEls = null;
+
+    function isAnimatedMode(mode) {
+      return mode === 'christmas' || mode === 'newyears2027';
+    }
 
     function getBackgrounds() {
       return BUILTIN_BACKGROUNDS.concat(customBackgrounds);
@@ -795,7 +1160,9 @@
         return selectedId;
       }
       const target = date === undefined ? getNow() : date;
-      return isChristmasDate(target) ? 'christmas' : 'default';
+      if (isChristmasDate(target)) return 'christmas';
+      if (isNewYears2027Date(target)) return 'newyears2027';
+      return 'default';
     }
 
     function saveCustomBackgrounds() {
@@ -835,7 +1202,12 @@
       if (sceneCtx && 'imageSmoothingEnabled' in sceneCtx) {
         sceneCtx.imageSmoothingEnabled = false;
       }
-      renderPixelScene(sceneCtx, pw, ph);
+
+      if (mountedMode === 'newyears2027') {
+        renderNewYearsScene(sceneCtx, pw, ph);
+      } else {
+        renderPixelScene(sceneCtx, pw, ph);
+      }
 
       snowCanvas.width = pw;
       snowCanvas.height = ph;
@@ -845,25 +1217,40 @@
       }
 
       stars = buildStars(pw, ph);
-      const targetCount = Math.max(60, Math.min(130, Math.round(pw * 0.42)));
-      if (flakes.length === 0) {
-        for (let i = 0; i < targetCount; i++) {
-          flakes.push(createFlake(pw, ph, true));
+
+      if (mountedMode === 'christmas') {
+        const targetCount = Math.max(60, Math.min(130, Math.round(pw * 0.42)));
+        if (flakes.length === 0) {
+          for (let i = 0; i < targetCount; i++) {
+            flakes.push(createFlake(pw, ph, true));
+          }
+        } else if (flakes.length < targetCount) {
+          while (flakes.length < targetCount) {
+            flakes.push(createFlake(pw, ph, true));
+          }
+        } else if (flakes.length > targetCount) {
+          flakes.length = targetCount;
         }
-      } else if (flakes.length < targetCount) {
-        while (flakes.length < targetCount) {
-          flakes.push(createFlake(pw, ph, true));
+      } else if (mountedMode === 'newyears2027' && fireworks.length === 0) {
+        if (prefersReducedMotion()) {
+          // Pre-populate static bursts for reduced motion
+          fireworks = [
+            createFirework(pw, ph, Math.random, true),
+            createFirework(pw, ph, Math.random, true),
+            createFirework(pw, ph, Math.random, true)
+          ];
+          stepFireworks(fireworks, 0.35, Math.random);
+        } else {
+          fireworks = [
+            createFirework(pw, ph, Math.random, true),
+            createFirework(pw, ph, Math.random, false)
+          ];
+          fireworkCooldown = 0.6;
         }
-      } else if (flakes.length > targetCount) {
-        flakes.length = targetCount;
       }
     }
 
-    function drawOverlay(timeSec) {
-      if (!snowCtx) return;
-      snowCtx.clearRect(0, 0, pw, ph);
-
-      // Twinkling pixel stars
+    function drawStarsOverlay(timeSec) {
       const reduced = prefersReducedMotion();
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
@@ -877,13 +1264,24 @@
           snowCtx.fillRect(s.x, s.y, 1, 1);
         }
       }
+      snowCtx.globalAlpha = 1;
+    }
 
-      // Distant Santa, sleigh & reindeer arching across the sky (behind foreground snow)
+    function drawOverlay(timeSec) {
+      if (!snowCtx) return;
+      snowCtx.clearRect(0, 0, pw, ph);
+
+      drawStarsOverlay(timeSec);
+
+      if (mountedMode === 'newyears2027') {
+        drawFireworks(snowCtx, fireworks, pw, ph, timeSec);
+        return;
+      }
+
       if (santaFlight) {
         drawPixelSanta(snowCtx, santaFlight, timeSec);
       }
 
-      // Crisp pixelated falling snowflakes
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         const fx = Math.floor(f.x);
@@ -891,7 +1289,6 @@
         snowCtx.globalAlpha = f.opacity;
         snowCtx.fillStyle = '#ffffff';
         if (f.r >= 3) {
-          // 3x3 pixel plus (+)
           snowCtx.fillRect(fx, fy - 1, 1, 3);
           snowCtx.fillRect(fx - 1, fy, 3, 1);
         } else if (f.r === 2) {
@@ -914,7 +1311,7 @@
     const FRAME_INTERVAL_MS = 42;
 
     function frame(nowMs) {
-      if (mountedMode !== 'christmas') return;
+      if (!isAnimatedMode(mountedMode)) return;
       if (doc && doc.hidden) {
         rafId = null;
         lastFrameMs = 0;
@@ -930,20 +1327,33 @@
       const dtSec = Math.min(0.05, Math.max(0, (nowMs - lastFrameMs) / 1000));
       lastFrameMs = nowMs;
       elapsedSec += dtSec;
-      stepFlakes(flakes, pw, ph, dtSec, elapsedSec);
-      if (!prefersReducedMotion()) {
-        if (santaFlight) {
-          if (!stepSantaFlight(santaFlight, dtSec)) {
-            santaFlight = null;
-            santaCooldown = nextSantaDelay(Math.random, false);
+
+      if (mountedMode === 'christmas') {
+        stepFlakes(flakes, pw, ph, dtSec, elapsedSec);
+        if (!prefersReducedMotion()) {
+          if (santaFlight) {
+            if (!stepSantaFlight(santaFlight, dtSec)) {
+              santaFlight = null;
+              santaCooldown = nextSantaDelay(Math.random, false);
+            }
+          } else {
+            santaCooldown -= dtSec;
+            if (santaCooldown <= 0) {
+              santaFlight = createSantaFlight(pw, ph);
+            }
           }
-        } else {
-          santaCooldown -= dtSec;
-          if (santaCooldown <= 0) {
-            santaFlight = createSantaFlight(pw, ph);
+        }
+      } else if (mountedMode === 'newyears2027') {
+        stepFireworks(fireworks, dtSec);
+        if (!prefersReducedMotion()) {
+          fireworkCooldown -= dtSec;
+          if (fireworkCooldown <= 0 && fireworks.length < 5) {
+            fireworks.push(createFirework(pw, ph, Math.random, false));
+            fireworkCooldown = 0.55 + Math.random() * 1.1;
           }
         }
       }
+
       drawOverlay(elapsedSec);
       if (win && typeof win.requestAnimationFrame === 'function') {
         rafId = win.requestAnimationFrame(frame);
@@ -951,7 +1361,7 @@
     }
 
     function startLoop() {
-      if (mountedMode !== 'christmas' || rafId !== null) return;
+      if (!isAnimatedMode(mountedMode) || rafId !== null) return;
       if (doc && doc.hidden) return;
       if (prefersReducedMotion()) {
         drawOverlay(elapsedSec);
@@ -963,13 +1373,13 @@
     }
 
     function handleResize() {
-      if (mountedMode !== 'christmas') return;
+      if (!isAnimatedMode(mountedMode)) return;
       sizeCanvases();
       drawOverlay(elapsedSec);
     }
 
     function handleVisibilityChange() {
-      if (mountedMode !== 'christmas') return;
+      if (!isAnimatedMode(mountedMode)) return;
       if (doc && doc.hidden) {
         stopLoop();
       } else {
@@ -978,7 +1388,7 @@
       }
     }
 
-    function teardownChristmasState() {
+    function teardownCanvasState() {
       stopLoop();
       if (win && typeof win.removeEventListener === 'function') {
         win.removeEventListener('resize', handleResize);
@@ -992,6 +1402,7 @@
       snowCtx = null;
       flakes = [];
       stars = [];
+      fireworks = [];
       santaFlight = null;
     }
 
@@ -1014,30 +1425,36 @@
       return container;
     }
 
-    function mountChristmas() {
+    function mountAnimatedScene(mode) {
       if (!doc || !doc.body) return false;
-      if (mountedMode === 'christmas' && container) return true;
+      if (mountedMode === mode && container) return true;
+
+      if (isAnimatedMode(mountedMode)) {
+        teardownCanvasState();
+      }
 
       const el = ensureContainer();
       if (!el) return false;
       clearChildren(el);
       imageEl = null;
-      el.className = 'rc-bg is-christmas-bg';
+      el.className = mode === 'newyears2027' ? 'rc-bg is-newyears-bg' : 'rc-bg is-christmas-bg';
 
       sceneCanvas = doc.createElement('canvas');
       sceneCanvas.className = 'rc-bg-scene';
       el.appendChild(sceneCanvas);
 
       snowCanvas = doc.createElement('canvas');
-      snowCanvas.className = 'rc-bg-snow';
+      snowCanvas.className = mode === 'newyears2027' ? 'rc-bg-fx' : 'rc-bg-snow';
       el.appendChild(snowCanvas);
 
       if (doc.body.classList && typeof doc.body.classList.add === 'function') {
         doc.body.classList.add(BODY_CLASS);
       }
 
-      mountedMode = 'christmas';
+      mountedMode = mode;
       flakes = [];
+      fireworks = [];
+      fireworkCooldown = 0.5;
       santaFlight = null;
       santaCooldown = nextSantaDelay(Math.random, true);
       elapsedSec = 0;
@@ -1055,11 +1472,19 @@
       return true;
     }
 
+    function mountChristmas() {
+      return mountAnimatedScene('christmas');
+    }
+
+    function mountNewYears() {
+      return mountAnimatedScene('newyears2027');
+    }
+
     function mountImage(item) {
       if (!doc || !doc.body || !item || !isValidImageDataUrl(item.dataUrl)) return false;
 
-      if (mountedMode === 'christmas') {
-        teardownChristmasState();
+      if (isAnimatedMode(mountedMode)) {
+        teardownCanvasState();
       }
 
       const el = ensureContainer();
@@ -1095,7 +1520,7 @@
         return false;
       }
       mountedMode = 'none';
-      teardownChristmasState();
+      teardownCanvasState();
       imageEl = null;
 
       if (container && container.parentNode && typeof container.parentNode.removeChild === 'function') {
@@ -1117,6 +1542,10 @@
       }
       if (targetId === 'christmas') {
         mountChristmas();
+        return true;
+      }
+      if (targetId === 'newyears2027') {
+        mountNewYears();
         return true;
       }
       const item = findBackground(targetId);
@@ -1181,7 +1610,7 @@
         return true;
       }
 
-      if (targetId === 'christmas') {
+      if (targetId === 'christmas' || targetId === 'newyears2027') {
         const canvas = doc.createElement('canvas');
         canvas.className = 'bg-preview-canvas';
         canvas.width = 256;
@@ -1191,8 +1620,13 @@
           if ('imageSmoothingEnabled' in ctx) {
             ctx.imageSmoothingEnabled = false;
           }
-          renderPixelScene(ctx, 256, 144);
-          drawPreviewSnow(ctx, 256, 144);
+          if (targetId === 'newyears2027') {
+            renderNewYearsScene(ctx, 256, 144);
+            drawPreviewNewYears(ctx, 256, 144);
+          } else {
+            renderPixelScene(ctx, 256, 144);
+            drawPreviewSnow(ctx, 256, 144);
+          }
         }
         previewEl.appendChild(canvas);
         return true;
@@ -1476,6 +1910,7 @@
       closeModal: closeModal,
       sync: sync,
       mount: mount,
+      mountNewYears: mountNewYears,
       unmount: unmount,
       startAutoCheck: startAutoCheck,
       stopAutoCheck: stopAutoCheck,
@@ -1491,10 +1926,15 @@
     CUSTOM_STORAGE_KEY: CUSTOM_STORAGE_KEY,
     BUILTIN_BACKGROUNDS: BUILTIN_BACKGROUNDS,
     isChristmasDate: isChristmasDate,
+    isNewYears2027Date: isNewYears2027Date,
     msUntilNextMidnight: msUntilNextMidnight,
     createFlake: createFlake,
     stepFlakes: stepFlakes,
     renderPixelScene: renderPixelScene,
+    renderNewYearsScene: renderNewYearsScene,
+    createFirework: createFirework,
+    stepFireworks: stepFireworks,
+    drawFireworks: drawFireworks,
     nextSantaDelay: nextSantaDelay,
     createSantaFlight: createSantaFlight,
     stepSantaFlight: stepSantaFlight,
