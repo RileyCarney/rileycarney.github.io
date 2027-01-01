@@ -78,7 +78,6 @@
 
   const els = {
     workspace: document.querySelector('.prog-workspace'),
-    pathBadge: document.getElementById('prog-path-badge'),
     toggleSidebarBtn: document.getElementById('prog-toggle-sidebar-btn'),
     newFileBtn: document.getElementById('prog-new-file-btn'),
     newFolderBtn: document.getElementById('prog-new-folder-btn'),
@@ -327,7 +326,6 @@
     const tab = getActiveTab();
     if (!tab) {
       els.codeInput.value = '';
-      els.pathBadge.textContent = 'No file open';
       els.langSelect.value = 'txt';
       renderHighlight();
       updateDiagnostics();
@@ -337,7 +335,6 @@
     if (els.codeInput.value !== tab.content) {
       els.codeInput.value = tab.content;
     }
-    els.pathBadge.textContent = tab.path + (tab.dirty ? ' *' : '');
     els.langSelect.value = tab.langId;
     renderHighlight();
     updateDiagnostics();
@@ -1152,7 +1149,6 @@
     if (tab) {
       tab.content = nextValue;
       tab.dirty = true;
-      els.pathBadge.textContent = tab.path + ' *';
     }
     renderHighlight();
     renderTabs();
@@ -1169,7 +1165,6 @@
       if (tab) {
         tab.content = els.codeInput.value;
         tab.dirty = true;
-        els.pathBadge.textContent = tab.path + ' *';
         renderTabs();
       }
       renderHighlight();

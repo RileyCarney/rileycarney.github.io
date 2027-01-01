@@ -10,7 +10,7 @@ html, body { margin: 0; background: var(--d-bg); color: var(--d-text); font-fami
 .skip-link:focus { left: 0; }
 .topbar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--d-surface); border-bottom: var(--d-border-w) solid var(--d-border); position: sticky; top: 0; z-index: 5; }
 .brand-link { color: var(--d-text); text-decoration: none; font-weight: 700; padding: 2px 8px; border: var(--d-border-w) solid var(--d-border); }
-.brand-tool { font-weight: 700; }
+.brand-tool { background: var(--d-surface2); border: var(--d-border-w) solid var(--d-border); padding: 8px 10px; font-size: 13px; }
 .topbar-note { margin-left: auto; color: var(--d-muted); font-size: 12px; }
 .shell { max-width: 1200px; margin: 0 auto; padding: 14px; }
 .banner { background: var(--d-surface2); border: var(--d-border-w) solid var(--d-border); padding: 8px 10px; margin: 0 0 12px; font-size: 13px; }

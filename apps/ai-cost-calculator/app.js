@@ -205,7 +205,6 @@
 
   function init() {
     load();
-    $('price-banner').textContent = 'Prices as of ' + P.asOf + '. DRAFT data from third-party sources, not yet verified against official pricing pages. Check each provider before relying on a number.';
     var sel = $('scenario');
     Sc.LIST.forEach(function (s) { var o = el('option', s.name); o.value = s.id; sel.appendChild(o); });
     sel.value = state.scenario;
