@@ -1,7 +1,7 @@
 /* ==========================================================================
    apps/bg.css
-   Desktop background layer (default, Christmas pixel snow, custom images)
-   and "Change background" popup window styles.
+   Desktop background layer (default, Christmas pixel snow, New Year's 2027
+   pixel fireworks, custom images) and "Change background" popup window styles.
    ========================================================================== */
 
 body.is-custom-bg {
@@ -39,8 +39,13 @@ body.rc-auth-screen-open > .rc-bg {
   background: #142642;
 }
 
+.rc-bg.is-newyears-bg {
+  background: #060816;
+}
+
 .rc-bg-scene,
-.rc-bg-snow {
+.rc-bg-snow,
+.rc-bg-fx {
   position: absolute;
   inset: 0;
   width: 100%;
